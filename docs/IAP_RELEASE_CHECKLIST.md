@@ -38,11 +38,14 @@ created by this code. The existing `monthly` UI selection key means **3 months**
    through deployment secrets. Signing CI credentials do not configure the backend.
 3. Deploy the backend changes from this branch separately from the Flutter binary.
    Pushing Flutter to Codemagic does **not** deploy the Node backend.
-4. Use a separate sandbox backend for TestFlight. Existing production verification
-   rejects Apple Sandbox transactions and Google test purchases. Do not disable
-   that protection globally to test purchases against live customer accounts.
-5. Complete authenticated renewal/refund notification processing and reconciliation
-   for consumer subscriptions before claiming automatic lifecycle handling. Initial
+4. Use a separate sandbox backend and database for TestFlight. The release workflow
+   now requires `IAP_SANDBOX_API_ORIGIN` by default and checks the backend billing
+   environment before signing. Set `IAP_RELEASE_ENVIRONMENT=production` only for
+   an explicit production binary. Never enable test purchases on live accounts.
+5. Apple-signed notification processing and reconciliation are implemented in the
+   complete Replit backend, not this repository's partial backend snapshot.
+   Deploy that complete backend and configure both Apple V2 notification URLs
+   and server credentials before claiming lifecycle updates are live. Initial
    verification/restore alone does not provide prompt refund or renewal updates.
 6. On a real sandbox device test both tiers and periods; canceled/failed/pending
    purchases; signup + OTP for both roles; restart before OTP; restore after reinstall;

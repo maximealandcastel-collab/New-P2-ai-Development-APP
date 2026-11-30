@@ -1,0 +1,12 @@
+{
+  "sourceBase": "6e3d0f104afc0b101ebee7518abbc44c79c4b9b6",
+  "patchSha256": "affddd09afad9dc3b7b70cace7d6e1cb4fb1f4ca000eab50cda157772dfca217",
+  "bytes": 76060,
+  "source": "complete Replit backend; not the partial mobile backend snapshot",
+  "checks": {
+    "nodeBackendTests": 38,
+    "releaseEnvironmentTests": 5,
+    "realApplePurchases": false,
+    "published": false
+  }
+}
