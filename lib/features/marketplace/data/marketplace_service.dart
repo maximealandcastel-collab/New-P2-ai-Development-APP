@@ -1,0 +1,164 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:math';
+
+import 'package:http/http.dart' as http;
+import 'package:pler_to_pler_app/core/constants/app_constants.dart';
+import 'package:pler_to_pler_app/core/services/cache_service.dart';
+import 'package:pler_to_pler_app/features/marketplace/data/marketplace_models.dart';
+import 'package:pler_to_pler_app/services/api_urls.dart';
+
+class MarketplaceException implements Exception {
+  final String message;
+  final int? statusCode;
+  const MarketplaceException(this.message, {this.statusCode});
+  bool get isConflict => statusCode == 409;
+  @override
+  String toString() => message;
+}
+
+/// Client for `/trainer-marketplace`. Uses the existing bearer token stored
+/// by the app and the existing ApiUrls base. Never fabricates records: any
+/// non-success response is surfaced as a [MarketplaceException].
+class MarketplaceService {
+  MarketplaceService({http.Client? client, String? baseUrl, Future<String?> Function()? tokenReader, this.timeout = const Duration(seconds: 20)})
+      : _client = client ?? http.Client(),
+        _base = '${baseUrl ?? ApiUrls.baseUrl}/trainer-marketplace',
+        _tokenReader = tokenReader;
+
+  static final instance = MarketplaceService();
+
+  final http.Client _client;
+  final String _base;
+  final Future<String?> Function()? _tokenReader;
+  final Duration timeout;
+
+  Future<Map<String, String>> _headers() async {
+    final token = _tokenReader != null
+        ? await _tokenReader()
+        : CacheService().get<String>(AppConstants.accessToken);
+    if (token == null || token.isEmpty) {
+      throw const MarketplaceException('Please sign in again to continue.', statusCode: 401);
+    }
+    return {
+      'Authorization': 'Bearer $token',
+      'Content-Type': 'application/json',
+      'Accept': 'application/json',
+    };
+  }
+
+  Future<dynamic> _send(String method, String path,
+      {Map<String, String>? query, Object? body}) async {
+    final uri = Uri.parse('$_base$path').replace(
+        queryParameters: query == null || query.isEmpty ? null : query);
+    final headers = await _headers();
+    final http.Response res;
+    try {
+      res = switch (method) {
+        'GET' => await _client.get(uri, headers: headers).timeout(timeout),
+        'POST' => await _client.post(uri, headers: headers, body: jsonEncode(body ?? {})).timeout(timeout),
+        'PUT' => await _client.put(uri, headers: headers, body: jsonEncode(body ?? {})).timeout(timeout),
+        'PATCH' => await _client.patch(uri, headers: headers, body: jsonEncode(body ?? {})).timeout(timeout),
+        _ => throw ArgumentError(method),
+      };
+    } on TimeoutException {
+      throw MarketplaceException(
+          'The server took too long to respond. Your request may still have gone through: '
+          '${method == 'POST' && path == '/bookings' ? 'check My sessions before trying again. Retrying from this review screen uses the same booking request key.' : 'refresh this screen before retrying.'}',
+          statusCode: 408);
+    } catch (e) {
+      if (e is ArgumentError) rethrow;
+      throw const MarketplaceException('Network unavailable. Check your connection and try again.');
+    }
+    return decodeEnvelope(res.statusCode, res.body);
+  }
+
+  /// Exposed for tests.
+  static dynamic decodeEnvelope(int status, String raw) {
+    Map<String, dynamic> body;
+    try {
+      body = Map<String, dynamic>.from(jsonDecode(raw) as Map);
+    } catch (_) {
+      throw MarketplaceException('The booking service returned an invalid response ($status).',
+          statusCode: status);
+    }
+    if (status < 200 || status >= 300 || body['success'] != true) {
+      throw MarketplaceException(
+          body['message']?.toString() ?? 'Request failed ($status).',
+          statusCode: status);
+    }
+    return body['data'];
+  }
+
+  Future<CatalogPage> catalog({
+    int page = 1,
+    int limit = 24,
+    String q = '',
+    String? mode,
+    double? lat,
+    double? lng,
+    double? radiusKm,
+  }) async =>
+      CatalogPage.fromJson(await _send('GET', '/catalog', query: {
+        'page': '$page',
+        'limit': '$limit',
+        if (q.trim().isNotEmpty) 'q': q.trim(),
+        if (mode != null) 'mode': mode,
+        if (lat != null && lng != null) 'lat': lat.toStringAsFixed(5),
+        if (lat != null && lng != null) 'lng': lng.toStringAsFixed(5),
+        if (radiusKm != null && lat != null) 'radiusKm': radiusKm.toStringAsFixed(0),
+      }));
+
+  Future<MarketplaceTrainer> trainer(String id) async =>
+      MarketplaceTrainer.fromJson(await _send('GET', '/trainers/${Uri.encodeComponent(id)}'));
+
+  Future<OwnOffering> myOffering() async => OwnOffering.fromJson(await _send('GET', '/me/offering'));
+
+  Future<OwnOffering> saveMyOffering(Offering o) async =>
+      OwnOffering.fromJson(await _send('PUT', '/me/offering', body: o.toWriteJson()));
+
+  Future<BookingQuote> quote(BookingRequest r) async =>
+      BookingQuote.fromJson(await _send('POST', '/quotes', body: r.toJson()));
+
+  Future<MarketplaceBooking> book(BookingRequest r, String idempotencyKey) async =>
+      MarketplaceBooking.fromJson(await _send('POST', '/bookings',
+          body: {...r.toJson(), 'idempotencyKey': idempotencyKey}));
+
+  Future<BookingList> bookings() async => BookingList.fromJson(await _send('GET', '/bookings'));
+
+  Future<MarketplaceBooking> booking(String id) async =>
+      MarketplaceBooking.fromJson(await _send('GET', '/bookings/${Uri.encodeComponent(id)}'));
+
+  Future<MarketplaceBooking> setStatus(String id, String status) async =>
+      MarketplaceBooking.fromJson(await _send('PATCH',
+          '/bookings/${Uri.encodeComponent(id)}/status', body: {'status': status}));
+
+  Future<MarketplaceBooking> reschedule(String id, String slotId) async =>
+      MarketplaceBooking.fromJson(await _send('POST',
+          '/bookings/${Uri.encodeComponent(id)}/reschedule', body: {'slotId': slotId}));
+
+  /// Customer-only: grant or revoke sharing fitness context for a booking.
+  Future<MarketplaceBooking> setConsent(String id, bool share) async =>
+      MarketplaceBooking.fromJson(await _send('PATCH',
+          '/bookings/${Uri.encodeComponent(id)}/consent', body: {'shareFitnessContext': share}));
+
+  Future<BookingReceipt> receipt(String id) async =>
+      BookingReceipt.fromJson(await _send('GET', '/bookings/${Uri.encodeComponent(id)}/receipt'));
+
+  Future<BookingThread> messages(String id) async =>
+      BookingThread.fromJson(await _send('GET', '/bookings/${Uri.encodeComponent(id)}/messages'));
+
+  Future<BookingMessage> sendMessage(String id, String text) async {
+    final t = text.trim();
+    if (t.isEmpty || t.length > 2000) {
+      throw const MarketplaceException('Messages must be 1 to 2000 characters.');
+    }
+    return BookingMessage.fromJson(await _send('POST',
+        '/bookings/${Uri.encodeComponent(id)}/messages', body: {'text': t}));
+  }
+
+  static String newIdempotencyKey() {
+    final r = Random.secure();
+    return List.generate(16, (_) => r.nextInt(256).toRadixString(16).padLeft(2, '0')).join();
+  }
+}

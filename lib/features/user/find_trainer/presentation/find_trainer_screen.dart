@@ -6,6 +6,7 @@ import 'package:pler_to_pler_app/core/themes/p2p_design_tokens.dart';
 import 'package:pler_to_pler_app/core/services/tenant_brand_service.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
+import 'package:pler_to_pler_app/core/routes/app_routes.dart';
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // MODEL
@@ -294,7 +295,21 @@ class _AppBar extends StatelessWidget {
               style: TextStyle(fontSize: 17.sp, fontWeight: AppFontWeight.section, color: Colors.black),
             ),
           ),
-          SizedBox(width: 34.w),
+          Tooltip(
+            message: 'Book a session',
+            child: GestureDetector(
+              onTap: () => Get.toNamed(AppRoute.marketplaceScreen),
+              child: Container(
+                width: 34.w,
+                height: 34.h,
+                decoration: BoxDecoration(
+                  color: TenantBrandService.to.primaryColor,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(Icons.event_available_rounded, size: 18.sp, color: Colors.white),
+              ),
+            ),
+          ),
         ],
       ),
     );

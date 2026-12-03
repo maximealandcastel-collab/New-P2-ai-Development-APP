@@ -87,6 +87,10 @@ import 'package:pler_to_pler_app/features/user/connect_device/presentation/scree
 import 'package:pler_to_pler_app/features/user/connect_device/presentation/screens/device_details_screen.dart';
 import 'package:pler_to_pler_app/features/user/connect_device/presentation/screens/manage_devices_screen.dart';
 import 'package:pler_to_pler_app/features/community/presentation/screens/before_after_screen.dart';
+import 'package:pler_to_pler_app/features/marketplace/presentation/marketplace_bookings_screen.dart';
+import 'package:pler_to_pler_app/features/marketplace/presentation/marketplace_discovery_screen.dart';
+import 'package:pler_to_pler_app/features/marketplace/presentation/marketplace_trainer_manage_screen.dart';
+import 'package:pler_to_pler_app/features/marketplace/presentation/marketplace_trainer_screen.dart';
 
 /// Reads a route argument of type [T], or null when it is absent or the wrong
 /// type. Bindings run before the page builds, so an unguarded
@@ -179,6 +183,10 @@ class AppRoute {
   static String beforeAfterScreen = "/beforeAfterScreen";
   static String trainerMatchScreen = "/trainerMatchScreen";
   static String adminBypassScreen = "/adminBypassScreen";
+  static String marketplaceScreen = "/trainerMarketplace";
+  static String marketplaceBookingsScreen = "/trainerMarketplaceBookings";
+  static String marketplaceTrainerManageScreen = "/trainerMarketplaceManage";
+  static String marketplaceTrainerScreen = "/trainerMarketplaceTrainer";
 
   static List<GetPage> routes = [
     GetPage(
@@ -482,6 +490,10 @@ class AppRoute {
         }
       }),
     ),
+    GetPage(name: marketplaceScreen, page: () => const MarketplaceDiscoveryScreen()),
+    GetPage(name: marketplaceBookingsScreen, page: () => const MarketplaceBookingsScreen()),
+    GetPage(name: marketplaceTrainerManageScreen, page: () => const MarketplaceTrainerManageScreen()),
+    GetPage(name: marketplaceTrainerScreen, page: () => MarketplaceTrainerScreen(trainerId: Get.arguments is String ? Get.arguments as String : '')),
     GetPage(
       name: beforeAfterScreen,
       page: () => const BeforeAfterScreen(),

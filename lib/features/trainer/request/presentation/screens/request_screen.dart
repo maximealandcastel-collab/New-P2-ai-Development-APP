@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:pler_to_pler_app/core/enums/loading_state.dart';
+import 'package:pler_to_pler_app/core/routes/app_routes.dart';
+import 'package:pler_to_pler_app/core/services/tenant_brand_service.dart';
 import 'package:pler_to_pler_app/features/home/widgets/feed_app_bar.dart';
 import 'package:pler_to_pler_app/features/search/model/search_model.dart';
 import 'package:pler_to_pler_app/features/search/search_screen.dart';
@@ -40,6 +42,24 @@ class RequestScreen extends StatelessWidget {
                   onTap: () => _openSearch(context, controller),
                   searchController: controller.searchController,
                   hintText: 'Search by name or condition',
+                ),
+              ),
+            ),
+          ),
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(16.w, 4.h, 16.w, 10.h),
+              child: Material(
+                color: TenantBrandService.to.primaryColor.withOpacity(.08),
+                borderRadius: BorderRadius.circular(14.r),
+                child: ListTile(
+                  leading: Icon(Icons.event_note_rounded, color: TenantBrandService.to.primaryColor),
+                  title: Text('Session bookings and availability',
+                      style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w700)),
+                  subtitle: Text('Manage marketplace requests, services and open times',
+                      style: TextStyle(fontSize: 11.sp)),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => Get.toNamed(AppRoute.marketplaceTrainerManageScreen),
                 ),
               ),
             ),

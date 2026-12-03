@@ -13,7 +13,6 @@ import 'package:pler_to_pler_app/features/search/search_screen.dart';
 import 'package:pler_to_pler_app/features/subscribe/presentation/controllers/subscribe_controller.dart';
 import 'package:pler_to_pler_app/features/subscribe/presentation/screens/widgets/find_trainer_card.dart';
 import 'package:pler_to_pler_app/features/subscribe/presentation/screens/widgets/find_trainer_shimmer.dart';
-import 'package:pler_to_pler_app/widgets/widgets.dart';
 
 // ─── Filter model ─────────────────────────────────────────────────────────
 class _Filter {
@@ -138,6 +137,9 @@ class FindTrainerScreen extends StatelessWidget {
               ),
             ),
 
+            // ── Book a session (trainer marketplace) ─────────────────
+            const SliverToBoxAdapter(child: _MarketplaceEntry()),
+
             // ── Filter by goal + disclosure ──────────────────────────
             SliverToBoxAdapter(
               child: Padding(
@@ -170,7 +172,7 @@ class FindTrainerScreen extends StatelessWidget {
                             'Tap a gender chip to filter by women or men.\n\n'
                             'When a filter is active we skip our featured trainers '
                             'so you always see fresh, authentic coaches from our full network.\n\n'
-                            '🎯 Find My Match instantly picks your ideal trainer '
+                            'Find My Match instantly picks your ideal trainer '
                             'based on your goals and fitness level — no scrolling needed.',
                             style: TextStyle(
                                 color: Colors.white70,
@@ -600,4 +602,60 @@ class _CoachStat extends StatelessWidget {
                   color: const Color(0xFF898B94))),
         ],
       );
+}
+
+class _MarketplaceEntry extends StatelessWidget {
+  const _MarketplaceEntry();
+
+  @override
+  Widget build(BuildContext context) {
+    final brand = TenantBrandService.to.primaryColor;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 12.h),
+      child: Row(children: [
+        Expanded(
+          child: Material(
+            color: brand.withOpacity(.08),
+            borderRadius: BorderRadius.circular(14.r),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(14.r),
+              onTap: () => Get.toNamed(AppRoute.marketplaceScreen),
+              child: Padding(
+                padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
+                child: Row(children: [
+                  Icon(Icons.map_outlined, color: brand, size: 20.sp),
+                  SizedBox(width: 8.w),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text('Book a session', style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.w700, color: const Color(0xFF171820))),
+                      Text('Map, open times, gym, home or virtual',
+                          style: TextStyle(fontSize: 10.sp, color: const Color(0xFF747680))),
+                    ]),
+                  ),
+                  Icon(Icons.arrow_forward_rounded, color: brand, size: 16.sp),
+                ]),
+              ),
+            ),
+          ),
+        ),
+        SizedBox(width: 8.w),
+        Tooltip(
+          message: 'My sessions',
+          child: InkResponse(
+            onTap: () => Get.toNamed(AppRoute.marketplaceBookingsScreen),
+            child: Container(
+              width: 44.r,
+              height: 44.r,
+              decoration: BoxDecoration(
+                color: Colors.white,
+                shape: BoxShape.circle,
+                border: Border.all(color: const Color(0xFFE6E7EA)),
+              ),
+              child: Icon(Icons.event_note_rounded, size: 18.sp, color: const Color(0xFF292B33)),
+            ),
+          ),
+        ),
+      ]),
+    );
+  }
 }
