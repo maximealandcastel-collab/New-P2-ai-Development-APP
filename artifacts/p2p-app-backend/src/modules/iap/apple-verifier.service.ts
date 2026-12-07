@@ -1,12 +1,12 @@
 import axios from "axios";
 import jwt from "jsonwebtoken";
+import { appleBillingEnvironment } from "./apple-environment";
 
 const APPLE_BUNDLE_ID = "com.p2pfittech.ai";
 const APPLE_PRODUCTION_API = "https://api.storekit.itunes.apple.com";
 const APPLE_SANDBOX_API = "https://api.storekit-sandbox.itunes.apple.com";
 
 export interface VerifiedAppleTransaction {
-  appAccountToken?: string;
   transactionId: string;
   originalTransactionId: string;
   productId: string;
@@ -28,9 +28,9 @@ export const verifyAppleTransaction = async (
   purchaseId: string,
   expectedProductId: string,
 ): Promise<VerifiedAppleTransaction> => {
-  // Flutter can supply a StoreKit 1 base64 receipt OR a StoreKit 2 JWS.
-  // Neither is decoded/trusted here: the authenticated Apple API looks up the
-  // transaction ID and validates bundle, product, expiry and revocation below.
+  // StoreKit 1 supplies a base64 receipt; StoreKit 2 supplies a JWS.
+  // Neither client payload grants access: the authenticated Apple API below
+  // supplies the authoritative bundle/product/expiry/revocation information.
   if (typeof verificationData !== "string" || !verificationData.trim()) {
     throw new Error("Apple verification data is missing");
   }
@@ -38,12 +38,6 @@ export const verifyAppleTransaction = async (
     throw new Error("Apple transaction ID is invalid");
   }
 
-  return verifyAppleTransactionById(purchaseId, expectedProductId);
-};
-
-export const verifyAppleTransactionById = async (
-  purchaseId: string, expectedProductId: string,
-): Promise<VerifiedAppleTransaction> => {
   const issuerId = process.env.APPLE_IAP_ISSUER_ID;
   const keyId = process.env.APPLE_IAP_KEY_ID;
   const privateKey = process.env.APPLE_IAP_PRIVATE_KEY?.replace(/\\n/g, "\n");
@@ -69,12 +63,9 @@ export const verifyAppleTransactionById = async (
     },
   );
 
-  if (process.env.NODE_ENV === "production" && process.env.APPLE_IAP_ENVIRONMENT?.toLowerCase() === "sandbox") {
-    throw new Error("Sandbox verification is disabled for production entitlements");
-  }
-
+  const billingEnvironment = appleBillingEnvironment();
   const baseUrl =
-    process.env.APPLE_IAP_ENVIRONMENT?.toLowerCase() === "sandbox"
+    billingEnvironment === "sandbox"
       ? APPLE_SANDBOX_API
       : APPLE_PRODUCTION_API;
 
@@ -113,14 +104,14 @@ export const verifyAppleTransactionById = async (
     !originalTransactionId ||
     !purchaseDate ||
     !expiresDate ||
-    (process.env.NODE_ENV === "production" && transaction.environment !== "Production") ||
+    transaction.isUpgraded === true ||
+    transaction.environment !== (billingEnvironment === "sandbox" ? "Sandbox" : "Production") ||
     transaction.revocationDate !== undefined
   ) {
     throw new Error("Apple transaction does not match the requested purchase");
   }
 
   return {
-    appAccountToken: typeof transaction.appAccountToken === "string" ? transaction.appAccountToken : undefined,
     transactionId,
     originalTransactionId,
     productId,

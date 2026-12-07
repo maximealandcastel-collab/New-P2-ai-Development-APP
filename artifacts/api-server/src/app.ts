@@ -1,4 +1,3 @@
-import { startBillingReconciliation } from "./routes/clover";
 import express, { type Express, type Request, type Response } from "express";
 import cors from "cors";
 import path from "path";
@@ -87,7 +86,5 @@ app.get("/", (_req, res) => res.redirect(301, "/p2p-website/"));
 // Catch-all for any unknown path — redirect to main website, preserving the path
 // so that p2pfitechai.com/terms → /p2p-website/terms (SPA router handles it)
 app.use((req, res) => res.redirect(302, "/p2p-website" + req.path));
-
-startBillingReconciliation();
 
 export default app;

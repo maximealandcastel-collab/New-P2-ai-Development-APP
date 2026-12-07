@@ -33,12 +33,12 @@ const mockUserModel = UserModel as jest.Mocked<typeof UserModel>;
 const mockSendResponse = sendResponse as jest.MockedFunction<typeof sendResponse>;
 
 // Use a deterministic secret for test tokens
-const TEST_SECRET = "test-secret-do-not-use-in-production";
+const TEST_SECRET = "REDACTED_CONFIGURE_SECURELY";
 const originalEnv = process.env;
 
 function makeAdminToken(overrides: jwt.SignOptions = {}): string {
   return jwt.sign(
-    { id: "admin-user-id", role: "admin", email: "admin@test.com" },
+    { id: "admin-user-id", role: "admin", email: "redacted-e95ebd623fa6@example.invalid" },
     TEST_SECRET,
     { expiresIn: "1h", ...overrides }
   );
@@ -57,9 +57,9 @@ function makeRes(): any {
   };
 }
 
-// Wire test JWT_SECRET into the process env
+// Wire the canonical signing secret into the process env
 beforeEach(() => {
-  process.env = { ...originalEnv, JWT_SECRET: TEST_SECRET };
+  process.env = { ...originalEnv, SESSION_SECRET: TEST_SECRET };
 });
 
 afterEach(() => {
@@ -158,5 +158,23 @@ describe("guardRole admin-token revocation", () => {
       res,
       expect.objectContaining({ statusCode: 401 })
     );
+  });
+
+  test("6. matching x-admin-key without a JWT → 401 and never grants admin", async () => {
+    process.env.ADMIN_BYPASS_CODE = "test-bypass-code";
+    const req = {
+      headers: { "x-admin-key": "test-bypass-code" },
+    };
+    const res = makeRes();
+    const next = jest.fn();
+
+    await middleware(req as any, res, next);
+
+    expect(next).not.toHaveBeenCalled();
+    expect(mockSendResponse).toHaveBeenCalledWith(
+      res,
+      expect.objectContaining({ statusCode: 401 })
+    );
+    expect((req as any).user).toBeUndefined();
   });
 });

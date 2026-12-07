@@ -1,47 +1,88 @@
-import {useEffect,useState} from 'react';
-import {P2P_API_BASE} from '@/lib/p2pApi';
+import { Building2, Users, DollarSign, Activity, Plus, MapPin } from "lucide-react";
 
-type Claim={_id:string;gymName:string;workEmail:string;representativeName?:string;status:string;ownershipVerifiedAt?:string;paymentStatus?:string;paymentExpiresAt?:string;tenantId?:string;facilityId?:string;provisioningState?:string;provisioningFailure?:string;reason?:string;ownershipEvidence?:string};
-async function enterprise(path:string,method='GET',body?:unknown) {
-  const token=sessionStorage.getItem('p2p_backend_jwt');
-  if(!token)throw new Error('Sign in with your P2P global administrator account below.');
-  const response=await fetch(`${P2P_API_BASE}/enterprise${path}`,{method,headers:{Authorization:`Bearer ${token}`,'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)});
-  const data=await response.json();
-  if(!response.ok||data.success===false)throw new Error(data.message||'Request failed. Check your P2P administrator access and retry.');
-  return data.data;
-}
-export default function FacilitiesPage(){
-  const [claims,setClaims]=useState<Claim[]>([]),[error,setError]=useState(''),[loading,setLoading]=useState(false),[busy,setBusy]=useState(false);
-  const [email,setEmail]=useState(''),[password,setPassword]=useState('');
-  async function load(){setLoading(true);setError('');try{setClaims((await enterprise('/admin/gym-applications')).items);}catch(e){setClaims([]);setError(String(e));}finally{setLoading(false);}}
-  useEffect(()=>{void load();},[]);
-  async function login(e:React.FormEvent){e.preventDefault();setBusy(true);setError('');try{
-    const response=await fetch(`${P2P_API_BASE}/auth/login`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password})});
-    const data=await response.json();if(!response.ok||data.data?.user?.role!=='admin'||!data.data?.token)throw new Error('A verified P2P global administrator account is required.');
-    sessionStorage.setItem('p2p_backend_jwt',data.data.token);setPassword('');await load();
-  }catch(e){setError(String(e));}finally{setPassword('');setBusy(false);}}
-  return <div className="p-6 max-w-7xl mx-auto space-y-6"><div><p className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Super Admin · Platform</p><h1 className="text-2xl font-bold">Facilities</h1></div>
-    <details><summary>P2P administrator authentication</summary><form onSubmit={login} className="space-y-3"><input aria-label="P2P email" type="email" required value={email} onChange={e=>setEmail(e.target.value)}/><input aria-label="P2P password" type="password" autoComplete="current-password" required value={password} onChange={e=>setPassword(e.target.value)}/><button disabled={busy}>Sign in to enterprise review</button></form></details>
-    <button onClick={()=>void load()} disabled={loading||busy}>Refresh applications</button>{loading&&<p role="status">Loading applications…</p>}{error&&<p role="alert">{error}</p>}
-    {!loading&&!error&&!claims.length&&<p>No gym applications.</p>}
-    <div className="grid sm:grid-cols-2 gap-4">{claims.map(claim=><ClaimReview key={claim._id} claim={claim} reload={load}/>)}</div></div>;
-}
-function ClaimReview({claim:c,reload}:{claim:Claim;reload:()=>Promise<void>}){
-  const [owner,setOwner]=useState(''),[evidence,setEvidence]=useState(''),[reason,setReason]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState('');
-  const [brand,setBrand]=useState<Record<string,string>|null>(null);
-  async function action(path:string,body:unknown={},method='POST') {setBusy(true);setError('');try{await enterprise(path,method,body);await reload();}catch(e){setError(String(e));}finally{setBusy(false);}}
-  const base=`/admin/gym-applications/${c._id}`;
-  const eligible=!!c.ownershipVerifiedAt&&c.paymentStatus==='paid'&&!!c.paymentExpiresAt&&new Date(c.paymentExpiresAt)>new Date();
-  return <section className="bg-card border border-border rounded-2xl p-5 space-y-3"><h2 className="font-bold">{c.gymName}</h2><p>{c.representativeName} · {c.workEmail}</p><p>Application: {c.status} · Provisioning: {c.provisioningState||'pending'}</p><p>Ownership: {c.ownershipVerifiedAt?'verified':'review required'} · Payment: {c.paymentStatus||'required'} {c.paymentExpiresAt&&`(expires ${c.paymentExpiresAt})`}</p>
-    {c.ownershipEvidence&&<p>Evidence: {c.ownershipEvidence}</p>}{c.reason&&<p>Reason: {c.reason}</p>}{c.provisioningFailure&&<p role="alert">{c.provisioningFailure}</p>}{error&&<p role="alert">{error}</p>}
-    <p role="status">{busy ? "Saving verified changes…" : ""}</p><p>Tenant: {c.tenantId||'Not provisioned'}<br/>Facility: {c.facilityId||'Not provisioned'}</p>
-    {c.status==='pending_review'&&<><input aria-label="Verified owner user ID" placeholder="Verified owner user ID" value={owner} onChange={e=>setOwner(e.target.value)}/><textarea aria-label="Ownership review evidence" placeholder="Ownership review evidence" value={evidence} onChange={e=>setEvidence(e.target.value)}/><button disabled={busy||!owner||!evidence} onClick={()=>void action(base+'/verify-ownership',{ownerUserId:owner,evidence})}>Verify ownership</button><button disabled={busy||!eligible} onClick={()=>void action(base+'/approve')}>{c.provisioningState==='failed'?'Retry provisioning':'Approve and provision'}</button></>}
-    {c.status==='approved'&&<button disabled={busy||!eligible} onClick={()=>void action(base+'/approve')}>Reconcile provisioning</button>}
-    <input aria-label="Decision reason" placeholder="Reason for rejection or revocation" value={reason} onChange={e=>setReason(e.target.value)}/>
-    {c.status==='pending_review'&&<button disabled={busy||!reason.trim()} onClick={()=>void action(base+'/reject',{reason})}>Reject</button>}
-    {c.status==='approved'&&<button disabled={busy||!reason.trim()} onClick={()=>void action(base+'/revoke',{reason})}>Revoke access</button>}
-    {c.status==='revoked'&&<button disabled={busy||!eligible} onClick={()=>void action(base+'/reactivate')}>Reactivate verified paid gym</button>}
-    {c.tenantId&&<button disabled={busy} onClick={async()=>{setBusy(true);try{setBrand(await enterprise(`/tenants/${encodeURIComponent(c.tenantId!)}/branding`));}catch(e){setError(String(e));}finally{setBusy(false);}}}>Review branding</button>}
-    {brand&&<form onSubmit={e=>{e.preventDefault();void action(`/tenants/${encodeURIComponent(c.tenantId!)}/branding`,{gymName:brand.gymName,logoUrl:brand.logoUrl,primaryColor:brand.primaryColor,secondaryColor:brand.secondaryColor,accentColor:brand.accentColor},'PUT');}}>{['gymName','logoUrl','primaryColor','secondaryColor','accentColor'].map(key=><label key={key} className="block">{key}<input type={key.includes('Color')?'color':'text'} value={brand[key]||''} onChange={e=>setBrand({...brand,[key]:e.target.value})}/></label>)}<button disabled={busy}>Save branding override</button></form>}
-  </section>;
+const FACILITIES = [
+  { name: "Riverside Rehab Center", location: "New York, NY", type: "Rehab Center", patients: 247, staff: 18, license: "$150,000/yr", health: 94, status: "active", enrolled: "Mar 2024" },
+  { name: "Summit Medical Gym", location: "Chicago, IL", type: "Gym / Fitness", patients: 183, staff: 12, license: "$150,000/yr", health: 88, status: "active", enrolled: "Jun 2024" },
+  { name: "Coastal Care Hospital", location: "Miami, FL", type: "Hospital", patients: 412, staff: 31, license: "$150,000/yr", health: 97, status: "active", enrolled: "Aug 2024" },
+  { name: "Northside Nursing Home", location: "Boston, MA", type: "Nursing Home", patients: 89, staff: 9, license: "Trial", health: 72, status: "trial", enrolled: "Jan 2025" },
+];
+
+export default function FacilitiesPage() {
+  return (
+    <div className="p-6 max-w-7xl mx-auto space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground mb-0.5">Super Admin · Platform</p>
+          <h1 className="text-2xl font-bold text-foreground">Facilities</h1>
+        </div>
+        <button className="flex items-center gap-2 bg-[#ff6b1a] hover:bg-[#e55e10] text-white font-bold text-sm px-4 py-2.5 rounded-xl transition-colors">
+          <Plus className="w-4 h-4" /> Onboard Facility
+        </button>
+      </div>
+
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        {[
+          { label: "Total Facilities", value: "4", icon: <Building2 className="w-5 h-5" /> },
+          { label: "Total Patients", value: "931", icon: <Users className="w-5 h-5" /> },
+          { label: "Active Revenue", value: "$450K ARR", icon: <DollarSign className="w-5 h-5" /> },
+          { label: "Avg Health Score", value: "88%", icon: <Activity className="w-5 h-5" /> },
+        ].map(k => (
+          <div key={k.label} className="bg-card border border-border rounded-2xl p-5">
+            <div className="text-muted-foreground mb-3">{k.icon}</div>
+            <div className="text-2xl font-black text-foreground mb-0.5">{k.value}</div>
+            <div className="text-xs text-muted-foreground">{k.label}</div>
+          </div>
+        ))}
+      </div>
+
+      <div className="grid sm:grid-cols-2 gap-4">
+        {FACILITIES.map(f => (
+          <div key={f.name} className="bg-card border border-border rounded-2xl p-5 hover:border-[#ff6b1a]/30 transition-all">
+            <div className="flex items-start justify-between mb-3">
+              <div className="flex items-start gap-3">
+                <div className="w-10 h-10 rounded-xl bg-[#ff6b1a]/10 flex items-center justify-center flex-shrink-0">
+                  <Building2 className="w-5 h-5 text-[#ff6b1a]" />
+                </div>
+                <div>
+                  <div className="font-bold text-sm text-foreground">{f.name}</div>
+                  <div className="flex items-center gap-1 text-xs text-muted-foreground">
+                    <MapPin className="w-3 h-3" />{f.location}
+                  </div>
+                  <div className="text-[10px] text-muted-foreground mt-0.5">{f.type}</div>
+                </div>
+              </div>
+              <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full flex-shrink-0 ${
+                f.status === "active" ? "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400" : "bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400"
+              }`}>{f.status}</span>
+            </div>
+
+            <div className="grid grid-cols-3 gap-3 mb-4">
+              {[
+                { label: "Patients", value: f.patients.toString() },
+                { label: "Staff", value: f.staff.toString() },
+                { label: "License", value: f.license },
+              ].map(s => (
+                <div key={s.label} className="bg-secondary/50 rounded-xl p-2.5 text-center">
+                  <div className="text-sm font-bold text-foreground">{s.value}</div>
+                  <div className="text-[10px] text-muted-foreground">{s.label}</div>
+                </div>
+              ))}
+            </div>
+
+            <div className="flex items-center justify-between">
+              <div className="flex-1 mr-3">
+                <div className="flex items-center justify-between text-[10px] text-muted-foreground mb-1">
+                  <span>Health Score</span><span className="font-bold text-foreground">{f.health}%</span>
+                </div>
+                <div className="h-1.5 bg-secondary rounded-full overflow-hidden">
+                  <div className="h-full rounded-full" style={{ width: `${f.health}%`, background: f.health >= 90 ? "#22c55e" : f.health >= 75 ? "#f59e0b" : "#ef4444" }} />
+                </div>
+              </div>
+              <button className="text-xs text-[#ff6b1a] font-semibold hover:underline">Manage →</button>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
 }

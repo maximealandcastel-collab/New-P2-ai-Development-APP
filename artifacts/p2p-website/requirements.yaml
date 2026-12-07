@@ -1,0 +1,14 @@
+packages:
+  "framer-motion": "For smooth scroll reveals, tab transitions, and premium SaaS animations"
+  "clsx": "For conditional class names"
+  "tailwind-merge": "For merging tailwind classes safely"
+  "lucide-react": "For UI icons"
+
+images:
+  - path: "artifacts/p2p-website/public/images/hero-app-ui.png"
+    description: "A clean, modern 3D illustration of a fitness coaching mobile app interface floating in mid-air. White UI cards with purple accents, displaying charts, workout plans, and AI coaching data. Professional minimal SaaS aesthetic, isolated on a transparent or very light background."
+    aspect_ratio: "3:4"
+
+notes:
+  - Static marketing site, no backend endpoints required.
+  - All interactive elements use local state.

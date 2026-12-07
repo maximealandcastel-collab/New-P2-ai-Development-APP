@@ -1,7 +1,3 @@
-import { facilityInventory } from "../enterprise/enterprise.service";
-import { runWithProviderBackup } from "../../services/providerFallback";
-import { exerciseMatchesEquipment, resolveWorkoutEquipment } from "./workoutEquipment";
-import { exerciseMatchesSplitDay, splitDayMuscles, selectSplitDayExercises } from "./workoutSplit";
 import { Types } from "mongoose";
 import { createHash, randomUUID } from "crypto";
 import {
@@ -23,9 +19,17 @@ import {
   callOpenAIWorkoutPlan,
   parseAIJsonResponse,
   summarizeAIProviderFailure,
+  WORKOUT_PROVIDER_TIMEOUTS_MS,
 } from "../../services/ai.service";
 import { resolveWorkoutTrainer } from "./workoutTrainerResolver";
-import { EXERCISES } from "../workoutPlan/exercises";
+import { WORKOUT_LIBRARY_DATA } from "./workoutLibraryData";
+import {
+  buildStyleSchedules,
+  exerciseMatchesStyle,
+  normalizeTrainingStyles,
+  requireStyleCoverage,
+  selectStyleDayExercises,
+} from "./workoutStyles";
 
 type GenerationContext = {
   workout: IWorkout;
@@ -47,6 +51,8 @@ type LibraryExercise = {
   tags?: string[];
   steps?: any[];
   substitutions?: Record<string, string>;
+  trainingStyles?: string[];
+  timed?: boolean;
   blockId: any;
   blockName: string;
 };
@@ -64,6 +70,29 @@ const cleanStrings = (value: unknown): string[] =>
   Array.isArray(value)
     ? value.map((item) => String(item).trim()).filter(Boolean)
     : [];
+
+const normalizedToken = (value: unknown) =>
+  String(value ?? "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "_")
+    .replace(/^_|_$/g, "");
+
+const emptySafetyValues = new Set([
+  "none",
+  "no",
+  "n_a",
+  "na",
+  "not_applicable",
+  "no_injury",
+  "no_injuries",
+  "no_limitation",
+  "no_limitations",
+]);
+
+const cleanSafetyStrings = (value: unknown): string[] =>
+  cleanStrings(value).filter(
+    (item) => !emptySafetyValues.has(normalizedToken(item)),
+  );
 
 const nonEmptyString = (value: unknown, fallback = ""): string => {
   const text = String(value ?? "").trim();
@@ -179,13 +208,6 @@ const getGenerationContext = async (
   const workout = await WorkoutModel.findOne({ _id: workoutId, userId });
   if (!workout) throw new Error("Workout not found");
 
-  const facilityId = (workout.workoutPreferences as any)?.facilityId;
-  if (facilityId) {
-    const facility = await facilityInventory(userId, facilityId);
-    const inventory = new Set<string>([...facility.equipment, "bodyweight_only"]);
-    workout.equipment_availablity = workout.equipment_availablity.filter((item: string) => inventory.has(item));
-    if (!workout.equipment_availablity.length) throw new Error("Selected equipment is no longer available at this facility");
-  }
   const user = await UserModel.findById(userId);
   if (!user) throw new Error("User not found");
   const trainer = await resolveWorkoutTrainer(user, workout.trainerId);
@@ -215,12 +237,7 @@ const buildPreferenceSnapshot = ({
     goal: cleanStrings(workout.goal),
     focusArea: cleanStrings(workout.focusArea),
     workout_environment: cleanStrings(workout.workout_environment),
-    equipment_availablity: resolveWorkoutEquipment(
-      workout.equipment_availablity, stored.facilityEquipment,
-    ),
-    facilityId: stored.facilityId,
-    facilityEquipment: stored.facilityEquipment,
-    selectedEquipment: stored.selectedEquipment,
+    equipment_availablity: cleanStrings(workout.equipment_availablity),
     workout_intensity: cleanStrings(workout.workout_intensity),
     duration: Math.min(90, Math.max(20, Number(workout.duration) || 30)),
     daysPerWeek: resolveDaysPerWeek(stored.daysPerWeek),
@@ -229,7 +246,9 @@ const buildPreferenceSnapshot = ({
       nonEmptyString(memory?.profileMemory?.experienceLevel) ||
       nonEmptyString(user.fitnessLevel, "beginner"),
     cardioPreference: nonEmptyString(stored.cardioPreference, "balanced"),
-    trainingStyle: nonEmptyString(stored.trainingStyle, "balanced"),
+    trainingStyles: normalizeTrainingStyles(
+      stored.trainingStyles ?? stored.trainingStyle,
+    ),
     preferredExercises: cleanStrings(stored.preferredExercises),
     excludedExercises: cleanStrings(stored.excludedExercises),
     limitations: cleanStrings(stored.limitations).length
@@ -249,6 +268,10 @@ const splitPatterns: Record<number, Array<{ name: string; schedule: string[] }>>
       name: "Strength + Conditioning",
       schedule: ["Total-Body Strength", "Strength + Conditioning"],
     },
+    {
+      name: "Full Body + Focus",
+      schedule: ["Full Body Strength", "Full Body Conditioning"],
+    },
   ],
   3: [
     {
@@ -262,6 +285,10 @@ const splitPatterns: Record<number, Array<{ name: string; schedule: string[] }>>
     {
       name: "Push / Pull / Legs",
       schedule: ["Push", "Pull", "Legs"],
+    },
+    {
+      name: "Upper / Lower / Conditioning",
+      schedule: ["Upper Body", "Lower Body", "Conditioning"],
     },
   ],
   4: [
@@ -282,6 +309,10 @@ const splitPatterns: Record<number, Array<{ name: string; schedule: string[] }>>
         "Lower Hypertrophy",
       ],
     },
+    {
+      name: "Upper / Lower / Full Body / Conditioning",
+      schedule: ["Upper Body", "Lower Body", "Full Body", "Conditioning"],
+    },
   ],
   5: [
     {
@@ -295,6 +326,10 @@ const splitPatterns: Record<number, Array<{ name: string; schedule: string[] }>>
     {
       name: "Balanced Bodybuilding",
       schedule: ["Chest + Back", "Legs", "Shoulders + Arms", "Upper", "Lower"],
+    },
+    {
+      name: "Upper / Lower / Full Body / Push / Pull",
+      schedule: ["Upper Body", "Lower Body", "Full Body", "Push", "Pull"],
     },
   ],
   6: [
@@ -317,18 +352,80 @@ const splitPatterns: Record<number, Array<{ name: string; schedule: string[] }>>
         "Conditioning + Core",
       ],
     },
+    {
+      name: "Upper / Lower / Push / Pull / Legs / Core",
+      schedule: ["Upper Body", "Lower Body", "Push", "Pull", "Legs", "Core"],
+    },
   ],
+};
+
+const splitSignature = (
+  options: Array<{ weeklySchedule?: unknown }>,
+): string =>
+  options
+    .map((option) =>
+      cleanStrings(option.weeklySchedule).map(normalizedToken).join(","),
+    )
+    .sort()
+    .join("|");
+
+const getRecentSplitSignatures = async (
+  userId: string,
+  workoutId: string,
+): Promise<string[]> => {
+  const recentWorkouts = await WorkoutModel.find({
+    userId,
+    _id: { $ne: workoutId },
+    "splitOptions.2": { $exists: true },
+  })
+    .sort({ updatedAt: -1, createdAt: -1 })
+    .limit(1)
+    .select({ splitOptions: 1 })
+    .lean();
+
+  return recentWorkouts
+    .map((workout: any) => splitSignature(workout.splitOptions || []))
+    .filter(Boolean);
 };
 
 const buildFallbackSplits = (
   preferences: IWorkoutPreferenceSnapshot,
+  blockedSignatures: string[] = [],
 ): IWorkoutSplitOption[] => {
   const days = resolveDaysPerWeek(preferences.daysPerWeek);
+  const styles = preferences.trainingStyles || [];
+  if (styles.length) {
+    return buildStyleSchedules(styles, days).map((pattern, index) => ({
+      id: `split_${index + 1}`,
+      name: pattern.name,
+      weeklySchedule: pattern.schedule,
+      primaryGoal: preferences.goal.join(", ") || "general fitness",
+      recommendedFor: `${pattern.name} with exact style coverage`,
+      reason: `Covers ${styles.join(", ")} across ${days} training days.`,
+      estimatedSessionMinutes: preferences.duration,
+      difficulty: preferences.experienceLevel || "beginner",
+      recoveryRequirement: days >= 5 ? "Prioritize sleep and at least one full rest day." : "Separate demanding sessions with recovery.",
+      daysPerWeek: days,
+    }));
+  }
   const goal = preferences.goal.join(", ") || "general fitness";
   const difficulty = preferences.experienceLevel || "beginner";
   const patterns = splitPatterns[days] || splitPatterns[3];
+  const blocked = new Set(blockedSignatures);
+  const candidateSets = [
+    patterns.slice(0, 3),
+    patterns.slice(1, 4),
+    [...patterns.slice(0, 2), patterns[3]],
+  ].filter((candidate) => candidate.length === 3);
+  const selectedPatterns =
+    candidateSets.find((candidate) => {
+      const signature = splitSignature(
+        candidate.map((pattern) => ({ weeklySchedule: pattern.schedule })),
+      );
+      return !blocked.has(signature);
+    }) || candidateSets[0];
 
-  return patterns.map((pattern, index) => ({
+  return selectedPatterns.map((pattern, index) => ({
     id: `split_${index + 1}`,
     name: pattern.name,
     weeklySchedule: pattern.schedule,
@@ -353,6 +450,7 @@ const buildFallbackSplits = (
 const validateSplitOptions = (
   raw: any,
   preferences: IWorkoutPreferenceSnapshot,
+  blockedSignatures: string[] = [],
 ): IWorkoutSplitOption[] => {
   const options = Array.isArray(raw?.splitOptions) ? raw.splitOptions : [];
   const days = resolveDaysPerWeek(preferences.daysPerWeek);
@@ -365,6 +463,10 @@ const validateSplitOptions = (
     if (schedule.length !== days) {
       throw new Error(`Split option ${index + 1} does not match ${days} days`);
     }
+    requireStyleCoverage(
+      schedule.map((name) => ({ name })),
+      preferences.trainingStyles || [],
+    );
 
     const name = nonEmptyString(option.name);
     const reason = nonEmptyString(option.reason);
@@ -403,6 +505,10 @@ const validateSplitOptions = (
     throw new Error("Workout split options are not materially different");
   }
 
+  if (blockedSignatures.includes(splitSignature(normalized))) {
+    throw new Error("Workout split options repeat the user's most recent split set");
+  }
+
   return normalized;
 };
 
@@ -423,6 +529,9 @@ const callStructuredWorkoutAI = async <T>({
   validate: (_raw: any) => T;
   fallback: () => T;
 }): Promise<{ value: T; provider: "openai" | "claude" | "library" }> => {
+  if (process.env.WORKOUT_GENERATION_MODE !== "ai") {
+    return { value: fallback(), provider: "library" };
+  }
   const totalStartedAt = Date.now();
   type Provider = "claude" | "openai";
   type Attempt =
@@ -432,7 +541,6 @@ const callStructuredWorkoutAI = async <T>({
   const attemptProvider = async (
     provider: Provider,
     timeoutMs: number,
-    signal: AbortSignal,
   ): Promise<Attempt> => {
     const providerStartedAt = Date.now();
     logWorkoutEvent("WORKOUT_PROVIDER_STARTED", workoutId, {
@@ -449,14 +557,12 @@ const callStructuredWorkoutAI = async <T>({
               userMessage,
               maxTokens,
               timeoutMs,
-              signal,
             })
           : await callOpenAIWorkoutPlan({
               systemPrompt,
               userMessage,
               maxTokens,
               timeoutMs,
-              signal,
             });
       const providerDurationMs = Date.now() - providerStartedAt;
       const validationStartedAt = Date.now();
@@ -486,30 +592,30 @@ const callStructuredWorkoutAI = async <T>({
     }
   };
 
-  // The client has a 60-second HTTP deadline. Overlap a slow primary with
-  // its backup and leave time for database reads, validation and persistence.
-  const deadlineMs = stage === "splits" ? 32_000 : 42_000;
-  const failures: Partial<Record<Provider, string>> = {};
-  const run = async (provider: Provider, signal: AbortSignal) => {
-    const result = await attemptProvider(provider, deadlineMs, signal);
-    if (!result.ok) {
-      failures[provider] = result.reason;
-      throw new Error(result.reason);
-    }
-    return { value: result.value, provider: result.provider };
-  };
-  try {
-    return await runWithProviderBackup({
-      primary: signal => run("claude", signal),
-      backup: signal => run("openai", signal),
-      backupDelayMs: stage === "splits" ? 6_000 : 8_000,
-      deadlineMs,
-    });
-  } catch (error) {
-    logWorkoutEvent("WORKOUT_PROVIDER_FALLBACK", workoutId, {
-      stage, toProvider: "library", reason: summarizeAIProviderFailure(error),
-    });
+  const timeouts = WORKOUT_PROVIDER_TIMEOUTS_MS[stage];
+  const claude = await attemptProvider("claude", timeouts.claude);
+  if (claude.ok) {
+    return { value: claude.value, provider: claude.provider };
   }
+
+  logWorkoutEvent("WORKOUT_PROVIDER_FALLBACK", workoutId, {
+    stage,
+    fromProvider: "claude",
+    toProvider: "openai",
+    fallbackReason: claude.reason,
+  });
+
+  const openai = await attemptProvider("openai", timeouts.openai);
+  if (openai.ok) {
+    return { value: openai.value, provider: openai.provider };
+  }
+
+  logWorkoutEvent("WORKOUT_PROVIDER_FALLBACK", workoutId, {
+    stage,
+    fromProvider: "openai",
+    toProvider: "library",
+    fallbackReason: openai.reason,
+  });
   const libraryStartedAt = Date.now();
   const value = fallback();
   logWorkoutEvent("WORKOUT_LIBRARY_FALLBACK_SUCCEEDED", workoutId, {
@@ -521,7 +627,8 @@ const callStructuredWorkoutAI = async <T>({
     fallbackUsed: true,
     finalFallbackUsed: true,
     fallbackReason: {
-      ...failures,
+      claude: claude.reason,
+      openai: openai.reason,
     },
   });
   return { value, provider: "library" };
@@ -530,18 +637,23 @@ const callStructuredWorkoutAI = async <T>({
 const buildSplitPrompt = (
   preferences: IWorkoutPreferenceSnapshot,
   trainer: any,
+  blockedSignatures: string[] = [],
 ): { systemPrompt: string; userMessage: string } => ({
   systemPrompt: `
 You are the workout programming engine for P2P FitTech AI, working with coach ${trainer.name}.
 Return one valid JSON object only. Never use markdown or explanatory text.
 Create exactly three materially different, physiologically rational split options.
 Every option must use exactly the requested number of training days.
-Account for goal, experience, focus, equipment, environment, intensity, duration, injuries, limitations, and recovery.
+Account for ALL selected trainingStyles, goal, experience, focus, equipment, environment, intensity, duration, injuries, limitations, and recovery. A boxing selection requires boxing practice, yoga requires yoga, and mixed selections must each appear in the weekly schedule.
 Do not create the exercise program yet.
 `.trim(),
   userMessage: `
 WORKOUT PREFERENCES:
 ${JSON.stringify(preferences)}
+
+RECENT SPLIT SETS TO AVOID:
+${JSON.stringify(blockedSignatures)}
+Do not return a split set with the same weekly schedule signature as any set above.
 
 Return exactly:
 {
@@ -571,29 +683,23 @@ const platformLibraryObjectId = (scope: string, value: string) =>
   );
 
 const loadPlatformApprovedLibrary = (): LibraryExercise[] =>
-  EXERCISES.filter((exercise) => !exercise.is_warmup).map((exercise) => ({
-    _id: platformLibraryObjectId("platform-workout-exercise", exercise.name),
+  WORKOUT_LIBRARY_DATA.map((exercise) => ({
+    _id: platformLibraryObjectId("p2p-library-v1", exercise.id),
     name: exercise.name,
-    muscleGroup: exercise.muscle_group,
+    muscleGroup: exercise.muscleGroup,
     equipment: exercise.equipment,
-    difficulty: exercise.intensity.join(", "),
-    sets: 3,
-    reps: "8-12",
-    restTime: "60s",
-    rpe: "7-8",
-    tags: [
-      exercise.muscle_group,
-      exercise.equipment,
-      ...exercise.location,
-      ...exercise.intensity,
-    ],
-    steps: [],
+    trainingStyles: exercise.trainingStyles,
+    timed: exercise.timed,
+    difficulty: "beginner",
+    sets: 2,
+    reps: exercise.timed ? "30 seconds" : "8-12",
+    restTime: "45s",
+    rpe: "5-6",
+    tags: exercise.trainingStyles,
+    steps: exercise.instructions.map((instruction, index) => ({ order: index + 1, instruction })),
     substitutions: {},
-    blockId: platformLibraryObjectId(
-      "platform-workout-block",
-      exercise.muscle_group,
-    ),
-    blockName: `${exercise.muscle_group} — Platform Approved`,
+    blockId: platformLibraryObjectId("p2p-library-v1-block", exercise.muscleGroup),
+    blockName: "Personalized exercise library",
   }));
 
 const loadApprovedLibrary = async (
@@ -611,20 +717,16 @@ const loadApprovedLibrary = async (
         blockId: block._id,
         isApproved: true,
       }).lean();
-      const allSteps = await ExerciseStepModel.find({
-        exerciseId: { $in: exercises.map((exercise: any) => exercise._id) },
-      }).sort({ order: 1 }).lean();
-      const stepsByExercise = new Map<string, any[]>();
-      for (const step of allSteps) {
-        const id = String(step.exerciseId);
-        stepsByExercise.set(id, [...(stepsByExercise.get(id) || []), step]);
-      }
-      const withSteps = exercises.map((exercise: any) => ({
-        ...exercise,
-        steps: stepsByExercise.get(String(exercise._id)) || [],
-        blockId: block._id,
-        blockName: block.name,
-      }));
+      const withSteps = await Promise.all(
+        exercises.map(async (exercise: any) => ({
+          ...exercise,
+          steps: await ExerciseStepModel.find({ exerciseId: exercise._id })
+            .sort({ order: 1 })
+            .lean(),
+          blockId: block._id,
+          blockName: block.name,
+        })),
+      );
       return { ...block, exercises: withSteps };
     }),
   );
@@ -674,44 +776,141 @@ const loadApprovedLibrary = async (
     }
   }
 
-  if (!exercises.length) {
-    if (allowPlatformFallback) {
-      const platformLibrary = loadPlatformApprovedLibrary();
-      console.info("[Workout Library Compatibility]", {
-        trainerId: String(trainerId),
-        approvedExercisesLoaded: platformLibrary.length,
-        source: "platform_approved_owner_test_fallback",
-      });
-      return platformLibrary;
-    }
-    throw new Error(
-      "Trainer has no approved exercises yet. Ask your trainer to approve exercises in their library.",
-    );
+  const bundled = loadPlatformApprovedLibrary();
+  const knownNames = new Set(exercises.map((exercise) => normalizedToken(exercise.name)));
+  const supplemented = bundled.filter((exercise) => !knownNames.has(normalizedToken(exercise.name)));
+  if (!exercises.length && !allowPlatformFallback) {
+    console.info("[Workout Library Compatibility]", {
+      trainerId: String(trainerId),
+      source: "bundled_personalized_library",
+      approvedExercisesLoaded: bundled.length,
+    });
   }
-  return exercises;
+  return [...exercises, ...supplemented];
 };
 
-const normalizedToken = (value: unknown) =>
-  String(value ?? "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "_")
-    .replace(/^_|_$/g, "");
+type AutomatedSafetyPolicy = {
+  forbiddenExerciseTokens: string[];
+};
+
+const automatedLimitationRules: Array<{
+  matches: (value: string) => boolean;
+  forbiddenExerciseTokens: string[];
+}> = [
+  {
+    matches: (value) =>
+      /\b(no|avoid|without)\b.*\b(jump|jumping|plyometric|high impact)\b/.test(
+        value,
+      ) || /\blow impact\b/.test(value),
+    forbiddenExerciseTokens: [
+      "jump",
+      "burpee",
+      "plyometric",
+      "skipping",
+      "jump_rope",
+      "box_jump",
+    ],
+  },
+  {
+    matches: (value) =>
+      /\b(no|avoid|without)\b.*\b(run|running|sprint|sprinting)\b/.test(value),
+    forbiddenExerciseTokens: ["running", "sprint", "treadmill_run"],
+  },
+  {
+    matches: (value) =>
+      /\b(no|avoid|without)\b.*\b(overhead|over head)\b/.test(value),
+    forbiddenExerciseTokens: [
+      "overhead",
+      "military_press",
+      "shoulder_press",
+      "push_press",
+      "arnold_press",
+    ],
+  },
+];
+
+const resolveAutomatedSafetyPolicy = (
+  preferences: IWorkoutPreferenceSnapshot,
+): AutomatedSafetyPolicy => {
+  const injuries = cleanSafetyStrings(preferences.injuries);
+  if (injuries.length > 0) {
+    throw new Error(
+      "This workout requires trainer review because an injury is on file.",
+    );
+  }
+
+  const forbiddenExerciseTokens = new Set<string>();
+  for (const limitation of cleanSafetyStrings(preferences.limitations)) {
+    const normalizedLimitation = limitation.toLowerCase();
+    const matchingRules = automatedLimitationRules.filter((rule) =>
+      rule.matches(normalizedLimitation),
+    );
+    if (matchingRules.length === 0) {
+      throw new Error(
+        "This workout requires trainer review because a limitation cannot be safely automated.",
+      );
+    }
+    matchingRules.forEach((rule) =>
+      rule.forbiddenExerciseTokens.forEach((token) =>
+        forbiddenExerciseTokens.add(token),
+      ),
+    );
+  }
+
+  return { forbiddenExerciseTokens: [...forbiddenExerciseTokens] };
+};
 
 const filterLibraryForPreferences = (
   exercises: LibraryExercise[],
   preferences: IWorkoutPreferenceSnapshot,
 ): LibraryExercise[] => {
-  const selected = resolveWorkoutEquipment(
-    preferences.equipment_availablity, preferences.facilityEquipment,
-  );
+  const safetyPolicy = resolveAutomatedSafetyPolicy(preferences);
+  if (preferences.trainingStyles?.includes("rehabilitation")) {
+    throw new Error("Rehabilitation requires an individually reviewed program; automatic generation is unavailable.");
+  }
+  const selected = preferences.equipment_availablity.map(normalizedToken);
   const excluded = new Set(
-    (preferences.excludedExercises || []).map(name => normalizedToken(name)),
+    (preferences.excludedExercises || []).map((name) => normalizedToken(name)),
   );
-  const allowed = exercises.filter(exercise =>
-    !excluded.has(normalizedToken(exercise.name)) &&
-    exerciseMatchesEquipment(exercise.equipment, selected),
+  const styles = preferences.trainingStyles || [];
+  const noEquipment = selected.some((item) =>
+    ["no_equipment", "bodyweight_only"].includes(item),
   );
+  const unrestricted = selected.includes("others") || selected.includes("full_gym");
 
+  const allowed = exercises.filter((exercise) => {
+    if (styles.length && !styles.some((style) => exerciseMatchesStyle(exercise, style))) {
+      return false;
+    }
+    if (excluded.has(normalizedToken(exercise.name))) return false;
+    const searchableExercise = [
+      exercise.name,
+      exercise.muscleGroup,
+      ...(exercise.tags || []),
+    ]
+      .map(normalizedToken)
+      .join("_");
+    if (
+      safetyPolicy.forbiddenExerciseTokens.some((token) =>
+        searchableExercise.includes(token),
+      )
+    ) {
+      return false;
+    }
+    const equipment = normalizedToken(exercise.equipment);
+    if (!equipment) return true;
+    if (unrestricted) return true;
+    if (noEquipment) {
+      return ["bodyweight", "bodyweight_only", "none", "no_equipment"].some(
+        (token) => equipment.includes(token),
+      );
+    }
+    return selected.some(
+      (token) => equipment.includes(token) || token.includes(equipment),
+    );
+  });
+
+  requireStyleCoverage(allowed, styles);
   if (allowed.length < 2) {
     throw new Error(
       "Trainer library does not contain enough approved exercises for the selected equipment.",
@@ -781,6 +980,7 @@ const validateWorkoutProgram = (
   const excluded = new Set(
     (preferences.excludedExercises || []).map((name) => name.toLowerCase()),
   );
+  const usedSources: LibraryExercise[] = [];
 
   const normalizedWorkouts = workouts.map((day: any, dayIndex: number) => {
     const rawExercises = Array.isArray(day.exercises) ? day.exercises : [];
@@ -799,10 +999,7 @@ const validateWorkoutProgram = (
       if (excluded.has(source.name.toLowerCase())) {
         throw new Error(`Workout day ${dayIndex + 1} contains an excluded exercise`);
       }
-      if (splitDayMuscles(split.weeklySchedule[dayIndex]) &&
-          !exerciseMatchesSplitDay(source.muscleGroup, split.weeklySchedule[dayIndex])) {
-        throw new Error(`Workout day ${dayIndex + 1} contains an exercise outside its split focus`);
-      }
+      usedSources.push(source);
       const key = String(source._id);
       if (seen.has(key)) {
         throw new Error(`Workout day ${dayIndex + 1} contains a duplicate exercise`);
@@ -839,6 +1036,7 @@ const validateWorkoutProgram = (
     throw new Error("Program is missing progression, recovery, or cardio guidance");
   }
 
+  requireStyleCoverage(usedSources, preferences.trainingStyles || []);
   return {
     name: nonEmptyString(raw.name, split.name),
     goal: preferences.goal.join(", ") || "general fitness",
@@ -868,13 +1066,9 @@ const buildFallbackProgram = (
   split: IWorkoutSplitOption,
   library: LibraryExercise[],
 ): IWorkoutProgram => {
-  if (
-    (preferences.injuries || []).length > 0 ||
-    (preferences.limitations || []).length > 0
-  ) {
-    throw new Error(
-      "A safe fallback program cannot be generated for the stored injuries or limitations.",
-    );
+  resolveAutomatedSafetyPolicy(preferences);
+  if (preferences.trainingStyles?.includes("rehabilitation")) {
+    throw new Error("Rehabilitation requires an individually reviewed program; automatic fallback is unavailable.");
   }
 
   const focus = new Set(preferences.focusArea.map(normalizedToken));
@@ -883,6 +1077,7 @@ const buildFallbackProgram = (
       const muscle = normalizedToken(exercise.muscleGroup);
       const tags = (exercise.tags || []).map(normalizedToken);
       let value = focus.has(muscle) ? 4 : 0;
+      if (preferences.preferredExercises?.some((name) => normalizedToken(name) === normalizedToken(exercise.name))) value += 8;
       if (focus.has("full_body")) value += 1;
       if (tags.some((tag) => focus.has(tag))) value += 2;
       return value;
@@ -891,21 +1086,35 @@ const buildFallbackProgram = (
   });
   const exercisesPerDay = preferences.duration <= 30 ? 3 : preferences.duration <= 50 ? 4 : 5;
   const workouts = split.weeklySchedule.map((title, dayIndex) => {
-    const selected = selectSplitDayExercises(rankedLibrary, title, dayIndex, exercisesPerDay);
+    const selected = preferences.trainingStyles?.length
+      ? selectStyleDayExercises(rankedLibrary, preferences.trainingStyles, title, dayIndex, exercisesPerDay)
+      : rankedLibrary.slice((dayIndex * exercisesPerDay) % rankedLibrary.length, ((dayIndex * exercisesPerDay) % rankedLibrary.length) + exercisesPerDay);
+    const beginner = preferences.experienceLevel === "beginner";
+    const light = preferences.workout_intensity.some((value) => normalizedToken(value).includes("light"));
+    const strength = preferences.goal.some((value) => normalizedToken(value).includes("strength"));
+    const endurance = preferences.goal.some((value) => normalizedToken(value).includes("endurance"));
+    const rest = light ? 60 : strength ? 90 : 45;
+    const repCount = strength ? 8 : endurance ? 12 : 10;
+    const planned = selected.map((exercise, index) => snapshotExercise({
+      sets: light ? 2 : beginner ? 3 : 4,
+      reps: exercise.timed || /seconds|minutes|\bs\b/i.test(exercise.reps || "")
+        ? (exercise.reps || "30 seconds")
+        : String(repCount),
+      restTime: `${rest}s`,
+      rpe: light ? "4-5" : beginner ? "5-6" : "6-7",
+    }, exercise, index + 1));
     return {
       day: dayIndex + 1,
       title,
-      muscleGroups: [...new Set(selected.map(exercise => exercise.muscleGroup).filter(Boolean))] as string[],
+      muscleGroups: [title],
       warmUp: defaultWarmUp(),
-      exercises: selected.map((exercise, index) =>
-        snapshotExercise({}, exercise, index + 1),
-      ),
+        exercises: planned,
       coolDown: defaultCoolDown(),
       estimatedDurationMinutes: preferences.duration,
-      cardioGuidance:
+        cardioGuidance:
         preferences.cardioPreference === "none"
-          ? ""
-          : "Add brief low-to-moderate conditioning only if recovery is good.",
+            ? "No additional cardio requested."
+            : "Keep additional cardio easy enough to recover for the next session.",
     };
   });
 
@@ -930,7 +1139,10 @@ const buildFallbackProgram = (
     cardio: {
       guidance:
         "Use low-to-moderate cardio that does not interfere with strength recovery.",
-      frequency: "1-3 short sessions per week as recovery allows.",
+      frequency:
+        preferences.cardioPreference === "none"
+          ? "None"
+          : "1-3 short sessions per week as recovery allows.",
     },
     generatedAt: new Date(),
   };
@@ -961,7 +1173,7 @@ const buildProgramPrompt = (
     systemPrompt: `
 You are the production workout programming engine for P2P FitTech AI, working with coach ${trainer.name}.
 Return one valid JSON object only, with no markdown or extra text.
-Build the complete weekly program for the exact selected split.
+Build the complete weekly program for the exact selected split. Represent EVERY selected trainingStyles value with matching approved exercises across the week. Do not substitute generic strength exercises for another discipline.
 Select only exercises from the supplied approved library and copy their exact IDs and names.
 Respect all selected equipment, duration, focus areas, experience, injuries, limitations, exclusions, intensity, and recovery constraints.
 Order compound movements before accessory and isolation work unless there is a stated programming reason.
@@ -1067,6 +1279,10 @@ export const generateWorkoutSplits = async (
       };
     }
 
+    const recentSplitSignatures = await getRecentSplitSignatures(
+      userId,
+      workoutId,
+    );
     leaseId = await claimGenerationLease(userId, workoutId, "splits");
     if (!leaseId) {
       logWorkoutEvent("WORKOUT_GENERATION_FOLLOWER_WAITING", workoutId, {
@@ -1084,14 +1300,19 @@ export const generateWorkoutSplits = async (
       };
     }
 
-    const prompts = buildSplitPrompt(preferences, context.trainer);
+    const prompts = buildSplitPrompt(
+      preferences,
+      context.trainer,
+      recentSplitSignatures,
+    );
     const generated = await callStructuredWorkoutAI({
       workoutId,
       stage: "splits",
       ...prompts,
       maxTokens: 2600,
-      validate: (raw) => validateSplitOptions(raw, preferences),
-      fallback: () => buildFallbackSplits(preferences),
+      validate: (raw) =>
+        validateSplitOptions(raw, preferences, recentSplitSignatures),
+      fallback: () => buildFallbackSplits(preferences, recentSplitSignatures),
     });
 
     context.workout.workoutPreferences = preferences;
@@ -1149,19 +1370,12 @@ export const generateSelectedWorkoutProgram = async (
   try {
     const context = await getGenerationContext(userId, workoutId);
     const preferences = buildPreferenceSnapshot(context);
+    resolveAutomatedSafetyPolicy(preferences);
     const selectedSplit = (context.workout.splitOptions || []).find(
       (option) => option.id === selectedSplitId,
     );
     if (!selectedSplit) {
       throw new Error("Choose one of the generated workout split options");
-    }
-    if (
-      (preferences.injuries || []).length > 0 ||
-      (preferences.limitations || []).length > 0
-    ) {
-      throw new Error(
-        "This workout requires trainer review because an injury or limitation is on file.",
-      );
     }
     logWorkoutEvent("WORKOUT_SPLIT_SELECTED", workoutId, {
       splitId: selectedSplit.id,
@@ -1309,4 +1523,14 @@ export const generateSelectedWorkoutProgram = async (
     });
     throw error;
   }
+};
+
+// Focused planner tests use these pure helpers; generation endpoints remain the
+// only production entry points.
+export {
+  buildFallbackSplits,
+  buildFallbackProgram,
+  callStructuredWorkoutAI,
+  filterLibraryForPreferences,
+  loadPlatformApprovedLibrary,
 };

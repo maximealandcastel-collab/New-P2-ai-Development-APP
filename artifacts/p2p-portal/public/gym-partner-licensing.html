@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>P2P Fit Tech AI — Partner Licensing Model</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --green: #0B7A5E;
+    --green-light: #D6F0E8;
+    --green-dark: #043D2F;
+    --amber: #B45309;
+    --amber-light: #FEF3C7;
+    --amber-dark: #451A03;
+    --ink: #0D0D0D;
+    --muted: #5A5A5A;
+    --faint: #9A9A9A;
+    --border: #D4D4D4;
+    --surface: #F6F6F4;
+    --white: #FFFFFF;
+    --red: #C0392B;
+    --red-light: #FDECEA;
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--white);
+    color: var(--ink);
+    min-height: 100vh;
+  }
+
+  /* ── HERO ── */
+  .hero {
+    background: var(--green-dark);
+    padding: 48px 40px 40px;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(
+      -45deg,
+      transparent,
+      transparent 40px,
+      rgba(255,255,255,.03) 40px,
+      rgba(255,255,255,.03) 41px
+    );
+  }
+  .hero-eyebrow {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: .18em;
+    text-transform: uppercase;
+    color: #5ECDA9;
+    margin-bottom: 12px;
+  }
+  .hero-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(42px, 7vw, 72px);
+    line-height: 1;
+    color: var(--white);
+    letter-spacing: .03em;
+    margin-bottom: 10px;
+  }
+  .hero-sub {
+    font-size: 15px;
+    color: rgba(255,255,255,.55);
+    max-width: 540px;
+    line-height: 1.55;
+  }
+
+  /* ── BODY WRAP ── */
+  .body { padding: 36px 40px; max-width: 900px; margin: 0 auto; }
+
+  /* ── SECTION LABEL ── */
+  .section-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+    color: var(--faint);
+    margin-bottom: 14px;
+    margin-top: 36px;
+  }
+
+  /* ── TIER CARDS ── */
+  .tier-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+  .tier-card {
+    border-radius: 12px;
+    padding: 24px;
+    position: relative;
+    overflow: hidden;
+  }
+  .tier-card.boutique { background: var(--green-light); border: 1.5px solid #7BCDB5; }
+  .tier-card.franchise { background: var(--amber-light); border: 1.5px solid #F6B96B; }
+  .tier-badge {
+    display: inline-block;
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    padding: 3px 8px;
+    border-radius: 4px;
+    margin-bottom: 14px;
+  }
+  .boutique .tier-badge { background: var(--green-dark); color: #5ECDA9; }
+  .franchise .tier-badge { background: var(--amber-dark); color: #FCD34D; }
+  .tier-price {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 52px;
+    line-height: 1;
+    letter-spacing: .02em;
+    margin-bottom: 6px;
+  }
+  .boutique .tier-price { color: var(--green-dark); }
+  .franchise .tier-price { color: var(--amber-dark); }
+  .tier-desc { font-size: 13px; line-height: 1.5; }
+  .boutique .tier-desc { color: #1A5C47; }
+  .franchise .tier-desc { color: #7C3C12; }
+  .tier-tag {
+    display: inline-block;
+    margin-top: 10px;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 20px;
+  }
+  .boutique .tier-tag { background: #0B7A5E; color: white; }
+  .franchise .tier-tag { background: var(--amber); color: white; }
+
+  /* ── HIGHLIGHT BOX ── */
+  .highlight-box {
+    border-radius: 10px;
+    padding: 18px 20px;
+    margin-bottom: 10px;
+  }
+  .highlight-box.green { background: var(--green-light); border-left: 3px solid var(--green); }
+  .highlight-box.amber { background: var(--amber-light); border-left: 3px solid var(--amber); }
+  .highlight-box.red   { background: var(--red-light);   border-left: 3px solid var(--red);   }
+  .highlight-box.gray  { background: var(--surface);     border-left: 3px solid var(--border); }
+  .hb-title {
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    margin-bottom: 6px;
+  }
+  .green .hb-title { color: var(--green-dark); }
+  .amber .hb-title { color: var(--amber-dark); }
+  .red   .hb-title { color: var(--red); }
+  .gray  .hb-title { color: var(--muted); }
+  .hb-body { font-size: 13.5px; line-height: 1.6; }
+  .green .hb-body { color: #1A5C47; }
+  .amber .hb-body { color: #7C3C12; }
+  .red   .hb-body { color: #7B1D1D; }
+  .gray  .hb-body { color: var(--muted); }
+
+  /* ── DIVIDER ── */
+  .divider { border: none; border-top: 1px solid var(--border); margin: 36px 0; }
+
+  /* ── BUYER'S AGREEMENT ── */
+  .agreement {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 28px 32px;
+  }
+  .agreement-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 22px;
+    letter-spacing: .04em;
+    color: var(--ink);
+    margin-bottom: 24px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--border);
+  }
+  .clause { margin-bottom: 22px; }
+  .clause:last-child { margin-bottom: 0; }
+  .clause-num {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: .14em;
+    color: var(--faint);
+    margin-bottom: 3px;
+    text-transform: uppercase;
+  }
+  .clause-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--ink);
+    margin-bottom: 6px;
+  }
+  .clause-body {
+    font-size: 13px;
+    line-height: 1.65;
+    color: var(--muted);
+  }
+
+  /* ── CTA BUTTONS ── */
+  .btn-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 32px; }
+  .btn {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    padding: 10px 18px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--white);
+    color: var(--ink);
+    cursor: pointer;
+    transition: background .15s, border-color .15s;
+  }
+  .btn:hover { background: var(--surface); border-color: #aaa; }
+  .btn.primary { background: var(--green-dark); color: white; border-color: var(--green-dark); }
+  .btn.primary:hover { background: #032e23; }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 600px) {
+    .hero { padding: 32px 20px 28px; }
+    .body { padding: 24px 20px; }
+    .agreement { padding: 20px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <div class="hero-eyebrow">P2P Fit Tech AI · Partner Licensing</div>
+  <div class="hero-title">Two-Tier<br>Gym Model</div>
+  <div class="hero-sub">Flexible licensing for boutique studios and large-scale franchise operations — built to break even fast and scale without limits.</div>
+</div>
+
+<div class="body">
+
+  <!-- TIERS -->
+  <div class="section-label">Licensing Tiers</div>
+  <div class="tier-grid">
+    <div class="tier-card boutique">
+      <div class="tier-badge">Boutique Gym</div>
+      <div class="tier-price">$7,000</div>
+      <div class="tier-desc">500 – 5,000 members<br>Licensing + full onboarding included</div>
+      <div class="tier-tag">Break-even: 1–3 months</div>
+    </div>
+    <div class="tier-card franchise">
+      <div class="tier-badge">Franchise / Large Center</div>
+      <div class="tier-price">$60,000</div>
+      <div class="tier-desc">5,000+ members<br>Enterprise licensing + full onboarding included</div>
+      <div class="tier-tag">Break-even: Month 1</div>
+    </div>
+  </div>
+
+  <!-- BREAK-EVEN -->
+  <div class="section-label" style="margin-top:28px;">Break-Even Windows</div>
+  <div class="highlight-box green" style="margin-bottom:10px;">
+    <div class="hb-title">Boutique Gym — 1 to 3 Month Break-Even</div>
+    <div class="hb-body">Depending on the boutique's existing marketing strategy and member base, partners can realistically expect to recover their full licensing investment within <strong>1 to 3 months</strong> of going live. Gyms with active social media, existing email lists, or in-house promotion pipelines typically see the fastest return.</div>
+  </div>
+  <div class="highlight-box amber">
+    <div class="hb-title">Franchise &amp; Large Center — Month 1 Break-Even</div>
+    <div class="hb-body">Due to high member volume, franchise and large-center partners are positioned to break even <strong>within the first month</strong> of onboarding. The scale of their existing membership base makes ROI nearly immediate when the platform is properly introduced at launch.</div>
+  </div>
+
+  <!-- FIRST-TIME INCENTIVES -->
+  <div class="section-label">First-Time Onboarding Incentives</div>
+  <div class="highlight-box green">
+    <div class="hb-title">Onboarding Fee Waived + 10% First-Payment Discount</div>
+    <div class="hb-body">
+      New gym partners receive the following at sign-up:<br><br>
+      • <strong>Onboarding fee: fully waived</strong> for first-time gym partners<br>
+      • <strong>10% discount applied</strong> when the first payment is made<br><br>
+      These incentives are available exclusively to first-time partners at the point of initial agreement execution and cannot be retroactively applied.
+    </div>
+  </div>
+
+  <!-- PAYMENT TERMS -->
+  <div class="section-label">Payment Terms &amp; Access Policy</div>
+  <div class="highlight-box amber">
+    <div class="hb-title">Split Payment Option</div>
+    <div class="hb-body">
+      Licensing fees may be paid in <strong>two installments</strong>. Partners must understand and agree to the following before selecting the split-payment option:<br><br>
+      • The <strong>10% first-payment discount</strong> is applied to installment one<br>
+      • If the <strong>second payment is missed</strong>, gym access to the P2P platform will be <strong>immediately paused</strong><br>
+      • The partner receives a <strong>15-day grace window</strong> to make the account whole<br>
+      • If payment is not received within 15 days, access remains suspended until the outstanding balance is settled in full
+    </div>
+  </div>
+  <div class="highlight-box red">
+    <div class="hb-title">No Refunds After 48 Hours of Purchase</div>
+    <div class="hb-body"><strong>All sales are final after 48 hours from the date of purchase.</strong> No refunds, credits, or reversals will be issued under any circumstances once this window has passed. By completing payment, the partner acknowledges and accepts this policy.</div>
+  </div>
+
+  <!-- BUYER'S AGREEMENT -->
+  <hr class="divider">
+  <div class="section-label" style="margin-top:0;">Buyer's Agreement</div>
+  <div class="agreement">
+    <div class="agreement-title">P2P Fit Tech AI — Partner Licensing Agreement</div>
+
+    <div class="clause">
+      <div class="clause-num">Clause 01</div>
+      <div class="clause-title">Licensing Grant</div>
+      <div class="clause-body">Upon receipt of full payment (or first installment under the split-payment option), P2P Fit Tech AI grants the partner a non-exclusive, non-transferable license to deploy the P2P platform within their facility for the duration of the active agreement. License is subject to continued payment compliance.</div>
+    </div>
+
+    <div class="clause">
+      <div class="clause-num">Clause 02</div>
+      <div class="clause-title">Onboarding Fee Waiver &amp; First-Payment Discount</div>
+      <div class="clause-body">First-time gym partners will have the standard onboarding fee <strong>waived in full</strong>. Additionally, a <strong>10% discount</strong> will be applied to the first payment made. These benefits apply at initial sign-up only and are non-repeatable.</div>
+    </div>
+
+    <div class="clause">
+      <div class="clause-num">Clause 03</div>
+      <div class="clause-title">Split Payment &amp; Access Suspension Policy</div>
+      <div class="clause-body">Partners who elect the two-installment payment option acknowledge that <strong>failure to submit the second payment on or before the due date will result in immediate suspension of platform access</strong>. The partner is granted a <strong>15-day grace period</strong> from the missed payment date to remit the outstanding balance. Failure to pay within this window will result in continued suspension until the account is made whole. P2P Fit Tech AI bears no liability for business disruptions arising from access suspension due to non-payment.</div>
+    </div>
+
+    <div class="clause">
+      <div class="clause-num">Clause 04</div>
+      <div class="clause-title">No Refund Policy</div>
+      <div class="clause-body"><strong>All sales are final after 48 hours from the date of purchase.</strong> No refunds, partial credits, reversals, or transfers will be honored after this window. The partner's completion of payment constitutes full acceptance of this no-refund policy. Exceptions will not be made regardless of circumstance.</div>
+    </div>
+
+    <div class="clause">
+      <div class="clause-num">Clause 05</div>
+      <div class="clause-title">Promotional Support — Good Faith, Not Obligation</div>
+      <div class="clause-body">P2P Fit Tech AI will make commercially reasonable, good-faith efforts to promote each partner gym through our platform, social media channels, and marketing materials in the same manner as all other partner gyms. However, <strong>P2P Fit Tech AI is under no legal, contractual, or operational obligation to promote any specific partner gym</strong>, and this Agreement does not constitute a guarantee of any particular promotional activity, frequency, placement, or outcome.<br><br>Furthermore, <strong>P2P Fit Tech AI bears no responsibility or liability for the enrollment, retention, or engagement of the partner gym's members</strong>. Member sign-up rates, app adoption, and ongoing usage are entirely dependent on the partner gym's own operations, communication, and marketing efforts. P2P Fit Tech AI makes no guarantee regarding member participation and shall not be held liable for any failure to attract or retain members on behalf of the partner.</div>
+    </div>
+
+    <div class="clause">
+      <div class="clause-num">Clause 06</div>
+      <div class="clause-title">Acknowledgment</div>
+      <div class="clause-body">By completing purchase, the partner confirms they have read, understood, and agreed to all terms outlined in this Agreement — including payment terms, access suspension policy, the 48-hour no-refund window, and the promotional disclaimer. This Agreement is binding upon execution of payment.</div>
+    </div>
+
+  </div>
+
+  <!-- CTA BUTTONS -->
+  <div class="btn-row">
+    <button class="btn primary" onclick="sendPrompt('Write me a one-page sales sheet for the boutique gym $7K licensing package including the break-even window, onboarding fee waiver, and 10% first payment discount')">Boutique Sales Sheet ↗</button>
+    <button class="btn" onclick="sendPrompt('Write me a one-page sales sheet for the franchise $60K enterprise licensing package including the month-1 break-even, onboarding fee waiver, and 10% first payment discount')">Franchise Sales Sheet ↗</button>
+    <button class="btn" onclick="sendPrompt('Write a cold outreach email to boutique gym owners pitching the P2P Fit Tech AI licensing deal with the break-even and onboarding incentives')">Cold Outreach Email ↗</button>
+  </div>
+
+</div>
+</body>
+</html>

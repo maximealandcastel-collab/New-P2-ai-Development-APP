@@ -18,14 +18,27 @@ export const resolveWorkoutTrainer = async (
   }
 
   // Trainer/admin accounts are allowed to test the user workout flow, but they
-  // do not subscribe to themselves. Resolve only their own trainer profile;
-  // regular users still require a real subscribed trainer.
+  // do not subscribe to themselves. Prefer their own trainer profile.
   if (user.role === "trainer" || user.role === "admin") {
-    return TrainerModel.findOne({
+    const ownTrainer = await TrainerModel.findOne({
       userId: user._id,
       isActive: { $ne: false },
     });
+    if (ownTrainer) return ownTrainer;
   }
 
-  return null;
+  // Workout generation is available to every authenticated user, including
+  // users who have not selected a paid trainer yet. Use the platform's
+  // seeded default coach as the programming context without subscribing the
+  // user or changing booking entitlements.
+  return (
+    (await TrainerModel.findOne({
+      isDefault: true,
+      isActive: { $ne: false },
+    })) ||
+    (await TrainerModel.findOne({
+      isBuiltIn: true,
+      isActive: { $ne: false },
+    }).sort({ onboardingPriority: 1, createdAt: 1 }))
+  );
 };

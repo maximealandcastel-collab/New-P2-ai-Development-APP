@@ -1,4 +1,3 @@
-import { EnterpriseRoutes } from "../modules/enterprise/enterprise.route";
 import { UserRoutes } from "../modules/user/user.route";
 import { TermsRoutes } from "../modules/settings/Terms/Terms.route";
 import { AboutRoutes } from "../modules/settings/About/About.route";
@@ -53,9 +52,10 @@ import { AchievementRoutes } from "../modules/achievement/achievement.route";
 import { GymAdminRoutes } from "../modules/gymAdmin/gymAdmin.route";
 import { TenantAccessRoutes } from "../modules/tenantAccess/tenantAccess.route";
 import { PublicStatsRoutes } from "../modules/publicStats/publicStats.route";
+import { EnterpriseRoutes } from "../modules/enterprise/enterprise.route";
+import { TrainerMarketplaceRoutes } from "../modules/trainerMarketplace/marketplace.route";
 
 export const routesConfig = [
-  { path: "enterprise", handler: EnterpriseRoutes },
   { path: "auth", handler: UserRoutes },
   { path: "category", handler: CategoryRoutes },
   { path: "content", handler: VideoStreamRoutes },
@@ -64,6 +64,7 @@ export const routesConfig = [
   { path: "default-content", handler: DefaultContentRoutes },
   { path: "workout", handler: WorkoutRoutes },
   { path: "trainer", handler: TrainerRoutes },
+  { path: "trainer-marketplace", handler: TrainerMarketplaceRoutes },
   { path: "trainerKnowladge", handler: TrainerKnowledgePackRoutes },
   { path: "exercise", handler: ExerciseRoutes },
   { path: "exerciseBlock", handler: ExerciseBlockRoutes },
@@ -103,6 +104,7 @@ export const routesConfig = [
   { path: "gym-admin", handler: GymAdminRoutes },
   { path: "tenants", handler: TenantAccessRoutes },
   { path: "public", handler: PublicStatsRoutes },
+  { path: "enterprise", handler: EnterpriseRoutes },
 
   //------>publishing app <--------------
   { path: "/privacy-policy-page", handler: htmlRoute },

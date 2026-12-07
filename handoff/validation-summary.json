@@ -1,0 +1,25 @@
+{
+  "scope": "Typechecks of extracted source with workspace dependency symlinks; not a clean install or production verification.",
+  "results": {
+    "mobile_backend": {
+      "status": "passed",
+      "diagnostic_lines": 0
+    },
+    "shared_libraries": {
+      "status": "passed",
+      "diagnostic_lines": 0
+    },
+    "web_api": {
+      "status": "typecheck errors remain",
+      "diagnostic_lines": 70
+    },
+    "enterprise_portal": {
+      "status": "typecheck errors remain",
+      "diagnostic_lines": 16
+    },
+    "website": {
+      "status": "typecheck errors remain",
+      "diagnostic_lines": 5
+    }
+  }
+}

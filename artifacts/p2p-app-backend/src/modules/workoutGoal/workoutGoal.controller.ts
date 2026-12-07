@@ -5,7 +5,6 @@ import {
   completeSessionService,
   createWorkoutPreferences,
   deleteWorkoutService,
-  generateAIPlan,
   getTodaysWorkoutService,
   getTodaysWorkoutOverviewService,
   getMonthlyProgressionService,
@@ -110,32 +109,76 @@ export const createWorkout = async (
 
 // ─────────────────────────────────────────────────────────────
 // POST /workouts/:id/generate
-// Triggers AI — reads preferences + trainer blocks + user memory
+// Backward-compatible one-step generation for installed clients that predate
+// the split-selection flow. New clients use /splits followed by /program.
 // ─────────────────────────────────────────────────────────────
 
 export const generatePlan = async (
   req: Request,
   res: Response,
 ): Promise<void> => {
+  const traceId = workoutTraceId(req);
+  res.setHeader("X-Workout-Trace-Id", traceId);
+  logWorkoutHandoff("REQUEST_RECEIVED", traceId, req.params.id, {
+    stage: "legacy_generate",
+  });
   try {
     const userId = (req.user as JwtPayloadWithUser).id;
-    const workout = await generateAIPlan(userId, req.params.id);
+    const splitResult = await generateWorkoutSplits(
+      userId,
+      req.params.id,
+      traceId,
+    );
+    const selectedSplit = splitResult.splitOptions?.[0];
+    if (!selectedSplit?.id) {
+      throw new Error("Generated split response was empty or incomplete");
+    }
+
+    await generateSelectedWorkoutProgram(
+      userId,
+      req.params.id,
+      selectedSplit.id,
+      traceId,
+    );
+    const workout = await getWorkoutByIdService(userId, req.params.id);
+    if (!workout?.aiPlan || !workout.weeklyProgram) {
+      throw new Error("Generated workout response was empty or incomplete");
+    }
 
     res.status(200).json({
       success: true,
-      message: "Your AI workout plan is ready!",
+      message: "Your workout plan is ready!",
       data: workout,
     });
+    logWorkoutHandoff("RESPONSE_VALIDATED", traceId, req.params.id, {
+      stage: "legacy_generate",
+      selectedSplitId: selectedSplit.id,
+      workoutDays: workout.weeklyProgram.workouts.length,
+    });
   } catch (err: any) {
+    logWorkoutHandoff("REQUEST_FAILED", traceId, req.params.id, {
+      stage: "legacy_generate",
+      reason: err instanceof Error ? err.message : "unknown",
+    });
     const status =
-      err.message === "Invalid workout ID" ||
+      err.message.includes("already in progress")
+        ? 409
+        : err.message === "Invalid workout ID" ||
       err.message === "Workout not found" ||
-      err.message === "AI plan already generated for this workout" ||
-      err.message.includes("no approved exercise") ||
-      err.message.includes("No subscribed trainer")
+      err.message.includes("No subscribed trainer") ||
+      err.message.includes("approved exercises") ||
+      err.message.includes("selected equipment") ||
+      err.message.includes("trainer review") ||
+      err.message.includes("Rehabilitation")
         ? 400
         : 500;
-    res.status(status).json({ success: false, message: err.message });
+    res.status(status).json({
+      success: false,
+      message:
+        status === 500
+          ? "We couldn't complete your workout yet. Please try again."
+          : err.message,
+    });
   }
 };
 
@@ -344,7 +387,14 @@ export const completeSession = async (
       data: result,
     });
   } catch (err: any) {
-    res.status(500).json({ success: false, message: err.message });
+    const validationError =
+      err.message.includes("Start the workout") ||
+      err.message.includes("Complete all exercises") ||
+      err.message.includes("trackable exercises") ||
+      err.message.includes("actualDurationMinutes");
+    res
+      .status(validationError ? 400 : 500)
+      .json({ success: false, message: err.message });
   }
 };
 
@@ -380,12 +430,11 @@ export const getUserWorkouts = async (
   res: Response,
 ): Promise<void> => {
   try {
-    const { status, page, limit } = req.query;
+    const { status, limit } = req.query;
     const userId = (req.user as JwtPayloadWithUser).id;
     const workouts = await getUserWorkoutsService(userId, {
       status: status as string | undefined,
-      page: page ? parseInt(page as string, 10) : 1,
-      limit: limit ? parseInt(limit as string, 10) : 20,
+      limit: limit ? parseInt(limit as string) : 20,
     });
 
     res.status(200).json({ success: true, data: workouts });

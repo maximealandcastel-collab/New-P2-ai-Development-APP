@@ -1,0 +1,496 @@
+{
+  "ADMIN_API_KEY": [
+    "artifacts/api-server/src/routes/v1/middleware.ts"
+  ],
+  "ADMIN_BYPASS_CODE": [
+    "artifacts/api-server/src/routes/clover.ts",
+    "artifacts/p2p-app-backend/src/__tests__/admin-auth-revocation.test.ts",
+    "artifacts/p2p-app-backend/src/modules/auth/auth.service.ts",
+    "artifacts/p2p-app-backend/src/modules/promoCode/promoCode.route.ts",
+    "artifacts/p2p-app-backend/src/modules/user/admin.bypass.controller.ts"
+  ],
+  "ADMIN_DEVICE_TOKEN": [
+    "artifacts/api-server/src/routes/v1/notify.ts"
+  ],
+  "ADMIN_KEY": [
+    "artifacts/p2p-app-backend/src/modules/mux/mux.routes.ts"
+  ],
+  "AI_INTEGRATIONS_ANTHROPIC_API_KEY": [
+    "artifacts/p2p-app-backend/scripts/build-full-photo-pools.mjs",
+    "artifacts/p2p-app-backend/scripts/fetch-pexels-male.mjs",
+    "artifacts/p2p-app-backend/scripts/finish-female-pool.mjs",
+    "artifacts/p2p-app-backend/scripts/finisher-female-unique.mjs",
+    "artifacts/p2p-app-backend/scripts/fix-gender-dupes.mjs",
+    "artifacts/p2p-app-backend/scripts/rebuild-unique-trainers.mjs",
+    "artifacts/p2p-app-backend/scripts/supplement-pixabay.mjs",
+    "lib/integrations-anthropic-ai/src/client.ts"
+  ],
+  "AI_INTEGRATIONS_ANTHROPIC_BASE_URL": [
+    "artifacts/p2p-app-backend/scripts/build-full-photo-pools.mjs",
+    "artifacts/p2p-app-backend/scripts/fetch-pexels-male.mjs",
+    "artifacts/p2p-app-backend/scripts/finish-female-pool.mjs",
+    "artifacts/p2p-app-backend/scripts/finisher-female-unique.mjs",
+    "artifacts/p2p-app-backend/scripts/fix-gender-dupes.mjs",
+    "artifacts/p2p-app-backend/scripts/rebuild-unique-trainers.mjs",
+    "artifacts/p2p-app-backend/scripts/supplement-pixabay.mjs",
+    "lib/integrations-anthropic-ai/src/client.ts"
+  ],
+  "AI_INTEGRATIONS_OPENAI_API_KEY": [
+    "artifacts/api-server/src/index.ts",
+    "artifacts/api-server/src/routes/cu.ts",
+    "artifacts/api-server/src/routes/repbots.ts",
+    "artifacts/p2p-app-backend/scripts/gender-match-photos.mjs"
+  ],
+  "AI_INTEGRATIONS_OPENAI_BASE_URL": [
+    "artifacts/api-server/src/index.ts",
+    "artifacts/api-server/src/routes/cu.ts",
+    "artifacts/api-server/src/routes/repbots.ts",
+    "artifacts/p2p-app-backend/scripts/gender-match-photos.mjs"
+  ],
+  "ANAM_API_KEY": [
+    "artifacts/p2p-app-backend/src/config/index.ts",
+    "artifacts/p2p-app-backend/src/modules/anam/anam.service.ts"
+  ],
+  "ANAM_CUSTOM_LLM_ID": [
+    "artifacts/p2p-app-backend/src/config/index.ts"
+  ],
+  "ANTHROPIC_API_KEY": [
+    "artifacts/api-server/src/routes/blackops.ts",
+    "artifacts/api-server/src/routes/cu.ts",
+    "artifacts/api-server/src/routes/enterprise.ts",
+    "artifacts/api-server/src/routes/p2bot.ts",
+    "artifacts/api-server/src/routes/portal.ts",
+    "artifacts/api-server/src/routes/rehab.ts",
+    "artifacts/api-server/src/routes/trialAccess.ts",
+    "artifacts/p2p-app-backend/src/services/ai.service.ts"
+  ],
+  "ANTHROPIC_MODEL": [
+    "artifacts/p2p-app-backend/src/services/ai.service.ts"
+  ],
+  "API_SERVER_URL": [
+    "artifacts/p2p-app-backend/src/modules/auth/auth.service.ts"
+  ],
+  "APNS_BUNDLE_ID": [
+    "artifacts/api-server/src/routes/v1/notify.ts"
+  ],
+  "APNS_KEY_ID": [
+    "artifacts/api-server/src/routes/v1/notify.ts"
+  ],
+  "APNS_PRIVATE_KEY": [
+    "artifacts/api-server/src/routes/v1/notify.ts"
+  ],
+  "APNS_TEAM_ID": [
+    "artifacts/api-server/src/routes/v1/notify.ts"
+  ],
+  "APPLE_IAP_BUNDLE_ID": [
+    "artifacts/p2p-app-backend/src/modules/iap/apple-verifier.service.ts",
+    "artifacts/p2p-app-backend/src/modules/iap/iap.controller.ts"
+  ],
+  "APPLE_IAP_ISSUER_ID": [
+    "artifacts/p2p-app-backend/src/modules/iap/apple-verifier.service.ts"
+  ],
+  "APPLE_IAP_KEY_ID": [
+    "artifacts/p2p-app-backend/src/modules/iap/apple-verifier.service.ts"
+  ],
+  "APPLE_IAP_PRIVATE_KEY": [
+    "artifacts/p2p-app-backend/src/modules/iap/apple-verifier.service.ts"
+  ],
+  "APPLE_IAP_SANDBOX_MONGO_URI": [
+    "artifacts/p2p-app-backend/src/modules/iap/apple-environment.ts"
+  ],
+  "APP_BACKEND_SHARED_SECRET": [
+    "artifacts/api-server/src/routes/clover.ts",
+    "artifacts/p2p-app-backend/src/modules/promoCode/promoCode.route.ts"
+  ],
+  "APP_BACKEND_URL": [
+    "artifacts/api-server/src/routes/clover.ts"
+  ],
+  "AppName": [
+    "artifacts/p2p-app-backend/src/modules/user/user.controller.ts",
+    "artifacts/p2p-app-backend/src/modules/user/user.utils.ts",
+    "artifacts/p2p-app-backend/src/rootTemplate.ts"
+  ],
+  "BACKEND_BASE_URL": [
+    "artifacts/p2p-app-backend/scripts/upload-stock-photos.mjs"
+  ],
+  "BACKEND_PUBLIC_URL": [
+    "artifacts/p2p-app-backend/src/modules/enterprise/enterprise.route.ts"
+  ],
+  "BACKEND_URL": [
+    "artifacts/p2p-app-backend/src/modules/mux/mux.service.ts"
+  ],
+  "BASE_PATH": [
+    "artifacts/p2p-portal/vite.config.ts",
+    "artifacts/p2p-website/vite.config.ts"
+  ],
+  "BASE_URL": [
+    "artifacts/api-server/src/routes/v1/auth.ts",
+    "artifacts/p2p-app-backend/src/modules/invoice/invoice.service.ts"
+  ],
+  "BUILT_IN_TRAINER_PASSWORD": [
+    "artifacts/p2p-app-backend/src/DB/seedBuiltInTrainers.ts"
+  ],
+  "CLOUDINARY_API_KEY": [
+    "artifacts/p2p-app-backend/src/config/cloudinary.ts"
+  ],
+  "CLOUDINARY_API_SECRET": [
+    "artifacts/p2p-app-backend/src/config/cloudinary.ts"
+  ],
+  "CLOUDINARY_CLOUD_NAME": [
+    "artifacts/p2p-app-backend/src/config/cloudinary.ts"
+  ],
+  "CLOVER_API_KEY": [
+    "artifacts/api-server/src/routes/admin.ts",
+    "artifacts/api-server/src/routes/clover.ts"
+  ],
+  "CLOVER_ENV": [
+    "artifacts/api-server/src/routes/admin.ts",
+    "artifacts/api-server/src/routes/clover.ts"
+  ],
+  "CLOVER_MERCHANT_ID": [
+    "artifacts/api-server/src/routes/clover.ts"
+  ],
+  "CLOVER_PUBLISHABLE_KEY": [
+    "artifacts/api-server/src/routes/clover.ts"
+  ],
+  "CONTENT_THUMBNAIL_MAX_SIZE": [
+    "artifacts/p2p-app-backend/src/multer/contentUpload.ts"
+  ],
+  "CONTENT_VIDEO_MAX_SIZE": [
+    "artifacts/p2p-app-backend/src/multer/contentUpload.ts",
+    "artifacts/p2p-app-backend/src/multer/defaultContentUpload.ts"
+  ],
+  "CU_ADMIN_PASSWORD": [
+    "artifacts/api-server/src/routes/admin.ts"
+  ],
+  "CU_ADMIN_PASSWORD_HASH": [
+    "artifacts/api-server/src/routes/admin.ts",
+    "artifacts/api-server/src/routes/cu.ts"
+  ],
+  "CU_ADMIN_USERNAME": [
+    "artifacts/api-server/src/routes/admin.ts",
+    "artifacts/api-server/src/routes/cu.ts"
+  ],
+  "DATABASE_URL": [
+    "artifacts/api-server/scripts/seed-content-library.ts",
+    "artifacts/api-server/src/lib/db.ts",
+    "artifacts/api-server/src/routes/rehab.ts",
+    "artifacts/p2p-app-backend/src/config/index.ts",
+    "lib/db/drizzle.config.ts",
+    "lib/db/src/index.ts"
+  ],
+  "DEFAULT_OBJECT_STORAGE_BUCKET_ID": [
+    "artifacts/api-server/src/routes/cu.ts",
+    "artifacts/p2p-app-backend/scripts/build-full-photo-pools.mjs",
+    "artifacts/p2p-app-backend/scripts/fetch-pexels-male.mjs",
+    "artifacts/p2p-app-backend/scripts/finish-female-pool.mjs",
+    "artifacts/p2p-app-backend/scripts/finisher-female-unique.mjs",
+    "artifacts/p2p-app-backend/scripts/fix-gender-dupes.mjs",
+    "artifacts/p2p-app-backend/scripts/gender-match-photos.mjs",
+    "artifacts/p2p-app-backend/scripts/rebuild-unique-trainers.mjs",
+    "artifacts/p2p-app-backend/scripts/seed-community.js",
+    "artifacts/p2p-app-backend/scripts/seed-from-gcs.js",
+    "artifacts/p2p-app-backend/scripts/supplement-pixabay.mjs",
+    "artifacts/p2p-app-backend/scripts/upload-collage-crops.mjs",
+    "artifacts/p2p-app-backend/scripts/upload-gym50.mjs",
+    "artifacts/p2p-app-backend/scripts/upload-stock-photos.mjs",
+    "artifacts/p2p-app-backend/scripts/upload-videos.js",
+    "artifacts/p2p-app-backend/scripts/uploadAndAssignAIPhotos.mjs",
+    "artifacts/p2p-app-backend/src/modules/content/content.route.ts",
+    "artifacts/p2p-app-backend/src/modules/content/videoStream.route.ts",
+    "artifacts/p2p-app-backend/src/modules/enterprise/enterprise.route.ts",
+    "artifacts/p2p-app-backend/src/modules/user-posts/userPost.controller.ts",
+    "artifacts/p2p-app-backend/src/modules/user/user.controller.ts",
+    "artifacts/p2p-app-backend/src/scripts/seedCommunityVideos.ts",
+    "artifacts/p2p-app-backend/src/scripts/uploadTrainerHeadshots.ts"
+  ],
+  "DEFAULT_TRAINER_ID": [
+    "artifacts/p2p-app-backend/src/config/index.ts",
+    "artifacts/p2p-app-backend/src/modules/promoCode/promoCode.service.ts"
+  ],
+  "FIREBASE_SERVICE_ACCOUNT_JSON": [
+    "artifacts/p2p-app-backend/src/modules/notifications/pushNotification/firebaseAdmin.ts"
+  ],
+  "FIREBASE_SERVICE_ACCOUNT_PATH": [
+    "artifacts/p2p-app-backend/src/config/index.ts"
+  ],
+  "FOUNDER_ADMIN_EMAIL": [
+    "artifacts/api-server/src/routes/admin.ts"
+  ],
+  "FUNXTION_API_KEY": [
+    "artifacts/p2p-app-backend/src/modules/funxtion/funxtion.service.ts"
+  ],
+  "FUNXTION_BASE_URL": [
+    "artifacts/p2p-app-backend/src/modules/funxtion/funxtion.service.ts"
+  ],
+  "GOOGLE_PLACES_API_KEY": [
+    "artifacts/p2p-app-backend/src/modules/enterprise/enterprise.route.ts",
+    "artifacts/p2p-app-backend/src/modules/enterprise/gym-search.service.ts"
+  ],
+  "GOOGLE_PLAY_SERVICE_ACCOUNT_JSON": [
+    "artifacts/p2p-app-backend/src/modules/iap/iap.service.ts"
+  ],
+  "GOOGLE_TRANSLATE_API_KEY": [
+    "artifacts/p2p-app-backend/src/services/translate.service.ts"
+  ],
+  "HYPERHUMAN_API_KEY": [
+    "artifacts/p2p-app-backend/src/services/hyperhuman.service.ts"
+  ],
+  "IG_OAUTH_REDIRECT_URI": [
+    "artifacts/api-server/src/routes/cu.ts"
+  ],
+  "JWT_SECRET": [
+    "artifacts/api-server/src/lib/founderAuth.ts",
+    "artifacts/api-server/src/routes/admin.ts",
+    "artifacts/api-server/src/routes/cu.ts",
+    "artifacts/api-server/src/routes/ptTrainers.ts",
+    "artifacts/api-server/src/routes/repbots.ts",
+    "artifacts/api-server/src/routes/subscribers.ts",
+    "artifacts/api-server/src/routes/twm.ts",
+    "artifacts/api-server/src/routes/v1/middleware.ts"
+  ],
+  "META_APP_ID": [
+    "artifacts/api-server/src/routes/cu.ts"
+  ],
+  "META_APP_SECRET": [
+    "artifacts/api-server/src/routes/cu.ts"
+  ],
+  "MONGO_URI": [
+    "artifacts/p2p-app-backend/scripts/addSystemPrompts.mjs",
+    "artifacts/p2p-app-backend/scripts/assign-pexels-fast.mjs",
+    "artifacts/p2p-app-backend/scripts/assign-pexels-photos.mjs",
+    "artifacts/p2p-app-backend/scripts/assign-pexels-unique.mjs",
+    "artifacts/p2p-app-backend/scripts/assignCatalogPhotos.mjs",
+    "artifacts/p2p-app-backend/scripts/debugCatalog.mjs",
+    "artifacts/p2p-app-backend/scripts/debugCatalog2.mjs",
+    "artifacts/p2p-app-backend/scripts/fix-bios.mjs",
+    "artifacts/p2p-app-backend/scripts/fix-duplicate-trainer-names.mjs",
+    "artifacts/p2p-app-backend/scripts/fix-gender-production.mjs",
+    "artifacts/p2p-app-backend/scripts/fix-trainer-photos.mjs",
+    "artifacts/p2p-app-backend/scripts/seed-community.js",
+    "artifacts/p2p-app-backend/scripts/seed-from-gcs.js",
+    "artifacts/p2p-app-backend/scripts/seed-trainers.mjs",
+    "artifacts/p2p-app-backend/scripts/seedCatalogAtlas.mjs",
+    "artifacts/p2p-app-backend/scripts/upload-collage-crops.mjs",
+    "artifacts/p2p-app-backend/scripts/upload-gym50.mjs",
+    "artifacts/p2p-app-backend/scripts/upload-stock-photos.mjs",
+    "artifacts/p2p-app-backend/scripts/upload-videos.js",
+    "artifacts/p2p-app-backend/scripts/uploadAndAssignAIPhotos.mjs",
+    "artifacts/p2p-app-backend/src/DB/seedLegalContent.ts",
+    "artifacts/p2p-app-backend/src/config/db.ts",
+    "artifacts/p2p-app-backend/src/config/index.ts"
+  ],
+  "MONGO_URL": [
+    "artifacts/p2p-app-backend/scripts/addSystemPrompts.mjs",
+    "artifacts/p2p-app-backend/scripts/assign-final-pools.mjs",
+    "artifacts/p2p-app-backend/scripts/assignCatalogPhotos.mjs",
+    "artifacts/p2p-app-backend/scripts/build-full-photo-pools.mjs",
+    "artifacts/p2p-app-backend/scripts/debugCatalog.mjs",
+    "artifacts/p2p-app-backend/scripts/debugCatalog2.mjs",
+    "artifacts/p2p-app-backend/scripts/fetch-pexels-male.mjs",
+    "artifacts/p2p-app-backend/scripts/finish-female-pool.mjs",
+    "artifacts/p2p-app-backend/scripts/finisher-female-unique.mjs",
+    "artifacts/p2p-app-backend/scripts/fix-bios.mjs",
+    "artifacts/p2p-app-backend/scripts/fix-gender-dupes.mjs",
+    "artifacts/p2p-app-backend/scripts/fix-gender-production.mjs",
+    "artifacts/p2p-app-backend/scripts/gender-match-photos.mjs",
+    "artifacts/p2p-app-backend/scripts/rebuild-unique-trainers.mjs",
+    "artifacts/p2p-app-backend/scripts/seedCatalogAtlas.mjs",
+    "artifacts/p2p-app-backend/scripts/supplement-pixabay.mjs",
+    "artifacts/p2p-app-backend/scripts/uploadAndAssignAIPhotos.mjs",
+    "artifacts/p2p-app-backend/src/DB/seedLegalContent.ts",
+    "artifacts/p2p-app-backend/src/config/index.ts"
+  ],
+  "MUX_TOKEN_ID": [
+    "artifacts/p2p-app-backend/src/modules/mux/mux.service.ts"
+  ],
+  "MUX_TOKEN_SECRET": [
+    "artifacts/p2p-app-backend/src/modules/mux/mux.service.ts"
+  ],
+  "MUX_WEBHOOK_SECRET": [
+    "artifacts/p2p-app-backend/src/modules/mux/mux.routes.ts"
+  ],
+  "MUX_WEBHOOK_TOLERANCE_SECONDS": [
+    "artifacts/p2p-app-backend/src/modules/mux/mux.routes.ts"
+  ],
+  "NODE_ENV": [
+    "artifacts/api-server/build.ts",
+    "artifacts/api-server/src/lib/db.ts",
+    "artifacts/api-server/src/routes/affiliates.ts",
+    "artifacts/api-server/src/routes/cu.ts",
+    "artifacts/api-server/src/routes/websiteCodes.ts",
+    "artifacts/p2p-app-backend/src/config/index.ts",
+    "artifacts/p2p-app-backend/src/modules/iap/iap.service.ts",
+    "artifacts/p2p-app-backend/src/scripts/testIAPVerification.ts",
+    "artifacts/p2p-portal/vite.config.ts",
+    "artifacts/p2p-website/vite.config.ts"
+  ],
+  "Nodemailer_GMAIL": [
+    "artifacts/p2p-app-backend/src/config/index.ts"
+  ],
+  "Nodemailer_GMAIL_PASSWORD": [
+    "artifacts/p2p-app-backend/src/config/index.ts"
+  ],
+  "ONE_SIGNAL_REST_API_KEY": [
+    "artifacts/p2p-app-backend/src/config/index.ts"
+  ],
+  "OPENAI_API_KEY": [
+    "artifacts/p2p-app-backend/src/services/ai.service.ts"
+  ],
+  "OPENAI_WORKOUT_MODEL": [
+    "artifacts/p2p-app-backend/src/services/ai.service.ts"
+  ],
+  "OWNER_PMONEY_PASSWORD": [
+    "artifacts/api-server/src/routes/admin.ts"
+  ],
+  "P2P_TEST_RUNTIME": [
+    "scripts/tests/workout_generation_fallback.cjs"
+  ],
+  "PEXELS_API_KEY": [
+    "artifacts/p2p-app-backend/scripts/assign-pexels-fast.mjs",
+    "artifacts/p2p-app-backend/scripts/assign-pexels-photos.mjs",
+    "artifacts/p2p-app-backend/scripts/assign-pexels-unique.mjs",
+    "artifacts/p2p-app-backend/scripts/build-full-photo-pools.mjs",
+    "artifacts/p2p-app-backend/scripts/fetch-pexels-male.mjs",
+    "artifacts/p2p-app-backend/scripts/finish-female-pool.mjs",
+    "artifacts/p2p-app-backend/scripts/finisher-female-unique.mjs",
+    "artifacts/p2p-app-backend/scripts/rebuild-unique-trainers.mjs"
+  ],
+  "PIXABAY_API_KEY": [
+    "artifacts/p2p-app-backend/scripts/supplement-pixabay.mjs"
+  ],
+  "PORT": [
+    "artifacts/api-server/src/index.ts",
+    "artifacts/api-server/src/routes/admin.ts",
+    "artifacts/api-server/src/routes/cu.ts",
+    "artifacts/p2p-app-backend/src/config/index.ts",
+    "artifacts/p2p-portal/scripts/kill-port.cjs",
+    "artifacts/p2p-portal/vite.config.ts",
+    "artifacts/p2p-website/scripts/kill-port.cjs",
+    "artifacts/p2p-website/vite.config.ts"
+  ],
+  "PRIVATE_OBJECT_DIR": [
+    "artifacts/api-server/src/lib/objectStorage.ts"
+  ],
+  "PUBLIC_OBJECT_SEARCH_PATHS": [
+    "artifacts/api-server/src/lib/objectStorage.ts"
+  ],
+  "REDIS_PASSWORD": [
+    "artifacts/p2p-app-backend/src/config/index.ts"
+  ],
+  "REPLIT_CONNECTORS_HOSTNAME": [
+    "artifacts/api-server/src/whopClient.ts"
+  ],
+  "REPLIT_DEV_DOMAIN": [
+    "artifacts/api-server/src/routes/sms.ts"
+  ],
+  "REPLIT_DOMAINS": [
+    "artifacts/api-server/src/routes/cu.ts",
+    "artifacts/api-server/src/routes/familyFund.ts",
+    "artifacts/api-server/src/routes/freeTrial.ts",
+    "artifacts/api-server/src/routes/promoCode.ts",
+    "artifacts/api-server/src/routes/trialAccess.ts",
+    "artifacts/api-server/src/routes/whop.ts"
+  ],
+  "REPL_ID": [
+    "artifacts/p2p-portal/vite.config.ts",
+    "artifacts/p2p-website/vite.config.ts"
+  ],
+  "REPL_IDENTITY": [
+    "artifacts/api-server/src/whopClient.ts"
+  ],
+  "RESEND_API_KEY": [
+    "artifacts/api-server/src/emailService.ts",
+    "artifacts/api-server/src/routes/admin.ts",
+    "artifacts/api-server/src/routes/contact.ts",
+    "artifacts/api-server/src/routes/cu.ts",
+    "artifacts/api-server/src/routes/enterprise.ts",
+    "artifacts/api-server/src/routes/v1/notify.ts",
+    "artifacts/p2p-app-backend/src/modules/user/user.utils.ts"
+  ],
+  "SENDBLUE_API_KEY_ID": [
+    "artifacts/api-server/src/routes/sms.ts"
+  ],
+  "SENDBLUE_API_SECRET_KEY": [
+    "artifacts/api-server/src/routes/sms.ts"
+  ],
+  "SENDBLUE_FROM_NUMBER": [
+    "artifacts/api-server/src/routes/sms.ts"
+  ],
+  "SESSION_SECRET": [
+    "artifacts/api-server/src/lib/founderAuth.ts",
+    "artifacts/api-server/src/routes/admin.ts",
+    "artifacts/api-server/src/routes/clover.ts",
+    "artifacts/api-server/src/routes/cu.ts",
+    "artifacts/api-server/src/routes/ptTrainers.ts",
+    "artifacts/api-server/src/routes/repbots.ts",
+    "artifacts/api-server/src/routes/subscribers.ts",
+    "artifacts/api-server/src/routes/twm.ts",
+    "artifacts/api-server/src/routes/v1/middleware.ts",
+    "artifacts/p2p-app-backend/src/__tests__/enterprise-compatibility.test.ts",
+    "artifacts/p2p-app-backend/src/__tests__/gym-admin-guard.test.ts",
+    "artifacts/p2p-app-backend/src/config/index.ts",
+    "artifacts/p2p-app-backend/src/modules/promoCode/promoCode.route.ts",
+    "scripts/tests/p2p_iap_persistence.cjs",
+    "scripts/tests/trainer_marketplace.cjs"
+  ],
+  "STREAM_API_KEY": [
+    "artifacts/p2p-app-backend/src/modules/stream/stream.routes.ts",
+    "artifacts/p2p-app-backend/src/modules/stream/stream.service.ts"
+  ],
+  "STREAM_API_SECRET": [
+    "artifacts/p2p-app-backend/src/modules/stream/stream.service.ts"
+  ],
+  "TRAINERS_JSON": [
+    "artifacts/p2p-app-backend/scripts/seedCatalogAtlas.mjs",
+    "artifacts/p2p-app-backend/src/scripts/seedCatalogTrainers.ts"
+  ],
+  "TWILIO_ACCOUNT_SID": [
+    "artifacts/api-server/src/smsService.ts",
+    "artifacts/p2p-app-backend/src/config/index.ts"
+  ],
+  "TWILIO_AUTH_TOKEN": [
+    "artifacts/api-server/src/smsService.ts",
+    "artifacts/p2p-app-backend/src/config/index.ts"
+  ],
+  "TWILIO_FROM_NUMBER": [
+    "artifacts/api-server/src/smsService.ts"
+  ],
+  "TWILIO_PHONE_NUMBER": [
+    "artifacts/p2p-app-backend/src/config/index.ts"
+  ],
+  "TWILO_ACCOUNT_SID": [
+    "artifacts/api-server/src/smsService.ts"
+  ],
+  "TWILO_AUTH_TOKEN": [
+    "artifacts/api-server/src/smsService.ts"
+  ],
+  "TWILO_FROM_NUMBER": [
+    "artifacts/api-server/src/smsService.ts"
+  ],
+  "TWM_ADMIN_SECRET": [
+    "artifacts/api-server/src/routes/twm.ts"
+  ],
+  "UPLOAD_FOLDER": [
+    "artifacts/p2p-app-backend/src/config/index.ts"
+  ],
+  "WEB_REPL_RENEWAL": [
+    "artifacts/api-server/src/whopClient.ts"
+  ],
+  "WHOP_API_KEY": [
+    "artifacts/api-server/src/whopClient.ts"
+  ],
+  "WHOP_COMPANY_ID": [
+    "artifacts/api-server/src/routes/whop.ts"
+  ],
+  "WHOP_PLAN_ID": [
+    "artifacts/api-server/src/routes/whop.ts"
+  ],
+  "WHOP_PRODUCT_ID": [
+    "artifacts/api-server/src/routes/whop.ts"
+  ],
+  "WORKOUT_GENERATION_MODE": [
+    "artifacts/p2p-app-backend/src/modules/workoutGoal/workoutProgram.service.ts",
+    "scripts/tests/workout_generation_fallback.cjs"
+  ]
+}

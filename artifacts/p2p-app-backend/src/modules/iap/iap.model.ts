@@ -52,6 +52,10 @@ const IAPSubscriptionSchema = new Schema<IIAPSubscription>(
       type: Date,
       required: true,
     },
+    appleSignedDate: { type: Number },
+    appleBillingState: { type: String },
+    appleAutoRenewEnabled: { type: Boolean },
+    appleNextReconcileAt: { type: Date, index: true },
   },
   { timestamps: true },
 );
