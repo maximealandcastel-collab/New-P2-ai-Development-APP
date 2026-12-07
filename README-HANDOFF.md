@@ -36,7 +36,9 @@ the older Flutter files from the workspace. No Flutter source is in this ZIP.
    pnpm --filter @workspace/api-server run build
    pnpm --filter @workspace/p2p-portal run build
    pnpm --filter @workspace/p2p-website run build
-   These are handoff commands to validate; this export did not run a fresh build.
+   These are handoff commands to validate; see handoff/validation-summary.json.
+   The extracted mobile backend and shared libraries passed typechecking.
+   Web API/portal typecheck failures are included, not silently treated as passed.
 8. Start each dev service in its own terminal with a distinct port:
    PORT=3000 pnpm --filter @workspace/p2p-app-backend run dev
    PORT=8080 pnpm --filter @workspace/api-server run dev
@@ -77,4 +79,6 @@ Reconcile source in a review branch; configure isolated development services;
 validate imports, builds and tests; perform customer/trainer/gym-admin journeys;
 verify purchases in sandbox without granting sandbox access to live accounts;
 provide release commit, backend deployment identity and TestFlight evidence.
-No app edits, GitHub pushes, merges or deployments were performed for this ZIP.
+Source restoration is prepared separately as a draft review; it is not merged
+or deployed. The gym Apple-verifier interface was reconciled and its six
+verification-boundary tests passed. No TestFlight release was triggered.

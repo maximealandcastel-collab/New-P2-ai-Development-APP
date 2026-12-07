@@ -7,6 +7,7 @@ const APPLE_PRODUCTION_API = "https://api.storekit.itunes.apple.com";
 const APPLE_SANDBOX_API = "https://api.storekit-sandbox.itunes.apple.com";
 
 export interface VerifiedAppleTransaction {
+  appAccountToken?: string;
   transactionId: string;
   originalTransactionId: string;
   productId: string;
@@ -34,6 +35,17 @@ export const verifyAppleTransaction = async (
   if (typeof verificationData !== "string" || !verificationData.trim()) {
     throw new Error("Apple verification data is missing");
   }
+  return verifyAppleTransactionById(purchaseId, expectedProductId);
+};
+
+/**
+ * Recheck a server-held transaction ID without treating a client receipt as
+ * proof. Gym entitlement checks use this same authoritative Apple lookup.
+ */
+export const verifyAppleTransactionById = async (
+  purchaseId: string,
+  expectedProductId: string,
+): Promise<VerifiedAppleTransaction> => {
   if (typeof purchaseId !== "string" || !/^[0-9]+$/.test(purchaseId)) {
     throw new Error("Apple transaction ID is invalid");
   }
@@ -112,6 +124,10 @@ export const verifyAppleTransaction = async (
   }
 
   return {
+    appAccountToken:
+      typeof transaction.appAccountToken === "string"
+        ? transaction.appAccountToken
+        : undefined,
     transactionId,
     originalTransactionId,
     productId,
