@@ -24,8 +24,20 @@ const tenantAccessSchema = new Schema(
   {
     tenantId: { type: String, required: true, unique: true, index: true },
     displayName: { type: String, required: true },
-    accessExpiresAt: { type: Date },
     isLive: { type: Boolean, default: false, index: true },
+    // Approved public configuration; only server/admin code may write this.
+    branding: {
+      logoUrl: String,
+      primaryColor: String,
+      secondaryColor: String,
+      accentColor: String,
+      slogan: String,
+      timezone: String,
+    },
+    locations: [{
+      _id: false, id: { type: String, required: true },
+      name: String, address: String, city: String, state: String, zipCode: String,
+    }],
     roleCodes: { type: [roleCodeSchema], default: [] },
     updatedBy: { type: Schema.Types.ObjectId, ref: "User" },
   },

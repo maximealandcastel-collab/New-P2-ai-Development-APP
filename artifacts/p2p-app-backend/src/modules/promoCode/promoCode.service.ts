@@ -1,4 +1,3 @@
-import { WebPayment } from "../enterprise/enterprise.model";
 import { Types } from "mongoose";
 import { randomInt } from "crypto";
 import { PromoCodeModel, PromoRedemptionModel } from "./promoCode.model";
@@ -107,7 +106,6 @@ export const validatePromoCode = async (rawCode: string) => {
   const code = (rawCode || "").trim().toUpperCase();
   if (!code) throw new Error("Promo code is required");
 
-
   const promo = await PromoCodeModel.findOne({ code });
 
   if (!promo) throw new Error("Invalid promo code");
@@ -148,9 +146,6 @@ export const redeemPromoCode = async (
 ) => {
   const code = (rawCode || "").trim().toUpperCase();
   if (!code) throw new Error("Promo code is required");
-
-  const webPromo = await PromoCodeModel.findOne({ code, sourcePurchaseId: { $exists: true } });
-  if (webPromo) return redeemVerifiedWebPayment(userId, code);
 
   // ── 1. Try to claim a DB-stored code atomically ───────────────
   const promo = await PromoCodeModel.findOneAndUpdate(
@@ -567,43 +562,3 @@ export const setDefaultTrainer = async (trainerId: string) => {
 
   return trainer;
 };
-
-// Web payments are bound to their verified purchaser and exact paid period.
-async function redeemVerifiedWebPayment(userId: string, code: string) {
-  const trainer = await getDefaultTrainer();
-  const session = await PromoCodeModel.startSession();
-  let result: any;
-  try {
-    await session.withTransaction(async () => {
-      const promo = await PromoCodeModel.findOne({ code }).session(session);
-      const user = await UserModel.findOne({ _id: userId, isVerified: true, isDeleted: { $ne: true } }).session(session);
-      if (!promo || !user || promo.status === "disabled") throw new Error("Purchase access unavailable");
-      const payment = await WebPayment.findOne({ sourcePurchaseId: promo.sourcePurchaseId,
-        email: user.email.toLowerCase(), status: "paid", expiresAt: { $gt: new Date() } }).session(session);
-      if (!payment) throw new Error("This purchase is expired, refunded, or belongs to another account");
-      // Touch the payment document so concurrent refund and redemption conflict and retry.
-      payment.markModified("status"); await payment.save({ session });
-      const existing = await SubscriptionModel.findOne({ promoCodeId: promo._id }).session(session);
-      if (existing) {
-        if (String(existing.userId) !== userId || existing.status !== "active") throw new Error("Purchase already redeemed or revoked");
-        result = { subscription: existing, access: { granted: true, startDate: existing.startDate, endDate: existing.endDate, trainerId: existing.trainerId } };
-        return;
-      }
-      if (promo.usedCount >= promo.maxUses || promo.status !== "active") throw new Error("Purchase already redeemed");
-      const startDate = new Date(), endDate = payment.expiresAt;
-      const [subscription] = await SubscriptionModel.create([{ userId, trainerId: trainer._id, status: "active",
-        startDate, endDate, source: "promo", promoCodeId: promo._id }], { session });
-      promo.usedCount++; promo.status = "redeemed"; promo.redeemedByUserId = user._id; promo.redeemedAt = startDate;
-      await promo.save({ session });
-      // Never overwrite a longer, independent paid entitlement.
-      if (!user.subscriptionEndDate || user.subscriptionEndDate < endDate) {
-        user.subscriptionTier = "paid"; user.subscriptionStartDate = startDate; user.subscriptionEndDate = endDate;
-        user.subscribedTrainer = trainer._id as any; await user.save({ session });
-      }
-      await PromoRedemptionModel.create([{ promoCodeId: promo._id, code, type: promo.type, userId,
-        subscriptionId: subscription._id, priceCents: promo.priceCents, durationDays: promo.durationDays }], { session });
-      result = { subscription, access: { granted: true, startDate, endDate, trainerId: trainer._id } };
-    });
-    return result;
-  } finally { await session.endSession(); }
-}

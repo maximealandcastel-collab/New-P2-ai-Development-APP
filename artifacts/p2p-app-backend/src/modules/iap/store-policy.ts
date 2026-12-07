@@ -8,7 +8,8 @@ export const STORE_PRODUCTS = {
 } as const;
 
 export function resolveStoreProduct(id: string) {
-  return Object.prototype.hasOwnProperty.call(STORE_PRODUCTS, id) ? STORE_PRODUCTS[id as keyof typeof STORE_PRODUCTS] : null;
+  return Object.prototype.hasOwnProperty.call(STORE_PRODUCTS, id)
+    ? STORE_PRODUCTS[id as keyof typeof STORE_PRODUCTS] : null;
 }
 
 export function googleSubscriptionDates(data: any, productId: string, now: number, production: boolean) {

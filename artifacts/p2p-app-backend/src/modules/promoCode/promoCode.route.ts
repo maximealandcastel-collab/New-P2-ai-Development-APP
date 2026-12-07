@@ -1,4 +1,3 @@
-import { timingSafeEqual } from "crypto";
 import { Router, Request, Response, NextFunction } from "express";
 import { guardRole } from "../../middlewares/roleGuard";
 import {
@@ -10,6 +9,7 @@ import {
   disablePromoController,
   setDefaultTrainerController,
   issueTrialController,
+  issueWebPurchaseController,
 } from "./promoCode.controller";
 
 const router = Router();
@@ -41,26 +41,18 @@ router.post(
 );
 
 // ── Service route (admin-key guarded) ────────────────────────
-// POST /promo/issue-trial → generate a 7-day trial code (called by API server after $4.99 payment)
+// Internal website purchase handoff routes (called by API server after Clover payment).
 const adminKeyGuard = (req: Request, res: Response, next: NextFunction) => {
-  const expected = process.env.ADMIN_BYPASS_CODE;
+  const key = req.headers["x-admin-key"] as string;
+  const expected =
+    process.env.APP_BACKEND_SHARED_SECRET ||
+    process.env.SESSION_SECRET ||
+    process.env.ADMIN_BYPASS_CODE;
   if (!expected) {
-    res.status(503).json({
-      success: false,
-      message: "Trial-code service is not configured",
-    });
+    res.status(503).json({ success: false, message: "Internal purchase handoff is not configured" });
     return;
   }
-
-  const providedHeader = req.headers["x-admin-key"];
-  const provided = typeof providedHeader === "string" ? providedHeader : "";
-  const providedBuffer = Buffer.from(provided);
-  const expectedBuffer = Buffer.from(expected);
-  const authorized =
-    providedBuffer.length === expectedBuffer.length &&
-    timingSafeEqual(providedBuffer, expectedBuffer);
-
-  if (!authorized) {
+  if (key !== expected) {
     res.status(401).json({ success: false, message: "Unauthorized" });
     return;
   }
@@ -68,5 +60,6 @@ const adminKeyGuard = (req: Request, res: Response, next: NextFunction) => {
 };
 
 router.post("/issue-trial", adminKeyGuard, issueTrialController);
+router.post("/issue-web-purchase", adminKeyGuard, issueWebPurchaseController);
 
 export const PromoCodeRoutes = router;

@@ -13,4 +13,8 @@ export interface IIAPSubscription extends Document {
   endDate: Date;
   createdAt: Date;
   updatedAt: Date;
+  appleSignedDate?: number;
+  appleBillingState?: string;
+  appleAutoRenewEnabled?: boolean;
+  appleNextReconcileAt?: Date;
 }

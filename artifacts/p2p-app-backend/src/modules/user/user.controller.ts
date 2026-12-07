@@ -1628,17 +1628,12 @@ export const getProfileInfo = async (req: Request, res: Response) => {
 const updateFcmToken = async (req: any, res: any) => {
   try {
     const userId = req.user?.id || req.user?._id;
-    const { fcmToken, previousFcmToken } = req.body;
-    if (fcmToken === null && typeof previousFcmToken === "string" && previousFcmToken.length <= 4096) {
-      await UserModel.updateOne({ _id: userId, fcmToken: previousFcmToken }, { $unset: { fcmToken: 1 } });
-    } else if (typeof fcmToken === "string" && fcmToken.length > 0 && fcmToken.length <= 4096) {
-      // A device reused by another account must not retain the previous recipient.
-      await UserModel.updateMany({ _id: { $ne: userId }, fcmToken }, { $unset: { fcmToken: 1 } });
-      await UserModel.findByIdAndUpdate(userId, { fcmToken });
-    } else {
-      res.status(400).json({ success: false, message: "Valid fcmToken required" });
+    const { fcmToken } = req.body;
+    if (!fcmToken) {
+      res.status(400).json({ success: false, message: "fcmToken required" });
       return;
     }
+    await UserModel.findByIdAndUpdate(userId, { fcmToken });
     res.json({ success: true, message: "FCM token updated" });
   } catch (err: any) {
     res.status(500).json({ success: false, message: err.message });

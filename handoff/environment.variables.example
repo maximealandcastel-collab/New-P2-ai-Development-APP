@@ -1,0 +1,325 @@
+# Generated from process.env references in the included source.
+# Names only. No real secret values are included.
+# Not all variables are required; inspect the originating module.
+# Provision a separate development database and test provider accounts.
+
+# Referenced by: artifacts/api-server/src/routes/v1/middleware.ts
+ADMIN_API_KEY=
+
+# Referenced by: artifacts/api-server/src/routes/clover.ts, artifacts/p2p-app-backend/src/__tests__/admin-auth-revocation.test.ts, artifacts/p2p-app-backend/src/modules/auth/auth.service.ts
+ADMIN_BYPASS_CODE=
+
+# Referenced by: artifacts/api-server/src/routes/v1/notify.ts
+ADMIN_DEVICE_TOKEN=
+
+# Referenced by: artifacts/p2p-app-backend/src/modules/mux/mux.routes.ts
+ADMIN_KEY=
+
+# Referenced by: artifacts/p2p-app-backend/scripts/build-full-photo-pools.mjs, artifacts/p2p-app-backend/scripts/fetch-pexels-male.mjs, artifacts/p2p-app-backend/scripts/finish-female-pool.mjs
+AI_INTEGRATIONS_ANTHROPIC_API_KEY=
+
+# Referenced by: artifacts/p2p-app-backend/scripts/build-full-photo-pools.mjs, artifacts/p2p-app-backend/scripts/fetch-pexels-male.mjs, artifacts/p2p-app-backend/scripts/finish-female-pool.mjs
+AI_INTEGRATIONS_ANTHROPIC_BASE_URL=
+
+# Referenced by: artifacts/api-server/src/index.ts, artifacts/api-server/src/routes/cu.ts, artifacts/api-server/src/routes/repbots.ts
+AI_INTEGRATIONS_OPENAI_API_KEY=
+
+# Referenced by: artifacts/api-server/src/index.ts, artifacts/api-server/src/routes/cu.ts, artifacts/api-server/src/routes/repbots.ts
+AI_INTEGRATIONS_OPENAI_BASE_URL=
+
+# Referenced by: artifacts/p2p-app-backend/src/config/index.ts, artifacts/p2p-app-backend/src/modules/anam/anam.service.ts
+ANAM_API_KEY=
+
+# Referenced by: artifacts/p2p-app-backend/src/config/index.ts
+ANAM_CUSTOM_LLM_ID=
+
+# Referenced by: artifacts/api-server/src/routes/blackops.ts, artifacts/api-server/src/routes/cu.ts, artifacts/api-server/src/routes/enterprise.ts
+ANTHROPIC_API_KEY=
+
+# Referenced by: artifacts/p2p-app-backend/src/services/ai.service.ts
+ANTHROPIC_MODEL=
+
+# Referenced by: artifacts/p2p-app-backend/src/modules/auth/auth.service.ts
+API_SERVER_URL=
+
+# Referenced by: artifacts/api-server/src/routes/v1/notify.ts
+APNS_BUNDLE_ID=
+
+# Referenced by: artifacts/api-server/src/routes/v1/notify.ts
+APNS_KEY_ID=
+
+# Referenced by: artifacts/api-server/src/routes/v1/notify.ts
+APNS_PRIVATE_KEY=
+
+# Referenced by: artifacts/api-server/src/routes/v1/notify.ts
+APNS_TEAM_ID=
+
+# Referenced by: artifacts/p2p-app-backend/src/modules/iap/apple-verifier.service.ts, artifacts/p2p-app-backend/src/modules/iap/iap.controller.ts
+APPLE_IAP_BUNDLE_ID=
+
+# Referenced by: artifacts/p2p-app-backend/src/modules/iap/apple-verifier.service.ts
+APPLE_IAP_ISSUER_ID=
+
+# Referenced by: artifacts/p2p-app-backend/src/modules/iap/apple-verifier.service.ts
+APPLE_IAP_KEY_ID=
+
+# Referenced by: artifacts/p2p-app-backend/src/modules/iap/apple-verifier.service.ts
+APPLE_IAP_PRIVATE_KEY=
+
+# Referenced by: artifacts/p2p-app-backend/src/modules/iap/apple-environment.ts
+APPLE_IAP_SANDBOX_MONGO_URI=
+
+# Referenced by: artifacts/api-server/src/routes/clover.ts, artifacts/p2p-app-backend/src/modules/promoCode/promoCode.route.ts
+APP_BACKEND_SHARED_SECRET=
+
+# Referenced by: artifacts/api-server/src/routes/clover.ts
+APP_BACKEND_URL=
+
+# Referenced by: artifacts/p2p-app-backend/src/modules/user/user.controller.ts, artifacts/p2p-app-backend/src/modules/user/user.utils.ts, artifacts/p2p-app-backend/src/rootTemplate.ts
+AppName=
+
+# Referenced by: artifacts/p2p-app-backend/scripts/upload-stock-photos.mjs
+BACKEND_BASE_URL=
+
+# Referenced by: artifacts/p2p-app-backend/src/modules/enterprise/enterprise.route.ts
+BACKEND_PUBLIC_URL=
+
+# Referenced by: artifacts/p2p-app-backend/src/modules/mux/mux.service.ts
+BACKEND_URL=
+
+# Referenced by: artifacts/p2p-portal/vite.config.ts, artifacts/p2p-website/vite.config.ts
+BASE_PATH=
+
+# Referenced by: artifacts/api-server/src/routes/v1/auth.ts, artifacts/p2p-app-backend/src/modules/invoice/invoice.service.ts
+BASE_URL=
+
+# Referenced by: artifacts/p2p-app-backend/src/DB/seedBuiltInTrainers.ts
+BUILT_IN_TRAINER_PASSWORD=
+
+# Referenced by: artifacts/p2p-app-backend/src/config/cloudinary.ts
+CLOUDINARY_API_KEY=
+
+# Referenced by: artifacts/p2p-app-backend/src/config/cloudinary.ts
+CLOUDINARY_API_SECRET=
+
+# Referenced by: artifacts/p2p-app-backend/src/config/cloudinary.ts
+CLOUDINARY_CLOUD_NAME=
+
+# Referenced by: artifacts/api-server/src/routes/admin.ts, artifacts/api-server/src/routes/clover.ts
+CLOVER_API_KEY=
+
+# Referenced by: artifacts/api-server/src/routes/admin.ts, artifacts/api-server/src/routes/clover.ts
+CLOVER_ENV=
+
+# Referenced by: artifacts/api-server/src/routes/clover.ts
+CLOVER_MERCHANT_ID=
+
+# Referenced by: artifacts/api-server/src/routes/clover.ts
+CLOVER_PUBLISHABLE_KEY=
+
+# Referenced by: artifacts/p2p-app-backend/src/multer/contentUpload.ts
+CONTENT_THUMBNAIL_MAX_SIZE=
+
+# Referenced by: artifacts/p2p-app-backend/src/multer/contentUpload.ts, artifacts/p2p-app-backend/src/multer/defaultContentUpload.ts
+CONTENT_VIDEO_MAX_SIZE=
+
+# Referenced by: artifacts/api-server/src/routes/admin.ts
+CU_ADMIN_PASSWORD=
+
+# Referenced by: artifacts/api-server/src/routes/admin.ts, artifacts/api-server/src/routes/cu.ts
+CU_ADMIN_PASSWORD_HASH=
+
+# Referenced by: artifacts/api-server/src/routes/admin.ts, artifacts/api-server/src/routes/cu.ts
+CU_ADMIN_USERNAME=
+
+# Referenced by: artifacts/api-server/scripts/seed-content-library.ts, artifacts/api-server/src/lib/db.ts, artifacts/api-server/src/routes/rehab.ts
+DATABASE_URL=
+
+# Referenced by: artifacts/api-server/src/routes/cu.ts, artifacts/p2p-app-backend/scripts/build-full-photo-pools.mjs, artifacts/p2p-app-backend/scripts/fetch-pexels-male.mjs
+DEFAULT_OBJECT_STORAGE_BUCKET_ID=
+
+# Referenced by: artifacts/p2p-app-backend/src/config/index.ts, artifacts/p2p-app-backend/src/modules/promoCode/promoCode.service.ts
+DEFAULT_TRAINER_ID=
+
+# Referenced by: artifacts/p2p-app-backend/src/modules/notifications/pushNotification/firebaseAdmin.ts
+FIREBASE_SERVICE_ACCOUNT_JSON=
+
+# Referenced by: artifacts/p2p-app-backend/src/config/index.ts
+FIREBASE_SERVICE_ACCOUNT_PATH=
+
+# Referenced by: artifacts/api-server/src/routes/admin.ts
+FOUNDER_ADMIN_EMAIL=
+
+# Referenced by: artifacts/p2p-app-backend/src/modules/funxtion/funxtion.service.ts
+FUNXTION_API_KEY=
+
+# Referenced by: artifacts/p2p-app-backend/src/modules/funxtion/funxtion.service.ts
+FUNXTION_BASE_URL=
+
+# Referenced by: artifacts/p2p-app-backend/src/modules/enterprise/enterprise.route.ts, artifacts/p2p-app-backend/src/modules/enterprise/gym-search.service.ts
+GOOGLE_PLACES_API_KEY=
+
+# Referenced by: artifacts/p2p-app-backend/src/modules/iap/iap.service.ts
+GOOGLE_PLAY_SERVICE_ACCOUNT_JSON=
+
+# Referenced by: artifacts/p2p-app-backend/src/services/translate.service.ts
+GOOGLE_TRANSLATE_API_KEY=
+
+# Referenced by: artifacts/p2p-app-backend/src/services/hyperhuman.service.ts
+HYPERHUMAN_API_KEY=
+
+# Referenced by: artifacts/api-server/src/routes/cu.ts
+IG_OAUTH_REDIRECT_URI=
+
+# Referenced by: artifacts/api-server/src/lib/founderAuth.ts, artifacts/api-server/src/routes/admin.ts, artifacts/api-server/src/routes/cu.ts
+JWT_SECRET=
+
+# Referenced by: artifacts/api-server/src/routes/cu.ts
+META_APP_ID=
+
+# Referenced by: artifacts/api-server/src/routes/cu.ts
+META_APP_SECRET=
+
+# Referenced by: artifacts/p2p-app-backend/scripts/addSystemPrompts.mjs, artifacts/p2p-app-backend/scripts/assign-pexels-fast.mjs, artifacts/p2p-app-backend/scripts/assign-pexels-photos.mjs
+MONGO_URI=
+
+# Referenced by: artifacts/p2p-app-backend/scripts/addSystemPrompts.mjs, artifacts/p2p-app-backend/scripts/assign-final-pools.mjs, artifacts/p2p-app-backend/scripts/assignCatalogPhotos.mjs
+MONGO_URL=
+
+# Referenced by: artifacts/p2p-app-backend/src/modules/mux/mux.service.ts
+MUX_TOKEN_ID=
+
+# Referenced by: artifacts/p2p-app-backend/src/modules/mux/mux.service.ts
+MUX_TOKEN_SECRET=
+
+# Referenced by: artifacts/p2p-app-backend/src/modules/mux/mux.routes.ts
+MUX_WEBHOOK_SECRET=
+
+# Referenced by: artifacts/p2p-app-backend/src/modules/mux/mux.routes.ts
+MUX_WEBHOOK_TOLERANCE_SECONDS=
+
+# Referenced by: artifacts/api-server/build.ts, artifacts/api-server/src/lib/db.ts, artifacts/api-server/src/routes/affiliates.ts
+NODE_ENV=
+
+# Referenced by: artifacts/p2p-app-backend/src/config/index.ts
+Nodemailer_GMAIL=
+
+# Referenced by: artifacts/p2p-app-backend/src/config/index.ts
+Nodemailer_GMAIL_PASSWORD=
+
+# Referenced by: artifacts/p2p-app-backend/src/config/index.ts
+ONE_SIGNAL_REST_API_KEY=
+
+# Referenced by: artifacts/p2p-app-backend/src/services/ai.service.ts
+OPENAI_API_KEY=
+
+# Referenced by: artifacts/p2p-app-backend/src/services/ai.service.ts
+OPENAI_WORKOUT_MODEL=
+
+# Referenced by: artifacts/api-server/src/routes/admin.ts
+OWNER_PMONEY_PASSWORD=
+
+# Referenced by: scripts/tests/workout_generation_fallback.cjs
+P2P_TEST_RUNTIME=
+
+# Referenced by: artifacts/p2p-app-backend/scripts/assign-pexels-fast.mjs, artifacts/p2p-app-backend/scripts/assign-pexels-photos.mjs, artifacts/p2p-app-backend/scripts/assign-pexels-unique.mjs
+PEXELS_API_KEY=
+
+# Referenced by: artifacts/p2p-app-backend/scripts/supplement-pixabay.mjs
+PIXABAY_API_KEY=
+
+# Referenced by: artifacts/api-server/src/index.ts, artifacts/api-server/src/routes/admin.ts, artifacts/api-server/src/routes/cu.ts
+PORT=
+
+# Referenced by: artifacts/api-server/src/lib/objectStorage.ts
+PRIVATE_OBJECT_DIR=
+
+# Referenced by: artifacts/api-server/src/lib/objectStorage.ts
+PUBLIC_OBJECT_SEARCH_PATHS=
+
+# Referenced by: artifacts/p2p-app-backend/src/config/index.ts
+REDIS_PASSWORD=
+
+# Referenced by: artifacts/api-server/src/whopClient.ts
+REPLIT_CONNECTORS_HOSTNAME=
+
+# Referenced by: artifacts/api-server/src/routes/sms.ts
+REPLIT_DEV_DOMAIN=
+
+# Referenced by: artifacts/api-server/src/routes/cu.ts, artifacts/api-server/src/routes/familyFund.ts, artifacts/api-server/src/routes/freeTrial.ts
+REPLIT_DOMAINS=
+
+# Referenced by: artifacts/p2p-portal/vite.config.ts, artifacts/p2p-website/vite.config.ts
+REPL_ID=
+
+# Referenced by: artifacts/api-server/src/whopClient.ts
+REPL_IDENTITY=
+
+# Referenced by: artifacts/api-server/src/emailService.ts, artifacts/api-server/src/routes/admin.ts, artifacts/api-server/src/routes/contact.ts
+RESEND_API_KEY=
+
+# Referenced by: artifacts/api-server/src/routes/sms.ts
+SENDBLUE_API_KEY_ID=
+
+# Referenced by: artifacts/api-server/src/routes/sms.ts
+SENDBLUE_API_SECRET_KEY=
+
+# Referenced by: artifacts/api-server/src/routes/sms.ts
+SENDBLUE_FROM_NUMBER=
+
+# Referenced by: artifacts/api-server/src/lib/founderAuth.ts, artifacts/api-server/src/routes/admin.ts, artifacts/api-server/src/routes/clover.ts
+SESSION_SECRET=
+
+# Referenced by: artifacts/p2p-app-backend/src/modules/stream/stream.routes.ts, artifacts/p2p-app-backend/src/modules/stream/stream.service.ts
+STREAM_API_KEY=
+
+# Referenced by: artifacts/p2p-app-backend/src/modules/stream/stream.service.ts
+STREAM_API_SECRET=
+
+# Referenced by: artifacts/p2p-app-backend/scripts/seedCatalogAtlas.mjs, artifacts/p2p-app-backend/src/scripts/seedCatalogTrainers.ts
+TRAINERS_JSON=
+
+# Referenced by: artifacts/api-server/src/smsService.ts, artifacts/p2p-app-backend/src/config/index.ts
+TWILIO_ACCOUNT_SID=
+
+# Referenced by: artifacts/api-server/src/smsService.ts, artifacts/p2p-app-backend/src/config/index.ts
+TWILIO_AUTH_TOKEN=
+
+# Referenced by: artifacts/api-server/src/smsService.ts
+TWILIO_FROM_NUMBER=
+
+# Referenced by: artifacts/p2p-app-backend/src/config/index.ts
+TWILIO_PHONE_NUMBER=
+
+# Referenced by: artifacts/api-server/src/smsService.ts
+TWILO_ACCOUNT_SID=
+
+# Referenced by: artifacts/api-server/src/smsService.ts
+TWILO_AUTH_TOKEN=
+
+# Referenced by: artifacts/api-server/src/smsService.ts
+TWILO_FROM_NUMBER=
+
+# Referenced by: artifacts/api-server/src/routes/twm.ts
+TWM_ADMIN_SECRET=
+
+# Referenced by: artifacts/p2p-app-backend/src/config/index.ts
+UPLOAD_FOLDER=
+
+# Referenced by: artifacts/api-server/src/whopClient.ts
+WEB_REPL_RENEWAL=
+
+# Referenced by: artifacts/api-server/src/whopClient.ts
+WHOP_API_KEY=
+
+# Referenced by: artifacts/api-server/src/routes/whop.ts
+WHOP_COMPANY_ID=
+
+# Referenced by: artifacts/api-server/src/routes/whop.ts
+WHOP_PLAN_ID=
+
+# Referenced by: artifacts/api-server/src/routes/whop.ts
+WHOP_PRODUCT_ID=
+
+# Referenced by: artifacts/p2p-app-backend/src/modules/workoutGoal/workoutProgram.service.ts, scripts/tests/workout_generation_fallback.cjs
+WORKOUT_GENERATION_MODE=

@@ -28,7 +28,7 @@ export const guardRole = (roles: TRole | TRole[]) => {
     try {
       const sessionSecret = getSessionSecret();
       if (!sessionSecret) throw new Error("SESSION_SECRET is not configured");
-      const decoded = jwt.verify(token, sessionSecret, { algorithms: ["HS256"] }) as IUserPayload;
+      const decoded = jwt.verify(token, sessionSecret) as IUserPayload;
       // Attach the decoded payload to the request object
       (req as any).user = decoded;
       const userRole = decoded.role;

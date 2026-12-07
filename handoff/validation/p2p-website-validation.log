@@ -1,0 +1,5 @@
+lib/p2bot/src/P2BotWidget.tsx(1,67): error TS2307: Cannot find module 'react' or its corresponding type declarations.
+lib/p2bot/src/P2BotWidget.tsx(85,22): error TS7006: Parameter 'prev' implicitly has an 'any' type.
+lib/p2bot/src/P2BotWidget.tsx(133,24): error TS7006: Parameter 'prev' implicitly has an 'any' type.
+lib/p2bot/src/P2BotWidget.tsx(326,30): error TS7006: Parameter 'msg' implicitly has an 'any' type.
+lib/p2bot/src/P2BotWidget.tsx(326,35): error TS7006: Parameter 'i' implicitly has an 'any' type.
