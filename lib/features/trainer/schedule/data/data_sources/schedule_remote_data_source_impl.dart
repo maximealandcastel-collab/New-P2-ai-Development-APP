@@ -1,111 +1,156 @@
+import 'package:get/get.dart';
+import 'package:intl/intl.dart';
+import 'package:pler_to_pler_app/core/services/api_service.dart';
 import 'package:pler_to_pler_app/features/trainer/schedule/data/data_sources/schedule_remote_data_source.dart';
 import 'package:pler_to_pler_app/features/trainer/schedule/data/models/schedule_summary_model.dart';
 import 'package:pler_to_pler_app/features/trainer/schedule/data/models/session_model.dart';
 import 'package:pler_to_pler_app/features/trainer/schedule/domain/entities/session_entity.dart';
 
-/// Implementation of ScheduleRemoteDataSource
-/// Currently uses mock data - replace with actual API calls
+/// Backend-connected implementation of [ScheduleRemoteDataSource].
+/// Uses the live /api/v1/trainer-marketplace/bookings endpoints instead of mock data.
 class ScheduleRemoteDataSourceImpl implements ScheduleRemoteDataSource {
-  // Mock sessions data - Replace with actual API integration
-  final List<SessionModel> _mockSessions = [
-    SessionModel(
-      id: '1',
-      date: DateTime(2025, 12, 25),
-      time: '10:30 AM',
-      clientName: 'Smith III',
-      clientId: 'client_001',
-      type: SessionType.virtualTherapy,
-    ),
-    SessionModel(
-      id: '2',
-      date: DateTime(2025, 11, 12),
-      time: '08:45 AM',
-      clientName: 'Smith III',
-      clientId: 'client_001',
-      type: SessionType.followUpChat,
-      aiNote: 'revising her approach while enjoying a soothing massage to ease tension and enhance wellness.',
-    ),
-    SessionModel(
-      id: '3',
-      date: DateTime(2025, 3, 5),
-      time: '02:15 PM',
-      clientName: 'Smith III',
-      clientId: 'client_001',
-      type: SessionType.virtualTherapy,
-    ),
-    SessionModel(
-      id: '4',
-      date: DateTime(2025, 4, 30),
-      time: '11:00 AM',
-      clientName: 'Smith III',
-      clientId: 'client_001',
-      type: SessionType.followUpChat,
-      aiNote: 'revising her approach while enjoying a soothing massage to ease tension and enhance wellness.',
-    ),
-  ];
+  ScheduleRemoteDataSourceImpl({ApiService? apiService})
+      : _apiService = apiService;
+
+  final ApiService? _apiService;
+
+  ApiService get _api => _apiService ?? Get.find<ApiService>();
+
+  Future<List<Map<String, dynamic>>> _fetchRawBookings() async {
+    final response = await _api.get('/api/v1/trainer-marketplace/bookings');
+    final data = response.data?['data'];
+    final list = data is Map ? data['bookings'] : null;
+    if (list is! List) return const [];
+    return list
+        .whereType<Map>()
+        .map((item) => Map<String, dynamic>.from(item))
+        .toList();
+  }
+
+  SessionModel _bookingToSession(Map<String, dynamic> b) {
+    final startsAt =
+        DateTime.tryParse(b['startsAt']?.toString() ?? '')?.toLocal() ??
+            DateTime.now();
+    final mode = (b['mode']?.toString() ?? '').toLowerCase();
+    final status = (b['status']?.toString() ?? '').toLowerCase();
+    final timeStr = DateFormat('hh:mm a').format(startsAt);
+
+    return SessionModel(
+      id: (b['id'] ?? b['_id'] ?? '').toString(),
+      date: startsAt,
+      time: timeStr,
+      clientName: (b['customerName'] ?? b['trainerName'] ?? 'Client').toString(),
+      clientId: (b['customerId'] ?? '').toString(),
+      type: mode == 'virtual'
+          ? SessionType.virtualTherapy
+          : SessionType.followUpChat,
+      sessionNote: b['venueName']?.toString(),
+      sessionId: (b['id'] ?? b['_id'] ?? '').toString(),
+      isCompleted: status == 'completed',
+      isCancelled: status == 'cancelled' || status == 'rejected',
+      metadata: b,
+    );
+  }
+
+  bool _isSameDay(DateTime a, DateTime b) =>
+      a.year == b.year && a.month == b.month && a.day == b.day;
 
   @override
   Future<List<SessionModel>> getSessionsForDate(DateTime date) async {
-    // TODO: Replace with actual API call
-    // Example: final response = await _dio.get('/api/sessions', queryParameters: {'date': date.toIso8601String()});
-    await Future.delayed(const Duration(milliseconds: 500)); // Simulate network delay
-    return _mockSessions;
+    final raw = await _fetchRawBookings();
+    return raw
+        .map(_bookingToSession)
+        .where((s) => _isSameDay(s.date, date))
+        .toList();
   }
 
   @override
   Future<List<SessionModel>> getWeeklySessions() async {
-    // TODO: Replace with actual API call
-    await Future.delayed(const Duration(milliseconds: 500));
-    return _mockSessions;
+    final raw = await _fetchRawBookings();
+    final now = DateTime.now();
+    final weekEnd = now.add(const Duration(days: 7));
+    final sessions = raw.map(_bookingToSession).toList();
+    final weekly = sessions
+        .where((s) =>
+            !s.isCancelled &&
+            s.date.isAfter(now.subtract(const Duration(days: 1))) &&
+            s.date.isBefore(weekEnd))
+        .toList();
+    return weekly.isNotEmpty ? weekly : sessions;
   }
 
   @override
   Future<ScheduleSummaryModel> getScheduleSummary(DateTime date) async {
-    // TODO: Replace with actual API call
-    await Future.delayed(const Duration(milliseconds: 500));
-    return const ScheduleSummaryModel(
-      sessionToday: 5,
-      needAttention: 4,
-      totalSessions: 10,
-      upcomingSessions: 6,
+    final raw = await _fetchRawBookings();
+    final now = DateTime.now();
+    int sessionToday = 0;
+    int needAttention = 0;
+    int upcomingSessions = 0;
+
+    for (final b in raw) {
+      final status = (b['status']?.toString() ?? '').toLowerCase();
+      final startsAt =
+          DateTime.tryParse(b['startsAt']?.toString() ?? '')?.toLocal();
+      if (status == 'pending') needAttention++;
+      if (startsAt != null &&
+          status != 'cancelled' &&
+          status != 'rejected') {
+        if (_isSameDay(startsAt, date)) sessionToday++;
+        if (startsAt.isAfter(now) && status != 'completed') upcomingSessions++;
+      }
+    }
+
+    return ScheduleSummaryModel(
+      sessionToday: sessionToday,
+      needAttention: needAttention,
+      totalSessions: raw.length,
+      upcomingSessions: upcomingSessions,
     );
   }
 
   @override
   Future<SessionModel> getSessionById(String sessionId) async {
-    // TODO: Replace with actual API call
-    await Future.delayed(const Duration(milliseconds: 500));
-    return _mockSessions.firstWhere(
-      (session) => session.id == sessionId,
-      orElse: () => throw Exception('Session not found'),
-    );
+    final response =
+        await _api.get('/api/v1/trainer-marketplace/bookings/$sessionId');
+    final data = response.data?['data'];
+    if (data is! Map) {
+      throw Exception('Session not found');
+    }
+    return _bookingToSession(Map<String, dynamic>.from(data));
   }
 
   @override
   Future<void> cancelSession(String sessionId) async {
-    // TODO: Replace with actual API call
-    await Future.delayed(const Duration(milliseconds: 500));
-    // Simulate successful cancellation
+    await _api.patch(
+      '/api/v1/trainer-marketplace/bookings/$sessionId/status',
+      data: {'status': 'cancelled'},
+    );
   }
 
   @override
-  Future<void> rescheduleSession(String sessionId, DateTime newDate, String newTime) async {
-    // TODO: Replace with actual API call
-    await Future.delayed(const Duration(milliseconds: 500));
-    // Simulate successful rescheduling
+  Future<void> rescheduleSession(
+    String sessionId,
+    DateTime newDate,
+    String newTime,
+  ) async {
+    throw UnsupportedError(
+      'Rescheduling requires selecting a published trainer slot from the booking detail screen.',
+    );
   }
 
   @override
   Future<void> startCallSession(String sessionId) async {
-    // TODO: Replace with actual API call
-    await Future.delayed(const Duration(milliseconds: 500));
-    // Simulate starting a call
+    await _api.patch(
+      '/api/v1/trainer-marketplace/bookings/$sessionId/status',
+      data: {'status': 'in_progress'},
+    );
   }
 
   @override
   Future<void> sendMessageToClient(String clientId, String message) async {
-    // TODO: Replace with actual API call
-    await Future.delayed(const Duration(milliseconds: 500));
-    // Simulate sending a message
+    await _api.post(
+      '/api/v1/trainer-marketplace/bookings/$clientId/messages',
+      data: {'text': message},
+    );
   }
 }
