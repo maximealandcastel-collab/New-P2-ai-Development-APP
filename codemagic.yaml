@@ -30,7 +30,7 @@ workflows:
         script: |
           set -euo pipefail
           python3 scripts/verify_release_config.py \
-            --iap-environment "${IAP_RELEASE_ENVIRONMENT:-sandbox}" --check-only
+            --iap-environment "${IAP_RELEASE_ENVIRONMENT:-production}" --check-only
 
       - name: Set up keychain
         script: |
@@ -381,9 +381,9 @@ workflows:
           fi
           echo "Apple latest $IOS_MARKETING_VERSION build is $LATEST_BUILD_NUMBER; building $IOS_MARKETING_VERSION ($IOS_BUILD_NUMBER)"
           API_ORIGIN="$(python3 scripts/verify_release_config.py \
-            --iap-environment "${IAP_RELEASE_ENVIRONMENT:-sandbox}" --print-origin)"
+            --iap-environment "${IAP_RELEASE_ENVIRONMENT:-production}" --print-origin)"
           python3 scripts/verify_release_config.py --origin "$API_ORIGIN" \
-            --iap-environment "${IAP_RELEASE_ENVIRONMENT:-sandbox}" --build "$IOS_BUILD_NUMBER"
+            --iap-environment "${IAP_RELEASE_ENVIRONMENT:-production}" --build "$IOS_BUILD_NUMBER"
           flutter build ipa --release \
             --export-options-plist="$HOME/export_options.plist" \
             --build-name="$IOS_MARKETING_VERSION" \

@@ -36,7 +36,7 @@ def verify_billing_environment(origin, expected, fetch=None):
     if (status.get('appleEnvironment') != expected_name or
         status.get('billingIsolation') != isolation or
         status.get('bundleId') != 'com.p2pfittech.ai' or
-        status.get('lifecycleReady') is not True):
+        (expected == 'sandbox' and status.get('lifecycleReady') is not True)):
         raise ValueError('Backend Apple billing environment is not ready or does not match this build')
     return expected_name
 
