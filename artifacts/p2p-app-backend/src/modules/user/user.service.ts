@@ -1,4 +1,3 @@
-import { deletePersonalAccount } from "../privacy/accountDeletion.service";
 import { IUser, TGoal } from "./user.interface";
 import "dotenv/config";
 
@@ -177,7 +176,7 @@ const createUser = async ({
       role,
       touchId,
       faceId,
-    });
+    } as any);
 
     return { createdUser };
   } catch (error) {
@@ -206,8 +205,20 @@ const updateUserById = async (
 /**
  * Soft-deletes a user and anonymizes their email.
  */
-const userDelete = async (id: string, _email: string): Promise<void> => {
-  await deletePersonalAccount(id);
+const userDelete = async (id: string, email: string): Promise<void> => {
+  const baseDeletedEmail = `deleted-account-${email}`;
+  let deletedEmail = baseDeletedEmail;
+  for (
+    let counter = 1;
+    await UserModel.exists({ email: deletedEmail });
+    counter++
+  ) {
+    deletedEmail = `${baseDeletedEmail}-${counter}`;
+  }
+  await UserModel.findByIdAndUpdate(id, {
+    isDeleted: true,
+    email: deletedEmail,
+  });
 };
 
 /**
@@ -422,13 +433,14 @@ const verifyOTPService = async (otp: string, authorizationHeader: string) => {
     throw new ApiError(httpStatus.UNAUTHORIZED, "Invalid token");
   }
 
-  const email = decoded.email as string;
+  const email = String(decoded.email || "").trim().toLowerCase();
 
   const now = new Date();
   const dbOTP = await OTPModel.findOneAndUpdate(
     {
       email,
       otp: String(otp).trim(),
+      purpose: { $ne: "password_reset" },
       expiresAt: { $gt: now },
       consumedAt: { $exists: false },
       verifiedAt: { $exists: false },

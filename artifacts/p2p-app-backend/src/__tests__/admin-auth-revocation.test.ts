@@ -57,9 +57,9 @@ function makeRes(): any {
   };
 }
 
-// Wire test JWT_SECRET into the process env
+// Wire the canonical signing secret into the process env
 beforeEach(() => {
-  process.env = { ...originalEnv, JWT_SECRET: TEST_SECRET };
+  process.env = { ...originalEnv, SESSION_SECRET: TEST_SECRET };
 });
 
 afterEach(() => {
@@ -158,5 +158,23 @@ describe("guardRole admin-token revocation", () => {
       res,
       expect.objectContaining({ statusCode: 401 })
     );
+  });
+
+  test("6. matching x-admin-key without a JWT → 401 and never grants admin", async () => {
+    process.env.ADMIN_BYPASS_CODE = "test-bypass-code";
+    const req = {
+      headers: { "x-admin-key": "test-bypass-code" },
+    };
+    const res = makeRes();
+    const next = jest.fn();
+
+    await middleware(req as any, res, next);
+
+    expect(next).not.toHaveBeenCalled();
+    expect(mockSendResponse).toHaveBeenCalledWith(
+      res,
+      expect.objectContaining({ statusCode: 401 })
+    );
+    expect((req as any).user).toBeUndefined();
   });
 });

@@ -376,16 +376,34 @@ export const forgotPassword = catchAsync(
     const otp = generateOTP();
     const challengeId = await saveOTP(email, otp, "password_reset");
     if (!challengeId) throw new ApiError(500, "Unable to create password reset challenge");
+
+    // Attempt email delivery (primary) and optional SMS delivery independently so
+    // an unformatted phone number or SMS error never blocks email recovery or
+    // invalidates an OTP that was already delivered.
+    let delivered = false;
+    let lastError: unknown = null;
     try {
-      // Deliver through every configured channel before claiming success.
-      if (user.phone) await UserService.sendPhoneVerification(user.phone, otp);
       await sendOTPEmailRegister(user.firstName, email, otp);
-    } catch (deliveryError) {
+      delivered = true;
+    } catch (emailErr) {
+      lastError = emailErr;
+    }
+    if (user.phone) {
+      try {
+        await UserService.sendPhoneVerification(user.phone, otp);
+        delivered = true;
+      } catch (smsErr) {
+        if (!delivered) lastError = smsErr;
+      }
+    }
+    if (!delivered) {
       await OTPModel.updateOne(
         { _id: challengeId, consumedAt: { $exists: false } },
         { $set: { consumedAt: new Date() } },
       );
-      throw deliveryError;
+      throw lastError instanceof Error
+        ? lastError
+        : new ApiError(503, "Unable to deliver password reset code. Please retry.");
     }
     return sendResponse(res, {
       statusCode: httpStatus.OK,
@@ -415,13 +433,32 @@ export const resetPassword = catchAsync(async (req: Request, res: Response) => {
 
 export const verifyOTP = catchAsync(async (req: Request, res: Response) => {
   const { otp } = req.body;
-  const resetEmail = req.body.purpose === "password_reset" &&
-    typeof req.body.email === "string"
-    ? req.body.email.trim().toLowerCase()
-    : "";
+  if (!otp || !String(otp).trim()) {
+    throw new ApiError(400, "Please provide your verification code.");
+  }
+  const normalizedBodyEmail =
+    typeof req.body.email === "string" ? req.body.email.trim().toLowerCase() : "";
+  const authHeader =
+    typeof req.headers.authorization === "string" ? req.headers.authorization.trim() : "";
+
+  let isPasswordReset = req.body.purpose === "password_reset" && Boolean(normalizedBodyEmail);
+  if (!isPasswordReset && !authHeader && normalizedBodyEmail) {
+    // Support mobile forgot-password clients that submit { email, otp } without
+    // an explicit purpose field when an active password_reset challenge exists.
+    const activeReset = await OTPModel.exists({
+      email: normalizedBodyEmail,
+      purpose: "password_reset",
+      consumedAt: { $exists: false },
+      verifiedAt: { $exists: false },
+      expiresAt: { $gt: new Date() },
+    });
+    if (activeReset) isPasswordReset = true;
+  }
+
+  const resetEmail = isPasswordReset ? normalizedBodyEmail : "";
   const result = resetEmail
     ? await UserService.verifyForgotPasswordOTPService(resetEmail, String(otp))
-    : await UserService.verifyOTPService(String(otp), req.headers.authorization as string);
+    : await UserService.verifyOTPService(String(otp), authHeader);
   const { token, name, email } = result as any;
 
   const user = (await UserModel.findOne({ email })) as any;
@@ -988,7 +1025,7 @@ export const getAllCustomers = async (req: Request, res: Response) => {
     const search = (req.query.search as string) || "";
 
     // Build search condition
-    const searchCondition = {
+    const searchCondition: any = {
       role: "customer",
       ...(search
         ? {
@@ -1059,7 +1096,7 @@ export const searchSubadmin = async (req: Request, res: Response) => {
         { email: { $regex: search, $options: "i" }, role: "subadmin" },
         { name: { $regex: search, $options: "i" }, role: "subadmin" },
       ],
-    }).select("-password");
+    } as any).select("-password");
 
     res.status(200).json({
       success: true,
@@ -1075,7 +1112,7 @@ export const searchSubadmin = async (req: Request, res: Response) => {
 };
 
 const getAllSubadmin = async (req: Request, res: Response) => {
-  const allSubadmins = await UserModel.find({ role: "subadmin" });
+  const allSubadmins = await UserModel.find({ role: "subadmin" } as any);
 
   return sendResponse(res, {
     statusCode: 200,
@@ -1186,7 +1223,7 @@ export const searchCustomer = async (req: Request, res: Response) => {
         { email: { $regex: search, $options: "i" }, role: "customer" },
         { name: { $regex: search, $options: "i" }, role: "customer" },
       ],
-    }).select("-password");
+    } as any).select("-password");
 
     res.status(200).json({
       success: true,
@@ -1259,10 +1296,10 @@ export const dashboardStats = async (req: Request, res: Response) => {
   try {
     const totalCustomer = await UserModel.find({
       role: "customer",
-    }).countDocuments();
+    } as any).countDocuments();
     const totalBarber = await UserModel.find({
       role: "barber",
-    }).countDocuments();
+    } as any).countDocuments();
 
     const dashboardStats = {
       totalCustomer,
@@ -1628,17 +1665,12 @@ export const getProfileInfo = async (req: Request, res: Response) => {
 const updateFcmToken = async (req: any, res: any) => {
   try {
     const userId = req.user?.id || req.user?._id;
-    const { fcmToken, previousFcmToken } = req.body;
-    if (fcmToken === null && typeof previousFcmToken === "string" && previousFcmToken.length <= 4096) {
-      await UserModel.updateOne({ _id: userId, fcmToken: previousFcmToken }, { $unset: { fcmToken: 1 } });
-    } else if (typeof fcmToken === "string" && fcmToken.length > 0 && fcmToken.length <= 4096) {
-      // A device reused by another account must not retain the previous recipient.
-      await UserModel.updateMany({ _id: { $ne: userId }, fcmToken }, { $unset: { fcmToken: 1 } });
-      await UserModel.findByIdAndUpdate(userId, { fcmToken });
-    } else {
-      res.status(400).json({ success: false, message: "Valid fcmToken required" });
+    const { fcmToken } = req.body;
+    if (!fcmToken) {
+      res.status(400).json({ success: false, message: "fcmToken required" });
       return;
     }
+    await UserModel.findByIdAndUpdate(userId, { fcmToken });
     res.json({ success: true, message: "FCM token updated" });
   } catch (err: any) {
     res.status(500).json({ success: false, message: err.message });
