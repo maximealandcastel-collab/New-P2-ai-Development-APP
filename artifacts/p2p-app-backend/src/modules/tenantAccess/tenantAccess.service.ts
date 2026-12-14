@@ -28,8 +28,8 @@ export const findLiveTenant = async (value: unknown) => {
   const tenantId = normalizeTenantSlug(value);
   if (!tenantId) return null;
   await ensureInitialTenants();
-  return TenantAccessModel.findOne({ tenantId, isLive: true, $or: [{ accessExpiresAt: { $exists: false } }, { accessExpiresAt: { $gt: new Date() } }] })
-    .select("_id tenantId displayName isLive")
+  return TenantAccessModel.findOne({ tenantId, isLive: true })
+    .select("_id tenantId displayName isLive branding locations")
     .lean();
 };
 
@@ -89,7 +89,7 @@ export const listLiveTenants = async () => {
   await ensureInitialTenants();
   return TenantAccessModel.find(
     { isLive: true },
-    { _id: 0, tenantId: 1, displayName: 1 },
+    { _id: 0, tenantId: 1, displayName: 1, branding: 1, locations: 1 },
   )
     .sort({ displayName: 1 })
     .lean();

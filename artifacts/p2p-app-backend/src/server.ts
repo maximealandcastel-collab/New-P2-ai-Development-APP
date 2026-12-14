@@ -16,10 +16,9 @@ import { markReady } from "./config/readiness";
 import { startCronJobs } from "./utils/corn";
 import { startMuxStatusPoller } from "./modules/mux/mux.service";
 import { applyFeedContentPolicy } from "./modules/content/contentEligibility";
-
-import { startMediaCleanupWorker, MediaCleanup } from "./modules/privacy/mediaCleanup.service";
-
-import { TenantMembership, TenantBranding, TenantSelection, TenantAudit } from "./modules/enterprise/tenant.model";
+import { startAppleSubscriptionReconciliation } from "./modules/iap/apple-lifecycle.service";
+import { AppleNotificationModel } from "./modules/iap/apple-notification.model";
+import { TrainerOfferingModel, TrainerBookingModel, BookingMessageModel } from "./modules/trainerMarketplace/marketplace.model";
 
 let server: HttpServer;
 import dns from "dns";
@@ -49,8 +48,10 @@ async function connectAndSeed() {
     // Reconcile the legacy expiresAt TTL index (previously 60 seconds) with
     // the schema's expire-at-date semantics. syncIndexes is idempotent.
     await OTPModel.syncIndexes();
-    await MediaCleanup.init();
-    await Promise.all([TenantMembership.init(),TenantBranding.init(),TenantSelection.init(),TenantAudit.init()]);
+    await AppleNotificationModel.createIndexes();
+    await TrainerOfferingModel.createIndexes();
+    await TrainerBookingModel.createIndexes();
+    await BookingMessageModel.createIndexes();
     clearInterval(loader);
     console.log(
       `\r✅ Mongodb connected successfully in ${Date.now() - dbStartTime}ms`,
@@ -74,7 +75,7 @@ async function connectAndSeed() {
     // Webhooks are the primary update path; the idempotent poller repairs
     // missed webhooks after every normal process startup.
     startMuxStatusPoller();
-    startMediaCleanupWorker();
+    startAppleSubscriptionReconciliation();
     markReady();
     console.log("✅ Startup database reconciliation and initialization complete");
   } catch (error) {

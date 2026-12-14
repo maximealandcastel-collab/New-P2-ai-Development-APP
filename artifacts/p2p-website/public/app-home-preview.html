@@ -1,0 +1,53 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:-apple-system,'Segoe UI',Roboto,sans-serif}
+body{background:#F2F2F2;max-width:402px;margin:0 auto;padding:14px 16px 90px}
+.row{display:flex;align-items:center;justify-content:space-between}
+.hdr{margin-bottom:14px}
+.avatar{width:46px;height:46px;border-radius:50%;background:#ddd;display:flex;align-items:center;justify-content:center;color:#999;font-size:22px}
+.hdr h1{font-size:20px;font-weight:700}.hdr p{font-size:13px;color:#777}
+.bell{width:42px;height:42px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;font-size:18px}
+h2{font-size:18px;font-weight:700;margin:10px 0 12px}
+.week{display:flex;gap:9px;overflow:hidden}
+.day{flex:0 0 58px;background:#fff;border-radius:14px;text-align:center;padding:12px 0}
+.day span{display:block;font-size:12px;color:#666;font-weight:500}
+.day b{font-size:16px;margin-top:5px;display:block}
+.day.today{border:1.5px solid #FF6B35}
+.banner{margin:16px 0;height:140px;border-radius:20px;background:linear-gradient(135deg,#6B7A99,#9AA5B8);color:#fff;padding:20px;display:flex;flex-direction:column;justify-content:center;position:relative;overflow:hidden}
+.banner p{font-size:15px;font-weight:700;line-height:1.4}
+.banner .btn{margin-top:13px;background:#fff;color:#000;font-size:14px;font-weight:700;border-radius:24px;padding:9px 26px;width:max-content}
+.banner .icon{position:absolute;right:-4px;bottom:-14px;font-size:100px;opacity:.15}
+.card{background:#fff;border-radius:20px;padding:16px;margin-bottom:16px}
+.card h3{font-size:16px;font-weight:700}
+.near{color:#FF6B35;font-size:14px;font-weight:600}
+.gyms{display:flex;gap:12px;margin-top:12px;overflow:hidden}
+.gym{flex:0 0 132px}
+.gym .img{height:66px;border-radius:10px;background:#2B2B2B;display:flex;align-items:center;justify-content:center;color:#666;font-size:24px}
+.gym b{display:block;font-size:13px;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gym small{font-size:12px;color:#555}
+.pill{display:inline-block;background:#9E9E9E;color:#fff;font-size:11px;border-radius:10px;padding:2px 10px;margin-top:4px}
+.empty{text-align:center;padding:18px 0 16px}
+.empty .circ{width:64px;height:64px;border-radius:50%;background:#EDEDED;display:inline-flex;align-items:center;justify-content:center;font-size:26px;color:#888}
+.empty p{font-size:14px;color:#777;margin-top:12px}
+.rec{background:#F2F2F2;border:1px solid #ddd;border-radius:12px;padding:11px 14px}
+.rec small{font-size:12px;color:#999;display:block}
+.rec b{font-size:14px}
+.nav{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);width:370px;background:#E9E9E9;border-radius:26px;display:flex;align-items:center;justify-content:space-around;padding:10px 8px}
+.nav div{text-align:center;font-size:11px;color:#444}
+.nav .ico{font-size:19px}
+.plus{width:52px;height:52px;border-radius:50%;background:#FF6B35;color:#fff;display:flex;align-items:center;justify-content:center;font-size:28px}
+</style></head><body>
+<div class="row hdr"><div style="display:flex;gap:10px;align-items:center"><div class="avatar">👤</div><div><h1>Hi Mellisa!</h1><p>Let's Manage your users</p></div></div><div class="bell">🔔</div></div>
+<h2>Daily workout progress</h2>
+<div class="week"><div class="day"><span>Mon</span><b>20</b></div><div class="day"><span>Tue</span><b>21</b></div><div class="day"><span>Wed</span><b>22</b></div><div class="day"><span>Thu</span><b>23</b></div><div class="day today"><span>Fri</span><b>24</b></div><div class="day"><span>Sat</span><b>25</b></div></div>
+<div class="banner"><div class="icon">🏋️</div><p>Leverage power of ai to find<br>workout that fits your needs</p><div class="btn">Set your goal</div></div>
+<div class="card"><div class="row"><h3>Gyms</h3><span class="near">Near Gym</span></div>
+<div class="gyms">
+<div class="gym"><div class="img">🏋️</div><b>StrongFit Downt...</b><small>📍 0.8 km away</small><br><span class="pill">Disable</span></div>
+<div class="gym"><div class="img">🏋️</div><b>Iron Pulse Gym</b><small>📍 1.2 km away</small><br><span class="pill">Disable</span></div>
+<div class="gym"><div class="img">🏋️</div><b>Core Strength H</b><small>📍 2.0 km away</small><br><span class="pill">Disable</span></div>
+</div></div>
+<div class="card"><h3>Today's overview</h3><div class="empty"><div class="circ">📋</div><p>Not enough data to view</p></div><div class="rec"><small>Recommendation</small><b>Set your workout goal to get data</b></div></div>
+<div class="card"><h3>Today's assigned workout</h3><div class="empty"><div class="circ">📋</div><p>Not enough data to view</p></div><div class="rec"><small>Recommendation</small><b>Set your workout goal to get data</b></div></div>
+<div class="nav"><div><div class="ico">🏠</div>Home</div><div><div class="ico">📅</div>History</div><div class="plus">+</div><div><div class="ico">🗂️</div>Contents</div><div><div class="ico">🧘</div>Trainer</div></div>
+</body></html>

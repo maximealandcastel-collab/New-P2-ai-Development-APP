@@ -25,7 +25,8 @@ router.get("/my", guardRole("trainer"), getMyWithdrawalsController);
 router.post("/", guardRole("trainer"), requestWithdrawalController);
 
 // ── Admin routes ──────────────────────────────────────────────
-// All require admin role (server-issued JWT with role:"admin").
+// All require a verified JWT whose identity is currently an admin in the
+// database. Shared headers never grant platform-admin authority.
 // GET   /withdrawals/admin/all        → all withdrawal requests
 // PATCH /withdrawals/:id/approve      → approve request
 // PATCH /withdrawals/:id/paid         → confirm payment sent

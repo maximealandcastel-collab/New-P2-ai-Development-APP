@@ -1,8 +1,9 @@
-import pool from "../../lib/db.js";
 import type { Request, Response, NextFunction } from "express";
 import jwt from "jsonwebtoken";
 
-export const JWT_SECRET = process.env["JWT_SECRET"] || "";
+// Never ship a signing-key fallback. The API must fail closed until deployment
+// supplies one of the supported secret names.
+export const JWT_SECRET = process.env["JWT_SECRET"] || process.env["SESSION_SECRET"] || "";
 export const ADMIN_API_KEY = process.env["ADMIN_API_KEY"] || "";
 
 export interface AuthRequest extends Request {
@@ -10,21 +11,34 @@ export interface AuthRequest extends Request {
   userType?: string;
 }
 
-export async function requireAuth(req: AuthRequest, res: Response, next: NextFunction) {
+export function requireAuth(req: AuthRequest, res: Response, next: NextFunction) {
+  if (!JWT_SECRET) {
+    res.status(503).json({ error: "Authentication is not configured", code: "AUTH_NOT_CONFIGURED", statusCode: 503 });
+    return;
+  }
   const auth = req.headers["authorization"];
   if (!auth?.startsWith("Bearer ")) {
     res.status(401).json({ error: "Unauthorized — missing token", code: "UNAUTHORIZED", statusCode: 401 });
     return;
   }
-  if (!JWT_SECRET) return errorResponse(res, 503, "Authentication unavailable", "UNAVAILABLE");
   try {
-    const payload = jwt.verify(auth.slice(7), JWT_SECRET, { algorithms: ["HS256"] }) as any;
-    if (typeof payload.userId !== "string" || typeof payload.accountType !== "string") {
-      return errorResponse(res, 401, "Invalid session identity", "UNAUTHORIZED");
-    }
-    const current = await pool.query("SELECT account_type FROM v1_users WHERE id = $1", [payload.userId]);
-    if (!current.rows[0] || current.rows[0].account_type !== payload.accountType) {
-      return errorResponse(res, 401, "Account access has changed", "UNAUTHORIZED");
+    const payload = jwt.verify(auth.slice(7), JWT_SECRET) as {
+      userId?: unknown;
+      accountType?: unknown;
+      tokenType?: unknown;
+    };
+    // Existing V1 issuance has userId/accountType but no issuer/audience or
+    // tokenType. Validate the stable claims now and accept tokenType when a
+    // newer issuer includes it; never accept reset tokens as API sessions.
+    if (
+      typeof payload.userId !== "string" ||
+      !payload.userId.trim() ||
+      typeof payload.accountType !== "string" ||
+      !payload.accountType.trim() ||
+      payload.accountType === "reset" ||
+      (payload.tokenType !== undefined && payload.tokenType !== "v1")
+    ) {
+      throw new Error("Invalid V1 token claims");
     }
     req.userId = payload.userId;
     req.userType = payload.accountType;
@@ -36,7 +50,7 @@ export async function requireAuth(req: AuthRequest, res: Response, next: NextFun
 
 export function requireAdminKey(req: Request, res: Response, next: NextFunction) {
   const key = req.headers["x-admin-key"];
-  if (!ADMIN_API_KEY || !key || key !== ADMIN_API_KEY) {
+  if (!key || key !== ADMIN_API_KEY) {
     res.status(401).json({ error: "Invalid admin key", code: "UNAUTHORIZED", statusCode: 401 });
     return;
   }
@@ -44,27 +58,10 @@ export function requireAdminKey(req: Request, res: Response, next: NextFunction)
 }
 
 export function generateToken(userId: string, accountType: string): string {
-  if (!JWT_SECRET) throw new Error("JWT_SECRET must be configured");
+  if (!JWT_SECRET) throw new Error("JWT_SECRET or SESSION_SECRET must be configured");
   return jwt.sign({ userId, accountType }, JWT_SECRET, { expiresIn: "30d" });
 }
 
 export function errorResponse(res: Response, status: number, message: string, code: string) {
   return res.status(status).json({ error: message, code, statusCode: status });
-}
-
-// Resolve current membership for every gym operation, never a client gym ID alone.
-export async function requireGymAccess(req: AuthRequest, res: Response, next: NextFunction) {
-  try {
-    const result = await pool.query(
-      `SELECT u.account_type FROM v1_users u JOIN v1_gyms g ON g.id = u.gym_id
-       WHERE u.id = $1 AND u.gym_id = $2 AND g.status = 'approved'`,
-      [req.userId, req.params.id],
-    );
-    const type = result.rows[0]?.account_type;
-    const management = req.method !== "GET" || /\/(members|payments|dashboard)$/.test(req.path);
-    if (!type || (management && !["gym_owner", "gym_admin"].includes(type))) {
-      return errorResponse(res, 403, "Gym access denied", "FORBIDDEN");
-    }
-    return next();
-  } catch { return errorResponse(res, 503, "Gym authorization unavailable", "UNAVAILABLE"); }
 }

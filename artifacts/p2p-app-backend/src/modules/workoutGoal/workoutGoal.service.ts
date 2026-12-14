@@ -1,6 +1,5 @@
-import { facilityInventory } from "../enterprise/enterprise.service";
-import { normalizeEquipment, resolveWorkoutEquipment, exerciseMatchesEquipment } from "./workoutEquipment";
 import { Types } from "mongoose";
+import { normalizeTrainingStyles } from "./workoutStyles";
 import {
   IAIGeneratedPlan,
   IPlannedExercise,
@@ -23,6 +22,13 @@ import {
   WORKOUT_PROVIDER_TIMEOUTS_MS,
 } from "../../services/ai.service";
 import { resolveWorkoutTrainer } from "./workoutTrainerResolver";
+import {
+  AchievementUnlockPayload,
+} from "../achievement/achievement.interface";
+import {
+  evaluateWorkoutAchievements,
+  getAchievementUnlocks,
+} from "../achievement/achievement.service";
 // Safely converts AI output to a number (1-10) or null
 // Handles cases where AI returns "great", "high", "7/10", "8" etc.
 const toNumberOrNull = (value: any): number | null => {
@@ -131,10 +137,9 @@ export const createWorkoutPreferences = async (
   const user = await UserModel.findById(userId);
   if (!user) throw new Error("User not found");
   const trainer = await resolveWorkoutTrainer(user);
-  if (!trainer)
-    throw new Error(
-      "User has no subscribed trainer. Complete onboarding first.",
-    );
+  if (!trainer) {
+    throw new Error("Workout coach is temporarily unavailable");
+  }
 
   // A 5–10 minute plan cannot contain a warm-up, meaningful working sets,
   // rest periods, and a cool-down without becoming a token/placeholder plan.
@@ -182,15 +187,27 @@ export const createWorkoutPreferences = async (
     environmentAliases,
     new Set(["full_gym", "home", "office", "hotel_gym", "outdoor", "no_equipment"]),
   );
-  const selectedEquipment = normalizeEquipment(data.equipment_availablity);
-  const facilityId = data.workoutPreferences?.facilityId;
-  if (facilityId !== undefined && (typeof facilityId !== "string" || !facilityId.trim())) {
-    throw new Error("facilityId must be a non-empty string");
-  }
-  // Client inventory is never authority. A facility ID requires current membership.
-  const facilityEquipment = facilityId === undefined ? undefined
-    : normalizeEquipment((await facilityInventory(userId, facilityId.trim())).equipment);
-  const canonicalEquipment = resolveWorkoutEquipment(selectedEquipment, facilityEquipment);
+  const canonicalEquipment = canonicalizeSelections(
+    data.equipment_availablity,
+    "equipment_availablity",
+    {},
+    new Set([
+      "barbell",
+      "dumbbells",
+      "machines",
+      "resistance_bands",
+      "kettlebells",
+      "pull_up_bar",
+      "bench",
+      "cable_machine",
+      "treadmill",
+      "others",
+      "bodyweight_only",
+      "no_equipment",
+      "boxing_bag",
+      "jump_rope",
+    ]),
+  );
   const canonicalIntensity = canonicalizeSelections(
     data.workout_intensity,
     "workout_intensity",
@@ -209,13 +226,13 @@ export const createWorkoutPreferences = async (
     workout_intensity: canonicalIntensity,
     duration: normalizedDuration,
     workoutPreferences: {
-      facilityId: facilityId?.trim(),
-      facilityEquipment,
-      selectedEquipment,
       daysPerWeek: data.workoutPreferences?.daysPerWeek,
       experienceLevel: data.workoutPreferences?.experienceLevel,
       cardioPreference: data.workoutPreferences?.cardioPreference,
-      trainingStyle: data.workoutPreferences?.trainingStyle,
+      trainingStyles: normalizeTrainingStyles(
+        data.workoutPreferences?.trainingStyles ??
+          data.workoutPreferences?.trainingStyle,
+      ),
       preferredExercises: data.workoutPreferences?.preferredExercises,
       excludedExercises: data.workoutPreferences?.excludedExercises,
       limitations: data.workoutPreferences?.limitations,
@@ -305,9 +322,7 @@ export const generateAIPlan = async (
         }).lean();
 
         const exercisesWithSteps = await Promise.all(
-          exercises.filter(exercise => exerciseMatchesEquipment(
-            exercise.equipment, workout.equipment_availablity,
-          )).map(async (exercise) => {
+          exercises.map(async (exercise) => {
             const steps = await ExerciseStepModel.find({
               exerciseId: exercise._id,
             })
@@ -506,6 +521,7 @@ export const startSessionService = async (
   if (!workout.aiPlan) throw new Error("Generate an AI plan before starting");
   if (workout.status === "completed")
     throw new Error("Session already completed");
+  if (workout.status === "in_progress") return workout;
 
   workout.status = "in_progress";
   workout.startedAt = new Date();
@@ -528,31 +544,76 @@ export const completeExerciseService = async (
     notes?: string;
   },
 ): Promise<IWorkout> => {
-  const workout = await WorkoutModel.findOne({ _id: workoutId, userId });
-  if (!workout) throw new Error("Workout not found");
-  if (!workout.aiPlan) throw new Error("No AI plan found");
+  if (!Types.ObjectId.isValid(exerciseId)) {
+    throw new Error("Exercise not found in this session");
+  }
+  if (
+    completionData.completedSets !== undefined &&
+    (!Number.isInteger(completionData.completedSets) ||
+      completionData.completedSets < 1)
+  ) {
+    throw new Error("completedSets must be a positive whole number");
+  }
+  if (
+    completionData.actualRpe !== undefined &&
+    (!Number.isFinite(completionData.actualRpe) ||
+      completionData.actualRpe < 1 ||
+      completionData.actualRpe > 10)
+  ) {
+    throw new Error("actualRpe must be between 1 and 10");
+  }
 
-  // Search mainWork, accessories, finisher for the exercise
-  const allExercises = [
-    ...(workout.aiPlan.mainWork || []),
-    ...(workout.aiPlan.accessories || []),
-    ...(workout.aiPlan.finisher || []),
-  ];
-  console.log(allExercises);
-  const exercise = allExercises.find(
-    (e: any) => e.exerciseId.toString() === exerciseId,
-  ) as IPlannedExercise | undefined;
-  console.log(exercise);
-  if (!exercise) throw new Error("Exercise not found in this session");
+  const exerciseObjectId = new Types.ObjectId(exerciseId);
+  const sections = ["mainWork", "accessories", "finisher"] as const;
+  for (const section of sections) {
+    const exercisePath = `aiPlan.${section}`;
+    const setValues: Record<string, unknown> = {
+      [`${exercisePath}.$[exercise].isCompleted`]: true,
+    };
+    if (completionData.completedSets !== undefined) {
+      setValues[`${exercisePath}.$[exercise].completedSets`] =
+        completionData.completedSets;
+    }
+    if (completionData.actualWeight !== undefined) {
+      setValues[`${exercisePath}.$[exercise].actualWeight`] =
+        completionData.actualWeight;
+    }
+    if (completionData.actualRpe !== undefined) {
+      setValues[`${exercisePath}.$[exercise].actualRpe`] =
+        completionData.actualRpe;
+    }
+    if (completionData.notes !== undefined) {
+      setValues[`${exercisePath}.$[exercise].notes`] = completionData.notes;
+    }
 
-  exercise.isCompleted = true;
-  exercise.completedSets = completionData.completedSets;
-  exercise.actualWeight = completionData.actualWeight;
-  exercise.actualRpe = completionData.actualRpe;
-  exercise.notes = completionData.notes;
+    const workout = await WorkoutModel.findOneAndUpdate(
+      {
+        _id: workoutId,
+        userId,
+        status: "in_progress",
+        [`${exercisePath}.exerciseId`]: exerciseObjectId,
+      },
+      { $set: setValues },
+      {
+        new: true,
+        runValidators: true,
+        arrayFilters: [{ "exercise.exerciseId": exerciseObjectId }],
+      },
+    );
+    if (workout) return workout;
+  }
 
-  workout.markModified("aiPlan");
-  return await workout.save();
+  const workoutExists = await WorkoutModel.exists({ _id: workoutId, userId });
+  if (!workoutExists) throw new Error("Workout not found");
+  const activeWorkout = await WorkoutModel.exists({
+    _id: workoutId,
+    userId,
+    status: "in_progress",
+  });
+  if (!activeWorkout) {
+    throw new Error("Start the workout before logging exercises");
+  }
+  throw new Error("Exercise not found in this session");
 };
 
 // ─────────────────────────────────────────────────────────────
@@ -564,19 +625,65 @@ export const completeSessionService = async (
   workoutId: string,
   checkInResponse: string,
   actualDurationMinutes?: number,
-): Promise<{ workout: IWorkout; memoryUpdated: boolean }> => {
+): Promise<{
+  workout: IWorkout;
+  memoryUpdated: boolean;
+  workoutCount: number;
+  badgeCount: number;
+  newlyUnlocked: AchievementUnlockPayload[];
+}> => {
   const workout = await WorkoutModel.findOne({ _id: workoutId, userId });
   if (!workout) throw new Error("Workout not found");
   if (!workout.aiPlan) throw new Error("No AI plan found");
-  console.log(workout);
+  if (workout.status === "completed") {
+    const [workoutCount, achievements] = await Promise.all([
+      WorkoutModel.countDocuments({ userId, status: "completed" }),
+      getAchievementUnlocks(userId),
+    ]);
+    return {
+      workout,
+      memoryUpdated: false,
+      workoutCount,
+      badgeCount: achievements.length,
+      newlyUnlocked: [],
+    };
+  }
+  if (workout.status !== "in_progress" || !workout.startedAt) {
+    throw new Error("Start the workout before completing the session");
+  }
+  const trackedExercises = [
+    ...(workout.aiPlan.mainWork || []),
+    ...(workout.aiPlan.accessories || []),
+    ...(workout.aiPlan.finisher || []),
+  ];
+  if (trackedExercises.length === 0) {
+    throw new Error("This workout has no trackable exercises");
+  }
+  const incompleteExerciseCount = trackedExercises.filter(
+    (exercise) => !exercise.isCompleted,
+  ).length;
+  if (incompleteExerciseCount > 0) {
+    throw new Error(
+      `Complete all exercises before finishing (${incompleteExerciseCount} remaining)`,
+    );
+  }
+  const normalizedDuration = Number(actualDurationMinutes);
+  if (
+    !Number.isFinite(normalizedDuration) ||
+    normalizedDuration < 1 ||
+    normalizedDuration > 600
+  ) {
+    throw new Error("actualDurationMinutes must be between 1 and 600");
+  }
   // 1. Mark session complete
   workout.status = "completed";
   workout.completedAt = new Date();
-  workout.actualDurationMinutes = actualDurationMinutes;
+  workout.actualDurationMinutes = Math.round(normalizedDuration);
   workout.aiPlan.checkInResponse = checkInResponse;
   workout.aiPlan.checkInRespondedAt = new Date();
   workout.markModified("aiPlan");
   await workout.save();
+  const achievementResult = await evaluateWorkoutAchievements(userId, workoutId);
 
   // Save date-wise statistics to WorkoutStats collection on session completion
   let totalExercises = 0;
@@ -630,38 +737,6 @@ export const completeSessionService = async (
     .map((e: any) => e.exerciseName)
     .join(", ");
 
-  // A completed workout is a user achievement first. Persist it to the
-  // profile even when the session has no assigned trainer or AI memory record.
-  // Trainer memory enrichment below is optional and must never block the
-  // workout count/history used by the mobile profile.
-  const user = await UserModel.findById(userId);
-  if (user) {
-    user.workoutHistory.push({
-      trainerId: workout.trainerId,
-      date: new Date(),
-      focus: workout.focusArea.join(", "),
-      exercisesPerformed: [
-        ...(workout.aiPlan.mainWork || []),
-        ...(workout.aiPlan.accessories || []),
-        ...(workout.aiPlan.finisher || []),
-      ].map((e: any) => ({
-        exerciseId: e.exerciseId,
-        exerciseName: e.exerciseName,
-        blockName: e.blockName,
-        sets: e.completedSets || e.sets,
-        reps: e.reps,
-        weight: e.actualWeight,
-        rpe: e.actualRpe,
-        completed: e.isCompleted,
-      })),
-      sessionRpe: null,
-      durationMinutes: actualDurationMinutes,
-      aiPlanUsed: true,
-      notes: checkInResponse,
-    } as any);
-    await user.save();
-  }
-
   const lastExchange = `
 Trainer asked: "${workout.aiPlan.checkInQuestion}"
 User responded: "${checkInResponse}"
@@ -670,18 +745,28 @@ Goal: ${workout.goal.join(", ")}
 Intensity: ${workout.workout_intensity.join(", ")}
 Exercises completed: ${exerciseNames || "none logged"}
 `;
-  console.log(lastExchange);
   // 3. AI summarizes session into memory object
-  const memoryUpdate = await summarizeSessionMemory(lastExchange);
-  if (!memoryUpdate) return { workout, memoryUpdated: false };
-  console.log(memoryUpdate);
+  const memoryUpdate = await summarizeSessionMemory(lastExchange).catch(
+    (error) => {
+      console.error("Failed to summarize completed workout memory:", error);
+      return null;
+    },
+  );
+  if (!memoryUpdate) {
+    return { workout, memoryUpdated: false, ...achievementResult };
+  }
   // 4. Update user memory
-  if (!user || !workout.trainerId) return { workout, memoryUpdated: false };
+  const user = await UserModel.findById(userId);
+  if (!user || !workout.trainerId) {
+    return { workout, memoryUpdated: false, ...achievementResult };
+  }
 
   const memoryIndex = user.memory.findIndex(
     (m: any) => m.trainerId.toString() === workout.trainerId!.toString(),
   );
-  if (memoryIndex === -1) return { workout, memoryUpdated: false };
+  if (memoryIndex === -1) {
+    return { workout, memoryUpdated: false, ...achievementResult };
+  }
 
   const mem = user.memory[memoryIndex];
 
@@ -718,9 +803,33 @@ Exercises completed: ${exerciseNames || "none logged"}
   mem.rollingMemory.updatedAt = new Date();
   mem.lastUpdatedAt = new Date();
 
+  // 5. Push to user workout history
+  user.workoutHistory.push({
+    trainerId: workout.trainerId,
+    date: new Date(),
+    focus: workout.focusArea.join(", "),
+    exercisesPerformed: [
+      ...(workout.aiPlan.mainWork || []),
+      ...(workout.aiPlan.accessories || []),
+    ].map((e: any) => ({
+      exerciseId: e.exerciseId,
+      exerciseName: e.exerciseName,
+      blockName: e.blockName,
+      sets: e.completedSets || e.sets,
+      reps: e.reps,
+      weight: e.actualWeight,
+      rpe: e.actualRpe,
+      completed: e.isCompleted,
+    })),
+    sessionRpe: toNumberOrNull(memoryUpdate.session_summary?.rpe),
+    durationMinutes: Math.round(normalizedDuration),
+    aiPlanUsed: true,
+    notes: checkInResponse,
+  } as any);
+
   await user.save();
 
-  return { workout, memoryUpdated: true };
+  return { workout, memoryUpdated: true, ...achievementResult };
 };
 
 // ─────────────────────────────────────────────────────────────
@@ -744,19 +853,15 @@ export const skipSessionService = async (
 
 export const getUserWorkoutsService = async (
   userId: string,
-  filters: { status?: string; page?: number; limit?: number } = {},
+  filters: { status?: string; limit?: number } = {},
 ): Promise<IWorkout[]> => {
   const query: any = { userId };
   if (filters.status) query.status = filters.status;
 
-  const page = Math.max(1, Number(filters.page) || 1);
-  const limit = Math.min(50, Math.max(1, Number(filters.limit) || 20));
-
   return (await WorkoutModel.find(query)
     .populate("trainerId", "name specialty profileImage")
-    .sort({ date: -1, createdAt: -1, _id: -1 })
-    .skip((page - 1) * limit)
-    .limit(limit)
+    .sort({ date: -1 })
+    .limit(filters.limit || 20)
     .lean()) as unknown as IWorkout[];
 };
 
@@ -794,16 +899,29 @@ export const getTodaysWorkoutService = async (
 };
 
 // ─────────────────────────────────────────────────────────────
-// DELETE WORKOUT (pending only)
+// DELETE WORKOUT
 // ─────────────────────────────────────────────────────────────
 
 export const deleteWorkoutService = async (
   userId: string,
   workoutId: string,
 ): Promise<void> => {
-  // User-scoped and idempotent: repeated delete requests succeed without
-  // exposing whether a workout existed, and any history status can be removed.
-  await WorkoutModel.deleteOne({ _id: workoutId, userId });
+  if (!Types.ObjectId.isValid(workoutId)) {
+    throw new Error("Workout not found");
+  }
+
+  const workout = await WorkoutModel.findOneAndDelete({
+    _id: workoutId,
+    userId,
+  });
+  if (!workout) throw new Error("Workout not found");
+
+  // Completed sessions also create a statistics record. Remove it with the
+  // workout so an X/delete cannot leave the old session visible in analytics.
+  await WorkoutStatsModel.deleteMany({
+    workoutId: workout._id,
+    userId: workout.userId,
+  });
 };
 
 // ─────────────────────────────────────────────────────────────
@@ -1082,21 +1200,21 @@ const mapPlannedExercises = (
       }
     }
 
-    if (!sourceExercise || !sourceBlock) {
-      throw new Error("Generated workout contains an exercise outside the selected equipment library");
-    }
-    const exerciseId = toObjectIdOrUndefined(sourceExercise._id);
+    const exerciseId =
+      toObjectIdOrUndefined(e.exerciseId) ??
+      toObjectIdOrUndefined(sourceExercise?._id);
 
     const blockId =
+      toObjectIdOrUndefined(e.blockId) ??
       toObjectIdOrUndefined(sourceBlock?._id) ??
       toObjectIdOrUndefined(sourceExercise?.blockId);
 
     return {
       exerciseId,
-      exerciseName: sourceExercise.name,
+      exerciseName: e.exerciseName || sourceExercise?.name,
       blockId,
-      blockName: sourceBlock.name,
-      muscleGroup: sourceExercise.muscleGroup,
+      blockName: e.blockName || sourceBlock?.name,
+      muscleGroup: e.muscleGroup || sourceExercise?.muscleGroup,
       sets: e.sets || sourceExercise?.sets || 3,
       reps: e.reps || sourceExercise?.reps || "8-12",
       restTime: e.restTime || sourceExercise?.restTime || "60s",
@@ -1361,3 +1479,4 @@ export const getMonthlyProgressionService = async (userId: string) => {
     };
   });
 };
+

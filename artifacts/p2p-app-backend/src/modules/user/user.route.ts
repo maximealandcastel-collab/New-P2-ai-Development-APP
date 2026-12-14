@@ -19,6 +19,7 @@ import {
   verifyOTP,
 } from "./user.controller";
 import { adminBypassController } from "./admin.bypass.controller";
+import { googleLogin } from "../auth/auth.controller";
 
 import upload, { memoryUpload } from "../../multer/multer";
 import { guardRole } from "../../middlewares/roleGuard";
@@ -36,6 +37,7 @@ router.post(
 );
 
 router.post("/login", loginUser);
+router.post("/google", googleLogin);
 
 // // router.post("/device-login", UserController.deviceLoginUser);
 router.post("/forget-password", forgotPassword);
@@ -49,7 +51,7 @@ router.patch(
 );
 
 router.get("/my-profile", guardRole(["admin", "user"]), getSelfInfo);
-router.delete("/account-delete", guardRole(["admin", "user", "trainer"]), deleteUser);
+router.delete("/account-delete", guardRole(["admin", "user"]), deleteUser);
 router.post("/change-password", guardRole(["admin", "user", "trainer"]), changePassword);
 router.post("/resend-otp", UserController.resendOTP);
 router.post("/admin-bypass", guardRole(["user", "trainer", "admin"]), adminBypassController);

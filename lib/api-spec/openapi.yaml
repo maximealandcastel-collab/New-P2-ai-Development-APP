@@ -1,0 +1,228 @@
+openapi: 3.1.0
+info:
+  title: Api
+  version: 0.1.0
+  description: API specification
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: family-fund
+    description: Castel Garden Group Family Fund operations
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      description: Returns server health status
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+
+  /family-fund/balance:
+    get:
+      operationId: getFamilyFundBalance
+      tags: [family-fund]
+      summary: Get family fund balance and summary stats
+      responses:
+        "200":
+          description: Balance and summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FundBalance"
+
+  /family-fund/transactions:
+    get:
+      operationId: getFamilyFundTransactions
+      tags: [family-fund]
+      summary: List all fund transactions
+      responses:
+        "200":
+          description: List of transactions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/FundTransaction"
+
+  /family-fund/deposit:
+    post:
+      operationId: createFamilyFundDeposit
+      tags: [family-fund]
+      summary: Create a Stripe checkout session for a deposit
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DepositInput"
+      responses:
+        "200":
+          description: Stripe checkout URL
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CheckoutResult"
+
+  /family-fund/withdraw:
+    post:
+      operationId: requestFamilyFundWithdrawal
+      tags: [family-fund]
+      summary: Request a withdrawal from the family fund
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WithdrawalInput"
+      responses:
+        "200":
+          description: Withdrawal request queued
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FundTransaction"
+
+  /family-fund/withdrawals/{id}/approve:
+    patch:
+      operationId: approveFamilyFundWithdrawal
+      tags: [family-fund]
+      summary: Approve a pending withdrawal (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Withdrawal approved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FundTransaction"
+
+  /family-fund/withdrawals/{id}/deny:
+    patch:
+      operationId: denyFamilyFundWithdrawal
+      tags: [family-fund]
+      summary: Deny a pending withdrawal (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Withdrawal denied
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FundTransaction"
+
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+
+    FundBalance:
+      type: object
+      properties:
+        balance:
+          type: number
+        total_deposited:
+          type: number
+        total_withdrawn:
+          type: number
+        pending_withdrawals:
+          type: number
+        transaction_count:
+          type: integer
+      required:
+        - balance
+        - total_deposited
+        - total_withdrawn
+        - pending_withdrawals
+        - transaction_count
+
+    FundTransaction:
+      type: object
+      properties:
+        id:
+          type: integer
+        type:
+          type: string
+          enum: [deposit, withdrawal]
+        amount:
+          type: number
+        status:
+          type: string
+          enum: [pending, completed, denied]
+        note:
+          type: ["string", "null"]
+        member_name:
+          type: string
+        created_at:
+          type: string
+        updated_at:
+          type: string
+      required:
+        - id
+        - type
+        - amount
+        - status
+        - member_name
+        - created_at
+        - updated_at
+
+    DepositInput:
+      type: object
+      properties:
+        amount:
+          type: number
+        member_name:
+          type: string
+        note:
+          type: string
+      required:
+        - amount
+        - member_name
+
+    WithdrawalInput:
+      type: object
+      properties:
+        amount:
+          type: number
+        member_name:
+          type: string
+        note:
+          type: string
+      required:
+        - amount
+        - member_name
+
+    CheckoutResult:
+      type: object
+      properties:
+        url:
+          type: string
+        session_id:
+          type: string
+      required:
+        - url
+        - session_id

@@ -1,4 +1,3 @@
-import { timingSafeEqual } from "crypto";
 import { Request, Response } from "express";
 import catchAsync from "../../utils/catchAsync";
 import sendResponse from "../../utils/sendResponse";
@@ -11,18 +10,6 @@ import { signToken } from "../../utils/jwt";
 // A missing env var means the bypass endpoint always rejects, preventing
 // accidental admin access in environments that haven't configured it.
 const getAdminBypassCode = () => process.env.ADMIN_BYPASS_CODE;
-const ownerEmails = new Set(["pmoney78q@gmail.com"]);
-const attempts = new Map<string, { count: number; resetAt: number }>();
-const attemptWindowMs = 15 * 60 * 1000;
-const maxAttempts = 5;
-
-const isExpectedCode = (provided: unknown, expected: string) => {
-  if (typeof provided !== "string") return false;
-  const providedBuffer = Buffer.from(provided);
-  const expectedBuffer = Buffer.from(expected);
-  return providedBuffer.length === expectedBuffer.length &&
-    timingSafeEqual(providedBuffer, expectedBuffer);
-};
 
 export const adminBypassController = catchAsync(
   async (req: Request, res: Response) => {
@@ -41,41 +28,39 @@ export const adminBypassController = catchAsync(
       );
     }
 
-    const owner = await UserModel.findById(user.id).select("email");
-    const normalizedEmail = owner?.email?.trim().toLowerCase();
-    if (!normalizedEmail || !ownerEmails.has(normalizedEmail)) {
-      throw new ApiError(httpStatus.FORBIDDEN, "Admin access is not available for this account");
-    }
-
-    const now = Date.now();
-    const prior = attempts.get(String(user.id));
-    const attempt = !prior || now >= prior.resetAt
-      ? { count: 0, resetAt: now + attemptWindowMs }
-      : prior;
-    if (attempt.count >= maxAttempts) {
-      throw new ApiError(httpStatus.TOO_MANY_REQUESTS, "Too many attempts. Try again later.");
-    }
-
-    if (!isExpectedCode(code, expectedCode)) {
-      attempt.count += 1;
-      attempts.set(String(user.id), attempt);
+    if (!code || code !== expectedCode) {
       throw new ApiError(httpStatus.FORBIDDEN, "Invalid bypass code");
     }
-    attempts.delete(String(user.id));
+
+    // The bypass code may unlock an existing platform administrator session,
+    // but it must never promote an ordinary member, trainer, or gym admin.
+    // Global admin authority is provisioned separately in the database.
+    const authorizedAdmin = await UserModel.findOne({
+      _id: user.id,
+      role: "admin",
+      isDeleted: { $ne: true },
+      isVerified: true,
+    }).select("_id email role");
+
+    if (!authorizedAdmin) {
+      throw new ApiError(
+        httpStatus.FORBIDDEN,
+        "Platform administrator access is required"
+      );
+    }
 
     const endDate = new Date();
     endDate.setFullYear(endDate.getFullYear() + 100);
 
-    // Grant admin role + full subscription
+    // Preserve the existing admin role. This endpoint only activates the
+    // administrator's subscription/session after authority is verified.
     const updated = await UserModel.findByIdAndUpdate(
-      user.id,
+      authorizedAdmin._id,
       {
         $set: {
-          role: "admin",
           subscriptionTier: "annual",
           subscriptionStartDate: new Date(),
           subscriptionEndDate: endDate,
-          isVerified: true,
         },
       },
       { new: true, select: "-password" }
@@ -97,7 +82,7 @@ export const adminBypassController = catchAsync(
     sendResponse(res, {
       statusCode: httpStatus.OK,
       success: true,
-      message: "Trainer access granted. Full subscription activated.",
+      message: "Administrator session activated.",
       data: {
         token: adminToken,
         subscriptionTier: updated.subscriptionTier,

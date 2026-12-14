@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>P2P FitTech AI — Portal Delivery</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:#0a0a0a;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:#fff;}
+.w{padding:0 0 60px;}
+.sec{max-width:900px;margin:0 auto;padding:0 24px 44px;}
+.slabel{font-size:11px;letter-spacing:2px;color:rgba(255,255,255,0.3);text-transform:uppercase;margin-bottom:20px;}
+.divl{height:0.5px;background:rgba(255,255,255,0.07);max-width:852px;margin:0 auto 44px;}
+.hb{max-width:900px;margin:0 auto;padding:44px 24px 36px;}
+.htag{font-size:11px;letter-spacing:2px;color:#EA6B2A;text-transform:uppercase;margin-bottom:10px;}
+.hh{font-size:30px;font-weight:500;line-height:1.2;color:#fff;margin-bottom:10px;}
+.hh span{color:#EA6B2A;}
+.hs{font-size:14px;color:rgba(255,255,255,0.45);line-height:1.7;max-width:560px;}
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:14px 24px;border-bottom:0.5px solid rgba(255,255,255,0.08);background:#111;}
+.topbar-logo{display:flex;align-items:center;gap:10px;}
+.logo-mark{width:32px;height:32px;background:#EA6B2A;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:500;color:#fff;}
+.logo-text{font-size:14px;font-weight:500;color:#fff;}
+.logo-sub{font-size:11px;color:rgba(255,255,255,0.4);}
+.topbar-badge{background:rgba(234,107,42,0.15);border:0.5px solid rgba(234,107,42,0.4);color:#EA6B2A;font-size:11px;padding:4px 10px;border-radius:20px;}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;}
+.pc{border-radius:16px;padding:24px 20px;border:0.5px solid rgba(255,255,255,0.1);background:#141414;position:relative;overflow:hidden;}
+.pc.hi{border-color:rgba(234,107,42,0.5);background:rgba(234,107,42,0.04);}
+.pnum{font-size:52px;font-weight:500;color:rgba(255,255,255,0.03);position:absolute;top:8px;right:14px;line-height:1;}
+.pirow{display:flex;align-items:center;gap:10px;margin-bottom:14px;}
+.pi{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.pio{background:rgba(234,107,42,0.15);}
+.piw{background:rgba(255,255,255,0.07);}
+.pbadge{font-size:10px;padding:3px 9px;border-radius:20px;font-weight:500;}
+.bo{background:rgba(234,107,42,0.15);color:#EA6B2A;border:0.5px solid rgba(234,107,42,0.3);}
+.bg2{background:rgba(255,255,255,0.07);color:rgba(255,255,255,0.5);border:0.5px solid rgba(255,255,255,0.1);}
+.pt{font-size:16px;font-weight:500;color:#fff;margin-bottom:8px;}
+.pd{font-size:13px;color:rgba(255,255,255,0.45);line-height:1.6;margin-bottom:14px;}
+.pfs{display:flex;flex-direction:column;gap:7px;}
+.fr{display:flex;align-items:flex-start;gap:8px;font-size:12px;color:rgba(255,255,255,0.55);line-height:1.4;}
+.fd{width:5px;height:5px;background:#EA6B2A;border-radius:50%;flex-shrink:0;margin-top:5px;}
+.mgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;align-items:start;}
+.mlabel{font-size:11px;letter-spacing:1px;text-transform:uppercase;margin-bottom:10px;}
+.pf{background:#e8e8e8;border-radius:22px;padding:8px;border:6px solid #1a1a1a;overflow:hidden;}
+.ps{background:#fff;border-radius:16px;overflow:hidden;}
+.pstat{background:#fff;padding:7px 13px 4px;display:flex;align-items:center;justify-content:space-between;}
+.pst{font-size:11px;font-weight:600;color:#111;}
+.ph{padding:9px 13px 7px;background:#fff;border-bottom:0.5px solid #eee;}
+.phg{font-size:12px;font-weight:600;color:#111;}
+.phs{font-size:9px;color:#888;}
+.pasec{padding:9px 13px;}
+.pasect{font-size:9px;color:#bbb;text-transform:uppercase;letter-spacing:1px;margin-bottom:5px;}
+.pacard{background:#f7f7f7;border-radius:8px;padding:8px 10px;margin-bottom:5px;}
+.pact{font-size:10px;font-weight:600;color:#111;margin-bottom:3px;}
+.papb{height:3px;background:#e0e0e0;border-radius:2px;overflow:hidden;margin-bottom:2px;}
+.papf{height:100%;background:#EA6B2A;border-radius:2px;}
+.papl{font-size:8px;color:#bbb;}
+.pawr{display:flex;justify-content:space-between;align-items:flex-end;padding:6px 0 3px;}
+.paday{display:flex;flex-direction:column;align-items:center;gap:2px;}
+.pabar{width:9px;background:#e0e0e0;border-radius:2px;}
+.pabar.act{background:#EA6B2A;}
+.padl{font-size:7px;color:#ccc;}
+.padl.act{color:#EA6B2A;font-weight:600;}
+.panav{display:flex;background:#fff;border-top:0.5px solid #eee;padding:6px 0 7px;}
+.pani{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;}
+.panil{font-size:7px;color:#bbb;}
+.panil.act{color:#EA6B2A;}
+.paoo{background:#f3f3f3;border-radius:7px;padding:7px 10px;margin-bottom:4px;font-size:10px;color:#333;text-align:center;}
+.paoo.sel{background:#fff5ef;border:1.5px solid #EA6B2A;color:#EA6B2A;font-weight:600;}
+.panb{background:#EA6B2A;color:#fff;text-align:center;border-radius:9px;padding:9px;font-size:11px;font-weight:600;margin-top:6px;}
+.wf{background:#141414;border-radius:12px;overflow:hidden;border:0.5px solid rgba(255,255,255,0.1);}
+.wtb{background:#1a1a1a;padding:8px 14px;display:flex;align-items:center;gap:8px;border-bottom:0.5px solid rgba(255,255,255,0.06);}
+.wds{display:flex;gap:4px;}
+.wdc{width:7px;height:7px;border-radius:50%;}
+.wurl{flex:1;background:rgba(255,255,255,0.05);border-radius:5px;padding:3px 8px;font-size:9px;color:rgba(255,255,255,0.3);}
+.wnav{background:#141414;padding:9px 14px;display:flex;align-items:center;justify-content:space-between;border-bottom:0.5px solid rgba(255,255,255,0.05);}
+.wlogo{font-size:12px;font-weight:600;color:#fff;display:flex;align-items:center;gap:5px;}
+.wlogod{width:16px;height:16px;background:#EA6B2A;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:8px;color:#fff;font-weight:600;}
+.wlinks{display:flex;gap:12px;}
+.wlink{font-size:9px;color:rgba(255,255,255,0.35);}
+.wlink.act{color:#EA6B2A;}
+.wbody{padding:12px 14px;}
+.wgreet{font-size:13px;font-weight:600;color:#fff;margin-bottom:2px;}
+.wsub{font-size:10px;color:rgba(255,255,255,0.3);margin-bottom:12px;}
+.wsg{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-bottom:10px;}
+.wst{background:#1e1e1e;border-radius:7px;padding:8px;}
+.wstn{font-size:16px;font-weight:600;color:#EA6B2A;}
+.wstl{font-size:8px;color:rgba(255,255,255,0.3);margin-top:2px;}
+.wcr{display:flex;align-items:center;justify-content:space-between;background:#1a1a1a;border-radius:7px;padding:9px 11px;margin-bottom:7px;}
+.wcrnum{font-size:14px;font-weight:600;color:#fff;}
+.wcrsub{font-size:8px;color:rgba(255,255,255,0.3);}
+.wcrring{width:32px;height:32px;border-radius:50%;border:3px solid #EA6B2A;border-right-color:rgba(255,255,255,0.1);display:flex;align-items:center;justify-content:center;}
+.wcrpct{font-size:8px;font-weight:600;color:#EA6B2A;}
+.wmr{display:flex;justify-content:space-between;font-size:9px;color:rgba(255,255,255,0.35);padding:2px 0;}
+.wmv{color:rgba(255,255,255,0.65);}
+.wwl{display:flex;flex-direction:column;gap:5px;}
+.wwi{background:#1a1a1a;border-radius:7px;padding:8px 10px;display:flex;align-items:center;justify-content:space-between;}
+.wwn{font-size:10px;font-weight:600;color:#fff;}
+.wwm{font-size:8px;color:rgba(255,255,255,0.3);margin-top:1px;}
+.wwb{background:rgba(234,107,42,0.12);color:#EA6B2A;font-size:8px;padding:2px 6px;border-radius:8px;border:0.5px solid rgba(234,107,42,0.25);}
+.rc{background:#141414;border:0.5px solid rgba(255,255,255,0.1);border-radius:16px;padding:24px;}
+.rrow{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:16px;}
+.ri{background:#1a1a1a;border-radius:12px;padding:16px;}
+.ricon{width:30px;height:30px;background:rgba(234,107,42,0.12);border-radius:8px;display:flex;align-items:center;justify-content:center;margin-bottom:10px;}
+.rt{font-size:13px;font-weight:600;color:#fff;margin-bottom:5px;}
+.rd{font-size:12px;color:rgba(255,255,255,0.4);line-height:1.5;}
+.rh{color:#EA6B2A;font-weight:600;}
+.bcard{background:#141414;border:0.5px solid rgba(255,255,255,0.08);border-radius:16px;padding:22px;}
+.swatches{display:flex;gap:9px;margin:14px 0 8px;flex-wrap:wrap;align-items:center;}
+.sw{width:32px;height:32px;border-radius:8px;border:0.5px solid rgba(255,255,255,0.1);}
+.bpbar{background:#1a1a1a;border-radius:9px;padding:11px 14px;display:flex;align-items:center;justify-content:space-between;margin-top:10px;}
+</style>
+</head>
+<body>
+<div class="w">
+
+<div class="topbar">
+  <div class="topbar-logo">
+    <div class="logo-mark">P2P</div>
+    <div><div class="logo-text">FitTech AI</div><div class="logo-sub">Enterprise Portal</div></div>
+  </div>
+  <div class="topbar-badge">Enterprise Demo</div>
+</div>
+
+<div class="hb">
+  <div class="htag">Portal delivery — how it works</div>
+  <div class="hh">We meet your gym <span>where it already is.</span></div>
+  <div class="hs">Whether your gym has an existing app or not, P2P FitTech AI delivers a fully branded AI training experience — either as a custom web dashboard or as a themed portal inside our app. Either way, your members get access to the full platform.</div>
+</div>
+
+<div class="sec">
+  <div class="slabel">Two delivery paths — one platform</div>
+  <div class="pgrid">
+    <div class="pc hi">
+      <div class="pnum">01</div>
+      <div class="pirow">
+        <div class="pi pio">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#EA6B2A" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18M9 21V9"/></svg>
+        </div>
+        <span class="pbadge bo">No app? No problem</span>
+      </div>
+      <div class="pt">Custom web dashboard</div>
+      <div class="pd">We build a fully branded internal web portal tailored to your gym's identity — your colors, your logo. Members log in from any browser and access their full AI training experience.</div>
+      <div class="pfs">
+        <div class="fr"><div class="fd"></div>Branded in your gym's exact colors and logo</div>
+        <div class="fr"><div class="fd"></div>Exercise summary, calorie tracking, workout splits</div>
+        <div class="fr"><div class="fd"></div>AI coach personas tailored to your gym</div>
+        <div class="fr"><div class="fd"></div>Member progress dashboard and history</div>
+        <div class="fr"><div class="fd"></div>Works on desktop, tablet, and mobile browser</div>
+      </div>
+    </div>
+    <div class="pc">
+      <div class="pnum">02</div>
+      <div class="pirow">
+        <div class="pi piw">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.65)" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="3"/><circle cx="12" cy="17" r="1"/></svg>
+        </div>
+        <span class="pbadge bg2">Already have an app</span>
+      </div>
+      <div class="pt">Custom-themed portal in the P2P app</div>
+      <div class="pd">We add a custom-themed FitTech portal inside the P2P app — fully skinned to your brand. Members access everything inside the app, and new users can discover and join your gym directly through P2P.</div>
+      <div class="pfs">
+        <div class="fr"><div class="fd"></div>Fully themed to your gym's brand and colors</div>
+        <div class="fr"><div class="fd"></div>Workout plans, splits, memory focus, AI coaches</div>
+        <div class="fr"><div class="fd"></div>Members can join your gym through the P2P app</div>
+        <div class="fr"><div class="fd"></div>Expands your reach — new members discover you via P2P</div>
+        <div class="fr"><div class="fd"></div>Revenue share activates on all app-sourced sign-ups</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="divl"></div>
+
+<div class="sec">
+  <div class="slabel">What members see — app and dashboard</div>
+  <div class="mgrid">
+
+    <div>
+      <div class="mlabel" style="color:#EA6B2A;">Mobile app portal</div>
+      <div class="pf">
+        <div class="ps">
+          <div class="pstat"><span class="pst">9:41</span><div style="display:flex;gap:2px;align-items:flex-end;"><div style="width:2px;height:4px;background:#111;border-radius:1px;"></div><div style="width:2px;height:6px;background:#111;border-radius:1px;"></div><div style="width:2px;height:8px;background:#111;border-radius:1px;"></div></div></div>
+          <div class="ph"><div style="display:flex;align-items:center;justify-content:space-between;"><div><div class="phg">Hi Jordan!</div><div class="phs">Stay consistent, stay strong</div></div><div style="width:26px;height:26px;border-radius:50%;background:#EA6B2A;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:600;color:#fff;">JD</div></div></div>
+          <div class="pasec">
+            <div class="pasect">This week</div>
+            <div class="pawr">
+              <div class="paday"><div class="pabar" style="height:14px;"></div><div class="padl">S</div></div>
+              <div class="paday"><div class="pabar" style="height:20px;"></div><div class="padl">M</div></div>
+              <div class="paday"><div class="pabar act" style="height:34px;"></div><div class="padl act">T</div></div>
+              <div class="paday"><div class="pabar" style="height:10px;"></div><div class="padl">W</div></div>
+              <div class="paday"><div class="pabar" style="height:7px;"></div><div class="padl">T</div></div>
+              <div class="paday"><div class="pabar" style="height:5px;"></div><div class="padl">F</div></div>
+              <div class="paday"><div class="pabar" style="height:4px;"></div><div class="padl">S</div></div>
+            </div>
+          </div>
+          <div class="pasec" style="padding-top:0;">
+            <div style="background:#EA6B2A;color:#fff;font-size:8px;padding:2px 7px;border-radius:10px;display:inline-block;margin-bottom:6px;">Push / Pull / Legs</div>
+            <div class="pacard"><div class="pact">Daily pushup — 10/20</div><div class="papb"><div class="papf" style="width:50%;"></div></div><div class="papl">50% complete</div></div>
+            <div class="pacard"><div class="pact">Run 1 km — 0.4/1.0km</div><div class="papb"><div class="papf" style="width:40%;"></div></div><div class="papl">In progress</div></div>
+          </div>
+          <div class="pasec" style="padding-top:0;">
+            <div style="display:flex;align-items:center;gap:8px;background:#f7f7f7;border-radius:9px;padding:9px;">
+              <div style="flex:1;"><div style="font-size:14px;font-weight:600;color:#111;">1450<span style="font-size:10px;color:#bbb;">/2470</span></div><div style="font-size:8px;color:#bbb;">kcal today</div></div>
+              <div style="width:36px;height:36px;border-radius:50%;border:3px solid #EA6B2A;display:flex;align-items:center;justify-content:center;"><span style="font-size:9px;font-weight:600;color:#EA6B2A;">59%</span></div>
+            </div>
+          </div>
+          <div class="panav">
+            <div class="pani"><div style="width:4px;height:4px;border-radius:50%;background:#EA6B2A;"></div><div class="panil act">Home</div></div>
+            <div class="pani"><div style="width:4px;height:4px;border-radius:50%;background:#ddd;"></div><div class="panil">Plans</div></div>
+            <div class="pani"><div style="width:22px;height:22px;border-radius:50%;background:#EA6B2A;margin-bottom:1px;"></div></div>
+            <div class="pani"><div style="width:4px;height:4px;border-radius:50%;background:#ddd;"></div><div class="panil">Content</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="mlabel" style="color:rgba(255,255,255,0.4);">Onboarding flow</div>
+      <div class="pf">
+        <div class="ps">
+          <div class="pstat"><span class="pst">8:40</span></div>
+          <div style="padding:12px 12px 10px;">
+            <div style="font-size:13px;font-weight:600;color:#111;margin-bottom:3px;">Which areas do you want to focus on?</div>
+            <div style="font-size:9px;color:#999;margin-bottom:12px;">Select the muscle groups you want to improve.</div>
+            <div class="paoo">Chest</div>
+            <div class="paoo">Back</div>
+            <div class="paoo">Shoulders</div>
+            <div class="paoo sel">Legs</div>
+            <div class="paoo">Abs / Core</div>
+            <div class="paoo">Full body</div>
+            <div class="panb">Next</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="mlabel" style="color:rgba(255,255,255,0.4);">Custom web dashboard</div>
+      <div class="wf">
+        <div class="wtb"><div class="wds"><div class="wdc" style="background:#ff5f57;"></div><div class="wdc" style="background:#febc2e;"></div><div class="wdc" style="background:#28c840;"></div></div><div class="wurl">portal.yourgym.com · P2P FitTech AI</div></div>
+        <div class="wnav"><div class="wlogo"><div class="wlogod">G</div>GymPortal</div><div class="wlinks"><span class="wlink act">Home</span><span class="wlink">Plans</span><span class="wlink">Coaches</span></div></div>
+        <div class="wbody">
+          <div class="wgreet">Good morning, Jordan</div>
+          <div class="wsub">Week 4 · Push/Pull/Legs · 87% consistency</div>
+          <div class="wsg">
+            <div class="wst"><div class="wstn">45m</div><div class="wstl">Today</div></div>
+            <div class="wst"><div class="wstn">87%</div><div class="wstl">Consistency</div></div>
+            <div class="wst"><div class="wstn">3,240</div><div class="wstl">kcal burned</div></div>
+          </div>
+          <div class="wcr">
+            <div><div class="wcrsub">Calories intake</div><div class="wcrnum">1450 <span style="font-size:10px;color:rgba(255,255,255,0.3);">/2470</span></div><div style="margin-top:5px;"><div class="wmr"><span>Protein</span><span class="wmv">78/193g</span></div><div class="wmr"><span>Carbs</span><span class="wmv">67/315g</span></div><div class="wmr"><span>Fat</span><span class="wmv">24/75g</span></div></div></div>
+            <div class="wcrring"><div class="wcrpct">59%</div></div>
+          </div>
+          <div style="font-size:9px;color:rgba(255,255,255,0.3);margin-bottom:5px;">Assigned workouts</div>
+          <div class="wwl">
+            <div class="wwi"><div><div class="wwn">Upper body strength</div><div class="wwm">20 min · 6 exercises</div></div><div class="wwb">Today</div></div>
+            <div class="wwi"><div><div class="wwn">Full body circuit</div><div class="wwm">30 min · 8 exercises</div></div><div class="wwb" style="background:rgba(255,255,255,0.05);color:rgba(255,255,255,0.35);border-color:rgba(255,255,255,0.08);">Thu</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="divl"></div>
+
+<div class="sec">
+  <div class="slabel">Brand customization</div>
+  <div class="bcard">
+    <div style="font-size:16px;font-weight:600;color:#fff;margin-bottom:6px;">Built entirely around your gym's identity</div>
+    <div style="font-size:13px;color:rgba(255,255,255,0.45);line-height:1.6;max-width:540px;">Every portal we build uses your logo, your colors, and your tone. Members never feel like they're using a third-party tool. It feels like yours from day one — whether they're on the web or inside the P2P app.</div>
+    <div class="swatches">
+      <div class="sw" style="background:#EA6B2A;"></div>
+      <div class="sw" style="background:#2563EB;"></div>
+      <div class="sw" style="background:#16A34A;"></div>
+      <div class="sw" style="background:#7C3AED;"></div>
+      <div class="sw" style="background:#DC2626;"></div>
+      <div class="sw" style="background:#0891B2;"></div>
+      <div style="font-size:11px;color:rgba(255,255,255,0.3);padding-left:2px;">Your gym's brand colors applied across every screen</div>
+    </div>
+    <div class="bpbar">
+      <div><div style="font-size:10px;color:rgba(255,255,255,0.3);margin-bottom:3px;">Preview — your gym</div><div style="font-size:14px;font-weight:600;color:#EA6B2A;">Iron Republic Fitness</div></div>
+      <div style="display:flex;gap:8px;align-items:center;"><div style="background:rgba(234,107,42,0.12);color:#EA6B2A;font-size:10px;padding:4px 10px;border-radius:20px;border:0.5px solid rgba(234,107,42,0.3);">Portal live</div><div style="width:26px;height:26px;border-radius:6px;background:#EA6B2A;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:600;color:#fff;">IR</div></div>
+    </div>
+  </div>
+</div>
+
+<div class="divl"></div>
+
+<div class="sec">
+  <div class="slabel">Revenue model</div>
+  <div class="rc">
+    <div style="font-size:16px;font-weight:600;color:#fff;margin-bottom:6px;">Your gym earns when members find you through P2P</div>
+    <div style="font-size:13px;color:rgba(255,255,255,0.4);line-height:1.6;max-width:560px;">Gyms listed in the P2P app become discoverable to thousands of active users. When new members join your gym through the app, a revenue share activates — turning our platform into a direct growth channel for your business.</div>
+    <div class="rrow">
+      <div class="ri">
+        <div class="ricon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#EA6B2A" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2M9 11a4 4 0 100-8 4 4 0 000 8zM23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg></div>
+        <div class="rt">App discovery</div>
+        <div class="rd">P2P users searching for gyms find and join your location directly inside the app — <span class="rh">no extra marketing spend needed.</span></div>
+      </div>
+      <div class="ri">
+        <div class="ricon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#EA6B2A" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg></div>
+        <div class="rt">Revenue share</div>
+        <div class="rd">Every member who joins your gym via P2P generates a <span class="rh">rev-share back to your gym</span> — a passive income stream built directly into your enrollment.</div>
+      </div>
+      <div class="ri">
+        <div class="ricon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#EA6B2A" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg></div>
+        <div class="rt">Dual access</div>
+        <div class="rd">Members access via web or the P2P app — <span class="rh">both routes report back to your account</span> and count toward your membership numbers.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</div>
+</body>
+</html>

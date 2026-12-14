@@ -1,0 +1,16 @@
+generated-artifacts/source-handoff/validation-stage/P2P-Developer-Source/artifacts/p2p-portal/src/App.tsx(250,35): error TS2322: Type '({ defaultTab }: { defaultTab?: "patients" | "care-plans" | "pt-library" | "ai-generator" | undefined; }) => Element' is not assignable to type 'JSXElementConstructor<RouteComponentProps<{ [param: number]: string | undefined; }>> | undefined'.
+  Type '({ defaultTab }: { defaultTab?: "patients" | "care-plans" | "pt-library" | "ai-generator" | undefined; }) => Element' is not assignable to type '(props: RouteComponentProps<{ [param: number]: string | undefined; }>) => ReactNode | Promise<ReactNode>'.
+    Types of parameters '__0' and 'props' are incompatible.
+      Type 'RouteComponentProps<{ [param: number]: string | undefined; }>' has no properties in common with type '{ defaultTab?: "patients" | "care-plans" | "pt-library" | "ai-generator" | undefined; }'.
+generated-artifacts/source-handoff/validation-stage/P2P-Developer-Source/artifacts/p2p-portal/src/pages/EntryScreen.tsx(91,62): error TS2367: This comparison appears to be unintentional because the types '"gymowner" | "enterprise"' and '"admin"' have no overlap.
+generated-artifacts/source-handoff/validation-stage/P2P-Developer-Source/artifacts/p2p-portal/src/pages/gymowner/GymOwnerDashboard.tsx(265,40): error TS2339: Property 'username' does not exist on type 'User'.
+generated-artifacts/source-handoff/validation-stage/P2P-Developer-Source/artifacts/p2p-portal/src/pages/superadmin/LeadMagnetEngine.tsx(392,7): error TS2304: Cannot find name 'logBlackOpsAction'.
+generated-artifacts/source-handoff/validation-stage/P2P-Developer-Source/artifacts/p2p-portal/src/pages/superadmin/LeadMagnetEngine.tsx(413,7): error TS2304: Cannot find name 'logBlackOpsAction'.
+generated-artifacts/source-handoff/validation-stage/P2P-Developer-Source/artifacts/p2p-portal/src/pages/superadmin/LeadMagnetEngine.tsx(1821,97): error TS2345: Argument of type 'number | "0"' is not assignable to parameter of type 'string'.
+  Type 'number' is not assignable to type 'string'.
+generated-artifacts/source-handoff/validation-stage/P2P-Developer-Source/artifacts/p2p-portal/src/pages/superadmin/Overview.tsx(3649,48): error TS2353: Object literal may only specify known properties, and 'divideColor' does not exist in type 'Properties<string | number, string & {}>'.
+lib/p2bot/src/P2BotWidget.tsx(1,67): error TS2307: Cannot find module 'react' or its corresponding type declarations.
+lib/p2bot/src/P2BotWidget.tsx(85,22): error TS7006: Parameter 'prev' implicitly has an 'any' type.
+lib/p2bot/src/P2BotWidget.tsx(133,24): error TS7006: Parameter 'prev' implicitly has an 'any' type.
+lib/p2bot/src/P2BotWidget.tsx(326,30): error TS7006: Parameter 'msg' implicitly has an 'any' type.
+lib/p2bot/src/P2BotWidget.tsx(326,35): error TS7006: Parameter 'i' implicitly has an 'any' type.

@@ -279,20 +279,20 @@ export default function EnrollPage({ defaultPlan }: { defaultPlan?: Plan }) {
   function goToPayment() {
     const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim());
     if (!form.firstName.trim()) { setFormError("Please enter your first name."); return; }
-    if (!form.email.trim() || !emailOk) { setFormError("Please enter a valid email address (e.g. you@gmail.com)."); return; }
+    if (!form.email.trim() || !emailOk) { setFormError("Please enter a valid email address (e.g. redacted-456c688d0b08@example.invalid)."); return; }
     setFormError("");
     setStep(3);
   }
 
   // Step 3: tokenize card via Clover iframe, then charge backend
   async function payWithClover() {
-    if (!cloverRef.current || !cloverReady || cloverLoading) return;
+    if (!cloverRef.current || !cloverReady) return;
 
     setCloverLoading(true);
     setCloverError("");
     try {
       const result = await cloverRef.current.createToken();
-
+      console.log("[Clover] createToken result:", JSON.stringify(result));
 
       // Clover SDK returns errors as an object keyed by field name,
       // values can be strings OR { message: "..." } objects
@@ -309,26 +309,17 @@ export default function EnrollPage({ defaultPlan }: { defaultPlan?: Plan }) {
       const cardToken = result.token;
       if (!cardToken) {
         // Surface whatever Clover actually returned so we can debug
-
+        const raw = JSON.stringify(result);
+        console.error("[Clover] no token returned:", raw);
         setCloverError("Card tokenization failed — please double-check your card details and try again.");
         return;
       }
 
-      const applicationId = new URLSearchParams(window.location.search).get("applicationId");
-      const renewalCycle = new URLSearchParams(window.location.search).get("renewal") || "";
-      const attemptStorageKey = `p2p-checkout:${plan}:${form.email.trim().toLowerCase()}:${applicationId || ""}${renewalCycle ? `:${renewalCycle}` : ""}`;
-      let idempotencyKey = sessionStorage.getItem(attemptStorageKey);
-      if (!idempotencyKey) {
-        idempotencyKey = crypto.randomUUID();
-        sessionStorage.setItem(attemptStorageKey, idempotencyKey);
-      }
       const res = await fetch(`${API}/api/clover/checkout`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           token: cardToken,
-          idempotencyKey,
-          applicationId,
           plan,
           email: form.email.trim(),
           name: `${form.firstName.trim()} ${form.lastName.trim()}`.trim(),
@@ -337,11 +328,7 @@ export default function EnrollPage({ defaultPlan }: { defaultPlan?: Plan }) {
         }),
       });
       const data = await res.json();
-      if (!res.ok || !data.success) { setCloverError(data.error || "Payment failed. Please try again."); return; }
-      if (data.deliveryPending) {
-        setCloverError("Payment received. Access confirmation is pending. Retry here using this same checkout; you will not be charged again.");
-        return;
-      }
+      if (!data.success) { setCloverError(data.error || "Payment failed. Please try again."); return; }
       setPromoCode(data.promoCode ?? null);
       setPromoDurationLabel(data.durationLabel ?? null);
       setStep(4);
@@ -631,7 +618,7 @@ export default function EnrollPage({ defaultPlan }: { defaultPlan?: Plan }) {
                     </div>
                     <div>
                       <label className={labelClass}>{isEnterprisePlan ? "Business Email" : "Email"}</label>
-                      <input value={form.email} onChange={set("email")} type="email" placeholder={isEnterprisePlan ? "you@yourgym.com" : "you@email.com"} className={inputClass} style={inputStyle} />
+                      <input value={form.email} onChange={set("email")} type="email" placeholder={isEnterprisePlan ? "redacted-21a2772a4bca@example.invalid" : "redacted-8d12b7f58c0d@example.invalid"} className={inputClass} style={inputStyle} />
                       <div className="flex items-start gap-2.5 mt-2.5 px-4 py-3 rounded-xl" style={{ background: "rgba(255,107,0,0.07)", border: "1px solid rgba(255,107,0,0.2)" }}>
                         <span className="text-base shrink-0">{isEnterprisePlan ? "✓" : "📱"}</span>
                         <p className="text-xs font-bold leading-relaxed" style={{ color: "#c2500a" }}>
@@ -643,7 +630,7 @@ export default function EnrollPage({ defaultPlan }: { defaultPlan?: Plan }) {
                     </div>
                     <div>
                       <label className={labelClass}>Phone <span className="normal-case font-normal text-gray-400">(optional)</span></label>
-                      <input value={form.phone} onChange={set("phone")} type="tel" placeholder="+1 (555) 000-0000" className={inputClass} style={inputStyle} />
+                      <input value={form.phone} onChange={set("phone")} type="tel" placeholder="000-375-4534" className={inputClass} style={inputStyle} />
                     </div>
                   </div>
 

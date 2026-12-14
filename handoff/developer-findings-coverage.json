@@ -1,0 +1,512 @@
+[
+  {
+    "path": "artifacts/api-server/package.json",
+    "status": "included",
+    "note": ""
+  },
+  {
+    "path": "artifacts/api-server/tsconfig.json",
+    "status": "included",
+    "note": ""
+  },
+  {
+    "path": "artifacts/api-server/src/index.ts",
+    "status": "included",
+    "note": ""
+  },
+  {
+    "path": "artifacts/api-server/src/lib/db.ts",
+    "status": "included",
+    "note": ""
+  },
+  {
+    "path": "artifacts/api-server/src/routes/index.ts",
+    "status": "included",
+    "note": ""
+  },
+  {
+    "path": "artifacts/api-server/src/routes/whop.ts",
+    "status": "included",
+    "note": ""
+  },
+  {
+    "path": "lib/db/src/index.ts",
+    "status": "included",
+    "note": ""
+  },
+  {
+    "path": "lib/db/src/schema/gymOwnerAccounts.ts",
+    "status": "included",
+    "note": ""
+  },
+  {
+    "path": "artifacts/p2p-app-backend/.env.sample",
+    "status": "included",
+    "note": ""
+  },
+  {
+    "path": "artifacts/p2p-app-backend/tsconfig.json",
+    "status": "included",
+    "note": ""
+  },
+  {
+    "path": "artifacts/p2p-app-backend/src/app.ts",
+    "status": "included",
+    "note": ""
+  },
+  {
+    "path": "artifacts/p2p-app-backend/src/config/index.ts",
+    "status": "included",
+    "note": ""
+  },
+  {
+    "path": "artifacts/p2p-app-backend/src/config/role.ts",
+    "status": "included",
+    "note": ""
+  },
+  {
+    "path": "artifacts/p2p-app-backend/src/config/readiness.ts",
+    "status": "included",
+    "note": ""
+  },
+  {
+    "path": "artifacts/p2p-app-backend/src/config/tenants.ts",
+    "status": "included",
+    "note": ""
+  },
+  {
+    "path": "artifacts/p2p-app-backend/src/DB/index.ts",
+    "status": "included",
+    "note": ""
+  },
+  {
+    "path": "artifacts/p2p-app-backend/src/DB/builtInTrainers.data.ts",
+    "status": "included",
+    "note": ""
+  },
+  {
+    "path": "artifacts/p2p-app-backend/src/DB/seedBuiltInTrainers.ts",
+    "status": "included",
+    "note": ""
+  },
+  {
+    "path": "artifacts/p2p-app-backend/src/errors/ApiError.ts",
+    "status": "included",
+    "note": ""
+  },
+  {
+    "path": "artifacts/p2p-app-backend/src/middlewares/userVerification.ts",
+    "status": "included",
+    "note": ""
+  },
+  {
+    "path": "artifacts/p2p-app-backend/src/middlewares/globalErrorHandler.ts",
+    "status": "included",
+    "note": ""
+  },
+  {
+    "path": "artifacts/p2p-app-backend/src/middlewares/notFound.ts",
+    "status": "included",
+    "note": ""
+  },
+  {
+    "path": "artifacts/p2p-app-backend/src/multer/multer.ts",
+    "status": "included",
+    "note": ""
+  },
+  {
+    "path": "artifacts/p2p-app-backend/src/routes/index.ts",
+    "status": "included",
+    "note": ""
+  },
+  {
+    "path": "artifacts/p2p-app-backend/src/utils/catchAsync.ts",
+    "status": "included",
+    "note": ""
+  },
+  {
+    "path": "artifacts/p2p-app-backend/src/utils/sendResponse.ts",
+    "status": "included",
+    "note": ""
+  },
+  {
+    "path": "artifacts/p2p-app-backend/src/utils/sendError.ts",
+    "status": "included",
+    "note": ""
+  },
+  {
+    "path": "artifacts/p2p-app-backend/src/utils/JwtToken.ts",
+    "status": "included",
+    "note": ""
+  },
+  {
+    "path": "artifacts/p2p-app-backend/src/utils/jwt.ts",
+    "status": "included",
+    "note": ""
+  },
+  {
+    "path": "artifacts/p2p-app-backend/src/utils/socket.ts",
+    "status": "included",
+    "note": ""
+  },
+  {
+    "path": "artifacts/p2p-app-backend/src/utils/corn.ts",
+    "status": "included",
+    "note": ""
+  },
+  {
+    "path": "artifacts/p2p-app-backend/src/utils/paginationBuilder.ts",
+    "status": "included",
+    "note": ""
+  },
+  {
+    "path": "artifacts/p2p-app-backend/src/utils/stripe.ts",
+    "status": "intentionally not restored",
+    "note": "Legacy Stripe utility is absent from current backend and has no source imports. Current web/admin payment policy uses Clover; mobile store purchases remain separate."
+  },
+  {
+    "path": "artifacts/p2p-app-backend/src/modules/achievement/achievement.route.ts",
+    "status": "included",
+    "note": ""
+  },
+  {
+    "path": "artifacts/p2p-app-backend/src/modules/admin/admin.controller.ts",
+    "status": "included",
+    "note": ""
+  },
+  {
+    "path": "artifacts/p2p-app-backend/src/modules/admin/admin.model.ts",
+    "status": "included",
+    "note": ""
+  },
+  {
+    "path": "artifacts/p2p-app-backend/src/modules/admin/admin.service.ts",
+    "status": "included",
+    "note": ""
+  },
+  {
+    "path": "artifacts/p2p-app-backend/src/modules/affiliate/affiliate.route.ts",
+    "status": "included",
+    "note": ""
+  },
+  {
+    "path": "artifacts/p2p-app-backend/src/modules/anam/anam.routes.ts",
+    "status": "included",
+    "note": ""
+  },
+  {
+    "path": "artifacts/p2p-app-backend/src/modules/category/category.route.ts",
+    "status": "included",
+    "note": ""
+  },
+  {
+    "path": "artifacts/p2p-app-backend/src/modules/chat/chat.route.ts",
+    "status": "included",
+    "note": ""
+  },
+  {
+    "path": "artifacts/p2p-app-backend/src/modules/commission/commission.route.ts",
+    "status": "included",
+    "note": ""
+  },
+  {
+    "path": "artifacts/p2p-app-backend/src/modules/commission/commission.service.ts",
+    "status": "included",
+    "note": ""
+  },
+  {
+    "path": "artifacts/p2p-app-backend/src/modules/content/content.model.ts",
+    "status": "included",
+    "note": ""
+  },
+  {
+    "path": "artifacts/p2p-app-backend/src/modules/content/content.route.ts",
+    "status": "included",
+    "note": ""
+  },
+  {
+    "path": "artifacts/p2p-app-backend/src/modules/content/feed.route.ts",
+    "status": "included",
+    "note": ""
+  },
+  {
+    "path": "artifacts/p2p-app-backend/src/modules/content/videoStream.route.ts",
+    "status": "included",
+    "note": ""
+  },
+  {
+    "path": "artifacts/p2p-app-backend/src/modules/content/contentEligibility.ts",
+    "status": "included",
+    "note": ""
+  },
+  {
+    "path": "artifacts/p2p-app-backend/src/modules/defaultContent/defaultContent.route.ts",
+    "status": "included",
+    "note": ""
+  },
+  {
+    "path": "artifacts/p2p-app-backend/src/modules/device/device.route.ts",
+    "status": "included",
+    "note": ""
+  },
+  {
+    "path": "artifacts/p2p-app-backend/src/modules/exercise/exercise.model.ts",
+    "status": "included",
+    "note": ""
+  },
+  {
+    "path": "artifacts/p2p-app-backend/src/modules/exercise/exercise.route.ts",
+    "status": "included",
+    "note": ""
+  },
+  {
+    "path": "artifacts/p2p-app-backend/src/modules/exerciseBlock/exerciseBlock.model.ts",
+    "status": "included",
+    "note": ""
+  },
+  {
+    "path": "artifacts/p2p-app-backend/src/modules/exerciseBlock/exerciseBlock.route.ts",
+    "status": "included",
+    "note": ""
+  },
+  {
+    "path": "artifacts/p2p-app-backend/src/modules/exerciseStep/exerciseStep.model.ts",
+    "status": "included",
+    "note": ""
+  },
+  {
+    "path": "artifacts/p2p-app-backend/src/modules/exerciseStep/exerciseStep.route.ts",
+    "status": "included",
+    "note": ""
+  },
+  {
+    "path": "artifacts/p2p-app-backend/src/modules/funxtion/funxtion.route.ts",
+    "status": "included",
+    "note": ""
+  },
+  {
+    "path": "artifacts/p2p-app-backend/src/modules/gymAdmin/gymAdmin.route.ts",
+    "status": "included",
+    "note": ""
+  },
+  {
+    "path": "artifacts/p2p-app-backend/src/modules/hyperhuman/hyperhuman.route.ts",
+    "status": "included",
+    "note": ""
+  },
+  {
+    "path": "artifacts/p2p-app-backend/src/modules/invoice/invoice.route.ts",
+    "status": "included",
+    "note": ""
+  },
+  {
+    "path": "artifacts/p2p-app-backend/src/modules/mux/mux.service.ts",
+    "status": "included",
+    "note": ""
+  },
+  {
+    "path": "artifacts/p2p-app-backend/src/modules/notifications/notification.route.ts",
+    "status": "included",
+    "note": ""
+  },
+  {
+    "path": "artifacts/p2p-app-backend/src/modules/notifications/pushNotification/pushNotification.controller.ts",
+    "status": "included",
+    "note": ""
+  },
+  {
+    "path": "artifacts/p2p-app-backend/src/modules/payment/payment.route.ts",
+    "status": "included",
+    "note": ""
+  },
+  {
+    "path": "artifacts/p2p-app-backend/src/modules/phoneVerification/phoneVerification.route.ts",
+    "status": "included",
+    "note": ""
+  },
+  {
+    "path": "artifacts/p2p-app-backend/src/modules/promoCode/promoCode.controller.ts",
+    "status": "included",
+    "note": ""
+  },
+  {
+    "path": "artifacts/p2p-app-backend/src/modules/promoCode/promoCode.model.ts",
+    "status": "included",
+    "note": ""
+  },
+  {
+    "path": "artifacts/p2p-app-backend/src/modules/promoCode/promoCode.interface.ts",
+    "status": "included",
+    "note": ""
+  },
+  {
+    "path": "artifacts/p2p-app-backend/src/modules/publicStats/publicStats.route.ts",
+    "status": "included",
+    "note": ""
+  },
+  {
+    "path": "artifacts/p2p-app-backend/src/modules/settings/About/About.route.ts",
+    "status": "included",
+    "note": ""
+  },
+  {
+    "path": "artifacts/p2p-app-backend/src/modules/settings/Terms/Terms.route.ts",
+    "status": "included",
+    "note": ""
+  },
+  {
+    "path": "artifacts/p2p-app-backend/src/modules/settings/privacy/Privacy.route.ts",
+    "status": "included",
+    "note": ""
+  },
+  {
+    "path": "artifacts/p2p-app-backend/src/modules/settings/privacy/Privacy.controller.ts",
+    "status": "included",
+    "note": ""
+  },
+  {
+    "path": "artifacts/p2p-app-backend/src/modules/stream/stream.routes.ts",
+    "status": "included",
+    "note": ""
+  },
+  {
+    "path": "artifacts/p2p-app-backend/src/modules/subscription/subscription.route.ts",
+    "status": "included",
+    "note": ""
+  },
+  {
+    "path": "artifacts/p2p-app-backend/src/modules/tenantAccess/tenantAccess.route.ts",
+    "status": "included",
+    "note": ""
+  },
+  {
+    "path": "artifacts/p2p-app-backend/src/modules/trainer/trainer.model.ts",
+    "status": "included",
+    "note": ""
+  },
+  {
+    "path": "artifacts/p2p-app-backend/src/modules/trainer/trainer.route.ts",
+    "status": "included",
+    "note": ""
+  },
+  {
+    "path": "artifacts/p2p-app-backend/src/modules/trainer/trainer.service.ts",
+    "status": "included",
+    "note": ""
+  },
+  {
+    "path": "artifacts/p2p-app-backend/src/modules/trainerKnowladge/trainerKnowladge.route.ts",
+    "status": "included",
+    "note": ""
+  },
+  {
+    "path": "artifacts/p2p-app-backend/src/modules/trainerRequest/trainerRequest.route.ts",
+    "status": "included",
+    "note": ""
+  },
+  {
+    "path": "artifacts/p2p-app-backend/src/modules/update/update.route.ts",
+    "status": "included",
+    "note": ""
+  },
+  {
+    "path": "artifacts/p2p-app-backend/src/modules/user/user.model.ts",
+    "status": "included",
+    "note": ""
+  },
+  {
+    "path": "artifacts/p2p-app-backend/src/modules/user/user.interface.ts",
+    "status": "included",
+    "note": ""
+  },
+  {
+    "path": "artifacts/p2p-app-backend/src/modules/user/user.utils.ts",
+    "status": "included",
+    "note": ""
+  },
+  {
+    "path": "artifacts/p2p-app-backend/src/modules/user-posts/userPost.route.ts",
+    "status": "included",
+    "note": ""
+  },
+  {
+    "path": "artifacts/p2p-app-backend/src/modules/withdrawal/withdrawal.model.ts",
+    "status": "included",
+    "note": ""
+  },
+  {
+    "path": "artifacts/p2p-app-backend/src/modules/workoutGoal/workoutGoal.route.ts",
+    "status": "included",
+    "note": ""
+  },
+  {
+    "path": "artifacts/p2p-app-backend/src/modules/workoutPlan/workoutPlan.model.ts",
+    "status": "included",
+    "note": ""
+  },
+  {
+    "path": "artifacts/p2p-app-backend/src/modules/workoutPlan/workoutPlan.generator.ts",
+    "status": "included",
+    "note": ""
+  },
+  {
+    "path": "artifacts/p2p-app-backend/src/modules/workoutPlan/exercises.ts",
+    "status": "included",
+    "note": ""
+  },
+  {
+    "path": "artifacts/p2p-portal/package.json",
+    "status": "included",
+    "note": ""
+  },
+  {
+    "path": "artifacts/p2p-portal/tsconfig.json",
+    "status": "included",
+    "note": ""
+  },
+  {
+    "path": "artifacts/p2p-portal/vite.config.*",
+    "status": "included",
+    "note": ""
+  },
+  {
+    "path": "artifacts/p2p-portal/index.html",
+    "status": "included",
+    "note": ""
+  },
+  {
+    "path": "artifacts/p2p-portal/src/App.tsx",
+    "status": "included",
+    "note": ""
+  },
+  {
+    "path": "artifacts/p2p-portal/src/lib/p2pApi.ts",
+    "status": "included",
+    "note": ""
+  },
+  {
+    "path": "artifacts/p2p-website/package.json",
+    "status": "included",
+    "note": ""
+  },
+  {
+    "path": "artifacts/p2p-website/tsconfig.json",
+    "status": "included",
+    "note": ""
+  },
+  {
+    "path": "artifacts/p2p-website/vite.config.*",
+    "status": "included",
+    "note": ""
+  },
+  {
+    "path": "artifacts/p2p-website/index.html",
+    "status": "included",
+    "note": ""
+  },
+  {
+    "path": "artifacts/p2p-website/src/App.tsx",
+    "status": "included",
+    "note": ""
+  }
+]

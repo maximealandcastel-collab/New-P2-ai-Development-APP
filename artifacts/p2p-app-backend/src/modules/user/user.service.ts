@@ -1,4 +1,3 @@
-import { deletePersonalAccount } from "../privacy/accountDeletion.service";
 import { IUser, TGoal } from "./user.interface";
 import "dotenv/config";
 
@@ -206,8 +205,20 @@ const updateUserById = async (
 /**
  * Soft-deletes a user and anonymizes their email.
  */
-const userDelete = async (id: string, _email: string): Promise<void> => {
-  await deletePersonalAccount(id);
+const userDelete = async (id: string, email: string): Promise<void> => {
+  const baseDeletedEmail = `deleted-account-${email}`;
+  let deletedEmail = baseDeletedEmail;
+  for (
+    let counter = 1;
+    await UserModel.exists({ email: deletedEmail });
+    counter++
+  ) {
+    deletedEmail = `${baseDeletedEmail}-${counter}`;
+  }
+  await UserModel.findByIdAndUpdate(id, {
+    isDeleted: true,
+    email: deletedEmail,
+  });
 };
 
 /**

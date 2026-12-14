@@ -1,5 +1,4 @@
-import { integerCents } from "../enterprise/enterprise.policy";
-import { ClientSession, Types } from "mongoose";
+import { Types } from "mongoose";
 import { WithdrawalModel } from "./withdrawal.model";
 import { PaymentModel } from "../payment/payment.model";
 import { getPlatformCommission } from "../commission/commission.service";
@@ -11,12 +10,12 @@ import { sendAdminNotification } from "../notifications/notification.helper";
 // Calculates from PaymentModel — all verified payments for trainer
 // ─────────────────────────────────────────────────────────────
 
-export const getTrainerEarningsSummary = async (trainerId: string, session?: ClientSession) => {
+export const getTrainerEarningsSummary = async (trainerId: string) => {
   // 1. All verified payments for this trainer
   const payments = await PaymentModel.find({
     trainerId,
     status: "verified",
-  }).session(session || null).lean();
+  }).lean();
 
   // 2. Total revenue (full invoice amounts)
   const totalRevenueCents = payments.reduce((sum, p) => sum + p.amount, 0);
@@ -37,7 +36,7 @@ export const getTrainerEarningsSummary = async (trainerId: string, session?: Cli
   const withdrawals = await WithdrawalModel.find({
     trainerId,
     status: { $in: ["approved", "paid"] },
-  }).session(session || null).lean();
+  }).lean();
 
   const totalWithdrawnCents = withdrawals.reduce(
     (sum, w) => sum + w.requestedAmountCents,
@@ -54,7 +53,7 @@ export const getTrainerEarningsSummary = async (trainerId: string, session?: Cli
   const pendingWithdrawals = await WithdrawalModel.find({
     trainerId,
     status: "pending",
-  }).session(session || null).lean();
+  }).lean();
 
   const pendingWithdrawalCents = pendingWithdrawals.reduce(
     (sum, w) => sum + w.requestedAmountCents,
@@ -105,25 +104,16 @@ export const requestWithdrawal = async (
   paymentEmail: string,
   additionalNote?: string,
 ) => {
-  const session = await WithdrawalModel.startSession();
-  let withdrawal: any, earnings: any, requiresAdminApproval = false;
-  try {
-    await session.withTransaction(async () => {
-      // Serialize requests per trainer before reading balances. Concurrent
-      // requests conflict on this document and Mongo retries with fresh totals.
-      const trainerLock = await TrainerModel.findOneAndUpdate({ _id: trainerId },
-        { $inc: { __v: 1 } }, { session, new: true });
-      if (!trainerLock) throw new Error("Trainer profile not found");
   // 1. Validate amount
-  integerCents(requestedAmountCents);
-  if (!["paypal", "bank_transfer"].includes(withdrawalMethod)) throw new Error("Invalid withdrawal method");
-  if (typeof paymentEmail !== "string" || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(paymentEmail)) throw new Error("Valid payment email is required");
+  if (requestedAmountCents <= 0) {
+    throw new Error("Withdrawal amount must be greater than 0");
+  }
 
   // 2. Check no pending withdrawal already exists
   const existingPending = await WithdrawalModel.findOne({
     trainerId,
     status: "pending",
-  }).session(session);
+  });
   if (existingPending) {
     throw new Error(
       "You already have a pending withdrawal request. Wait for it to be processed before submitting another.",
@@ -131,7 +121,7 @@ export const requestWithdrawal = async (
   }
 
   // 3. Get earnings summary to validate available balance
-  earnings = await getTrainerEarningsSummary(trainerId, session);
+  const earnings = await getTrainerEarningsSummary(trainerId);
 
   if (requestedAmountCents > earnings.availableBalanceCents) {
     throw new Error(
@@ -144,11 +134,11 @@ export const requestWithdrawal = async (
   //    - Amounts ≤ $2,000 are auto-approved (no admin action needed).
   //    - Amounts  > $2,000 stay pending and require admin approval.
   const AUTO_APPROVE_THRESHOLD_CENTS = 200_000; // $2,000.00
-  requiresAdminApproval = requestedAmountCents > AUTO_APPROVE_THRESHOLD_CENTS;
+  const requiresAdminApproval = requestedAmountCents > AUTO_APPROVE_THRESHOLD_CENTS;
   const initialStatus = requiresAdminApproval ? "pending" : "approved";
 
   // 5. Create withdrawal request
-  [withdrawal] = await WithdrawalModel.create([{
+  const withdrawal = await WithdrawalModel.create({
     trainerId,
     requestedAmountCents,
 
@@ -166,11 +156,8 @@ export const requestWithdrawal = async (
       adminNote: "Auto-approved (amount ≤ $2,000)",
       processedAt: new Date(),
     }),
-  }], { session });
+  });
 
-
-    });
-  } finally { await session.endSession(); }
   // Notify admin only when approval is required (> $2,000)
   const trainer = await TrainerModel.findById(trainerId).select("name userId");
   if (trainer) {
@@ -180,7 +167,7 @@ export const requestWithdrawal = async (
         userId: trainer.userId,
         title: "⚠️ Withdrawal Approval Required",
         message: `Trainer "${trainer.name}" requested $${amountInDollars} via ${withdrawalMethod}. Amount exceeds $2,000 — admin approval required.`,
-      }).catch(() => console.error("Withdrawal saved; admin notification needs retry", { withdrawalId: String(withdrawal._id) }));
+      });
     }
   }
 
@@ -225,9 +212,18 @@ export const approveWithdrawal = async (
   withdrawalId: string,
   adminNote?: string,
 ) => {
-  const withdrawal = await WithdrawalModel.findOneAndUpdate({ _id: withdrawalId, status: "pending" },
-    { $set: { status: "approved", adminNote, processedByAdminId: adminId, processedAt: new Date() } }, { new: true });
-  if (!withdrawal) throw new Error("Withdrawal request not found or not pending");
+  const withdrawal = await WithdrawalModel.findOne({
+    _id: withdrawalId,
+    status: "pending",
+  });
+  if (!withdrawal)
+    throw new Error("Withdrawal request not found or not pending");
+
+  withdrawal.status = "approved";
+  withdrawal.adminNote = adminNote;
+  withdrawal.processedByAdminId = adminId;
+  withdrawal.processedAt = new Date();
+  await withdrawal.save();
 
   return withdrawal;
 };
@@ -241,10 +237,17 @@ export const markWithdrawalPaid = async (
   withdrawalId: string,
   adminNote?: string,
 ) => {
-  if (typeof adminNote !== "string" || !adminNote.trim()) throw new Error("Payout reference is required");
-  const withdrawal = await WithdrawalModel.findOneAndUpdate({ _id: withdrawalId, status: "approved" },
-    { $set: { status: "paid", adminNote, processedByAdminId: adminId, processedAt: new Date() } }, { new: true });
-  if (!withdrawal) throw new Error("Withdrawal must be approved before recording payment");
+  const withdrawal = await WithdrawalModel.findOne({
+    _id: withdrawalId,
+    status: { $in: ["pending", "approved"] },
+  });
+  if (!withdrawal) throw new Error("Withdrawal request not found");
+
+  withdrawal.status = "paid";
+  withdrawal.adminNote = adminNote || withdrawal.adminNote;
+  withdrawal.processedByAdminId = adminId;
+  withdrawal.processedAt = new Date();
+  await withdrawal.save();
 
   return withdrawal;
 };
@@ -262,9 +265,18 @@ export const rejectWithdrawal = async (
     throw new Error("Rejection reason is required");
   }
 
-  const withdrawal = await WithdrawalModel.findOneAndUpdate({ _id: withdrawalId, status: "pending" },
-    { $set: { status: "rejected", adminNote: adminNote.trim(), processedByAdminId: adminId, processedAt: new Date() } }, { new: true });
-  if (!withdrawal) throw new Error("Withdrawal request not found or not pending");
+  const withdrawal = await WithdrawalModel.findOne({
+    _id: withdrawalId,
+    status: "pending",
+  });
+  if (!withdrawal)
+    throw new Error("Withdrawal request not found or not pending");
+
+  withdrawal.status = "rejected";
+  withdrawal.adminNote = adminNote;
+  withdrawal.processedByAdminId = adminId;
+  withdrawal.processedAt = new Date();
+  await withdrawal.save();
 
   return withdrawal;
 };

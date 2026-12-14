@@ -1,0 +1,70 @@
+generated-artifacts/source-handoff/validation-stage/P2P-Developer-Source/artifacts/api-server/src/index.ts(243,24): error TS2304: Cannot find name 'capCount'.
+generated-artifacts/source-handoff/validation-stage/P2P-Developer-Source/artifacts/api-server/src/index.ts(243,81): error TS2304: Cannot find name 'capCount'.
+generated-artifacts/source-handoff/validation-stage/P2P-Developer-Source/artifacts/api-server/src/lib/objectStorage.ts(265,11): error TS2339: Property 'signed_url' does not exist on type 'unknown'.
+generated-artifacts/source-handoff/validation-stage/P2P-Developer-Source/artifacts/api-server/src/routes/blackops.ts(139,21): error TS7030: Not all code paths return a value.
+generated-artifacts/source-handoff/validation-stage/P2P-Developer-Source/artifacts/api-server/src/routes/blackops.ts(319,37): error TS7030: Not all code paths return a value.
+generated-artifacts/source-handoff/validation-stage/P2P-Developer-Source/artifacts/api-server/src/routes/blackops.ts(591,65): error TS2339: Property 'rows' does not exist on type 'any[]'.
+generated-artifacts/source-handoff/validation-stage/P2P-Developer-Source/artifacts/api-server/src/routes/blackops.ts(708,33): error TS7030: Not all code paths return a value.
+generated-artifacts/source-handoff/validation-stage/P2P-Developer-Source/artifacts/api-server/src/routes/blackops.ts(814,34): error TS7030: Not all code paths return a value.
+generated-artifacts/source-handoff/validation-stage/P2P-Developer-Source/artifacts/api-server/src/routes/contact.ts(20,7): error TS2561: Object literal may only specify known properties, but 'reply_to' does not exist in type '(Required<Pick<EmailRenderOptions$1, "react">> & Partial<Pick<EmailRenderOptions$1, "html" | "text">> & CreateEmailBaseOptions & { ...; }) | (Required<...> & ... 2 more ... & { ...; }) | (Required<...> & ... 2 more ... & { ...; })'. Did you mean to write 'replyTo'?
+generated-artifacts/source-handoff/validation-stage/P2P-Developer-Source/artifacts/api-server/src/routes/cu.ts(68,94): error TS18047: 'pdfBuffer' is possibly 'null'.
+generated-artifacts/source-handoff/validation-stage/P2P-Developer-Source/artifacts/api-server/src/routes/cu.ts(593,55): error TS7030: Not all code paths return a value.
+generated-artifacts/source-handoff/validation-stage/P2P-Developer-Source/artifacts/api-server/src/routes/cu.ts(942,37): error TS2538: Type 'string[]' cannot be used as an index type.
+generated-artifacts/source-handoff/validation-stage/P2P-Developer-Source/artifacts/api-server/src/routes/cu.ts(955,32): error TS2345: Argument of type 'string | string[]' is not assignable to parameter of type 'string'.
+  Type 'string[]' is not assignable to type 'string'.
+generated-artifacts/source-handoff/validation-stage/P2P-Developer-Source/artifacts/api-server/src/routes/cu.ts(1895,32): error TS7030: Not all code paths return a value.
+generated-artifacts/source-handoff/validation-stage/P2P-Developer-Source/artifacts/api-server/src/routes/cu.ts(2450,47): error TS7030: Not all code paths return a value.
+generated-artifacts/source-handoff/validation-stage/P2P-Developer-Source/artifacts/api-server/src/routes/enterprise.ts(1224,25): error TS7030: Not all code paths return a value.
+generated-artifacts/source-handoff/validation-stage/P2P-Developer-Source/artifacts/api-server/src/routes/enterprise.ts(1708,56): error TS2345: Argument of type 'string | string[]' is not assignable to parameter of type 'string'.
+  Type 'string[]' is not assignable to type 'string'.
+generated-artifacts/source-handoff/validation-stage/P2P-Developer-Source/artifacts/api-server/src/routes/familyFund.ts(88,38): error TS7030: Not all code paths return a value.
+generated-artifacts/source-handoff/validation-stage/P2P-Developer-Source/artifacts/api-server/src/routes/familyFund.ts(114,54): error TS7030: Not all code paths return a value.
+generated-artifacts/source-handoff/validation-stage/P2P-Developer-Source/artifacts/api-server/src/routes/familyFund.ts(140,51): error TS7030: Not all code paths return a value.
+generated-artifacts/source-handoff/validation-stage/P2P-Developer-Source/artifacts/api-server/src/routes/familyFund.ts(166,42): error TS7030: Not all code paths return a value.
+generated-artifacts/source-handoff/validation-stage/P2P-Developer-Source/artifacts/api-server/src/routes/familyFund.ts(224,53): error TS7030: Not all code paths return a value.
+generated-artifacts/source-handoff/validation-stage/P2P-Developer-Source/artifacts/api-server/src/routes/gymOwner.ts(35,36): error TS7030: Not all code paths return a value.
+generated-artifacts/source-handoff/validation-stage/P2P-Developer-Source/artifacts/api-server/src/routes/gymOwner.ts(89,33): error TS7030: Not all code paths return a value.
+generated-artifacts/source-handoff/validation-stage/P2P-Developer-Source/artifacts/api-server/src/routes/rehab.ts(134,29): error TS7030: Not all code paths return a value.
+generated-artifacts/source-handoff/validation-stage/P2P-Developer-Source/artifacts/api-server/src/routes/rehab.ts(147,26): error TS7030: Not all code paths return a value.
+generated-artifacts/source-handoff/validation-stage/P2P-Developer-Source/artifacts/api-server/src/routes/rehab.ts(222,28): error TS7030: Not all code paths return a value.
+generated-artifacts/source-handoff/validation-stage/P2P-Developer-Source/artifacts/api-server/src/routes/rehab.ts(237,37): error TS7030: Not all code paths return a value.
+generated-artifacts/source-handoff/validation-stage/P2P-Developer-Source/artifacts/api-server/src/routes/rehab.ts(332,32): error TS7030: Not all code paths return a value.
+generated-artifacts/source-handoff/validation-stage/P2P-Developer-Source/artifacts/api-server/src/routes/rehab.ts(382,24): error TS7030: Not all code paths return a value.
+generated-artifacts/source-handoff/validation-stage/P2P-Developer-Source/artifacts/api-server/src/routes/trialAccess.ts(86,40): error TS2345: Argument of type 'number | undefined' is not assignable to parameter of type 'number'.
+  Type 'undefined' is not assignable to type 'number'.
+generated-artifacts/source-handoff/validation-stage/P2P-Developer-Source/artifacts/api-server/src/routes/trialAccess.ts(103,40): error TS2345: Argument of type 'number | undefined' is not assignable to parameter of type 'number'.
+  Type 'undefined' is not assignable to type 'number'.
+generated-artifacts/source-handoff/validation-stage/P2P-Developer-Source/artifacts/api-server/src/routes/trialAccess.ts(168,40): error TS2345: Argument of type 'number | undefined' is not assignable to parameter of type 'number'.
+  Type 'undefined' is not assignable to type 'number'.
+generated-artifacts/source-handoff/validation-stage/P2P-Developer-Source/artifacts/api-server/src/routes/v1/admin.ts(55,35): error TS7030: Not all code paths return a value.
+generated-artifacts/source-handoff/validation-stage/P2P-Developer-Source/artifacts/api-server/src/routes/v1/admin.ts(103,35): error TS7030: Not all code paths return a value.
+generated-artifacts/source-handoff/validation-stage/P2P-Developer-Source/artifacts/api-server/src/routes/v1/admin.ts(132,37): error TS7030: Not all code paths return a value.
+generated-artifacts/source-handoff/validation-stage/P2P-Developer-Source/artifacts/api-server/src/routes/v1/admin.ts(162,37): error TS7030: Not all code paths return a value.
+generated-artifacts/source-handoff/validation-stage/P2P-Developer-Source/artifacts/api-server/src/routes/v1/admin.ts(188,28): error TS7030: Not all code paths return a value.
+generated-artifacts/source-handoff/validation-stage/P2P-Developer-Source/artifacts/api-server/src/routes/v1/auth.ts(12,26): error TS7030: Not all code paths return a value.
+generated-artifacts/source-handoff/validation-stage/P2P-Developer-Source/artifacts/api-server/src/routes/v1/auth.ts(79,23): error TS7030: Not all code paths return a value.
+generated-artifacts/source-handoff/validation-stage/P2P-Developer-Source/artifacts/api-server/src/routes/v1/auth.ts(130,25): error TS7030: Not all code paths return a value.
+generated-artifacts/source-handoff/validation-stage/P2P-Developer-Source/artifacts/api-server/src/routes/v1/auth.ts(154,33): error TS7030: Not all code paths return a value.
+generated-artifacts/source-handoff/validation-stage/P2P-Developer-Source/artifacts/api-server/src/routes/v1/devices.ts(9,39): error TS7030: Not all code paths return a value.
+generated-artifacts/source-handoff/validation-stage/P2P-Developer-Source/artifacts/api-server/src/routes/v1/devices.ts(37,53): error TS7030: Not all code paths return a value.
+generated-artifacts/source-handoff/validation-stage/P2P-Developer-Source/artifacts/api-server/src/routes/v1/devices.ts(51,58): error TS7030: Not all code paths return a value.
+generated-artifacts/source-handoff/validation-stage/P2P-Developer-Source/artifacts/api-server/src/routes/v1/group.ts(8,33): error TS7030: Not all code paths return a value.
+generated-artifacts/source-handoff/validation-stage/P2P-Developer-Source/artifacts/api-server/src/routes/v1/group.ts(28,43): error TS7030: Not all code paths return a value.
+generated-artifacts/source-handoff/validation-stage/P2P-Developer-Source/artifacts/api-server/src/routes/v1/group.ts(90,42): error TS7030: Not all code paths return a value.
+generated-artifacts/source-handoff/validation-stage/P2P-Developer-Source/artifacts/api-server/src/routes/v1/group.ts(123,40): error TS7030: Not all code paths return a value.
+generated-artifacts/source-handoff/validation-stage/P2P-Developer-Source/artifacts/api-server/src/routes/v1/group.ts(141,44): error TS7030: Not all code paths return a value.
+generated-artifacts/source-handoff/validation-stage/P2P-Developer-Source/artifacts/api-server/src/routes/v1/gym.ts(8,33): error TS7030: Not all code paths return a value.
+generated-artifacts/source-handoff/validation-stage/P2P-Developer-Source/artifacts/api-server/src/routes/v1/gym.ts(39,43): error TS7030: Not all code paths return a value.
+generated-artifacts/source-handoff/validation-stage/P2P-Developer-Source/artifacts/api-server/src/routes/v1/gym.ts(137,44): error TS7030: Not all code paths return a value.
+generated-artifacts/source-handoff/validation-stage/P2P-Developer-Source/artifacts/api-server/src/routes/v1/gym.ts(162,43): error TS7030: Not all code paths return a value.
+generated-artifacts/source-handoff/validation-stage/P2P-Developer-Source/artifacts/api-server/src/routes/v1/gym.ts(181,55): error TS7030: Not all code paths return a value.
+generated-artifacts/source-handoff/validation-stage/P2P-Developer-Source/artifacts/api-server/src/routes/v1/member.ts(9,33): error TS7030: Not all code paths return a value.
+generated-artifacts/source-handoff/validation-stage/P2P-Developer-Source/artifacts/api-server/src/routes/v1/member.ts(38,38): error TS7030: Not all code paths return a value.
+generated-artifacts/source-handoff/validation-stage/P2P-Developer-Source/artifacts/api-server/src/routes/v1/member.ts(54,39): error TS7030: Not all code paths return a value.
+generated-artifacts/source-handoff/validation-stage/P2P-Developer-Source/artifacts/api-server/src/routes/v1/member.ts(88,40): error TS7030: Not all code paths return a value.
+generated-artifacts/source-handoff/validation-stage/P2P-Developer-Source/artifacts/api-server/src/routes/v1/member.ts(106,49): error TS7030: Not all code paths return a value.
+generated-artifacts/source-handoff/validation-stage/P2P-Developer-Source/artifacts/api-server/src/routes/v1/onboard.ts(28,21): error TS7030: Not all code paths return a value.
+generated-artifacts/source-handoff/validation-stage/P2P-Developer-Source/artifacts/api-server/src/routes/v1/onboard.ts(91,23): error TS7030: Not all code paths return a value.
+generated-artifacts/source-handoff/validation-stage/P2P-Developer-Source/artifacts/api-server/src/routes/v1/watch.ts(54,45): error TS7030: Not all code paths return a value.
+generated-artifacts/source-handoff/validation-stage/P2P-Developer-Source/artifacts/api-server/src/routes/whop.ts(34,31): error TS7030: Not all code paths return a value.
+generated-artifacts/source-handoff/validation-stage/P2P-Developer-Source/artifacts/api-server/src/routes/whop.ts(64,28): error TS7030: Not all code paths return a value.
