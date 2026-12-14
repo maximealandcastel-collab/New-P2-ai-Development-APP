@@ -238,10 +238,8 @@ class _State extends State<MarketplaceBookingDetailScreen> {
         padding: const EdgeInsets.all(14),
         decoration: MP.cardBox(),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [
-            const Expanded(child: Text('Booking details', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17))),
-            Text('#${b.id.length > 8 ? b.id.substring(b.id.length - 8) : b.id}', style: const TextStyle(color: MP.muted, fontSize: 12)),
-          ]),
+          const Text('Booking details', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17)),
+          _row(Icons.confirmation_number_outlined, 'Booking ID', b.id),
           const SizedBox(height: 10),
           _row(Icons.calendar_today_outlined, fmtDate(b.startsAt), '${fmtRange(b.startsAt, b.endsAt)} (${b.durationMinutes} min)'),
           _row(Icons.place_outlined, venueCategoryLabel(b.venueCategory), [b.venueName, b.venueAddress].where((e) => e.isNotEmpty).join(', ')),
@@ -261,9 +259,11 @@ class _State extends State<MarketplaceBookingDetailScreen> {
       ),
       const SizedBox(height: 12),
       Wrap(spacing: 8, runSpacing: 8, children: [
-        _action(Icons.event_rounded, 'Add to calendar', () => openCalendar(b)),
+        if (const ['confirmed', 'en_route', 'in_progress'].contains(b.status))
+          _action(Icons.event_rounded, 'Add to calendar', () => openCalendar(b)),
         if (b.venueAddress.isNotEmpty && b.mode != 'virtual') _action(Icons.directions_outlined, 'Directions', () => openDirections(b.venueAddress)),
-        _action(Icons.receipt_outlined, 'Receipt', _receipt),
+        if (b.paymentStatus == 'paid')
+          _action(Icons.receipt_outlined, 'View receipt', _receipt),
         if (b.canReschedule) _action(Icons.update_rounded, 'Reschedule', _busy ? null : () => _reschedule(b)),
       ]),
       if (b.allowedTransitions.isNotEmpty) ...[
@@ -417,9 +417,9 @@ class _Outcome extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (IconData icon, Color c, String title, String body) = switch (b.status) {
-      'pending' => (Icons.hourglass_top_rounded, MP.brand, b.isTrainer ? 'New request' : 'Request sent',
-          b.isTrainer ? 'Accept or decline this session request.' : 'Saved. Waiting for ${b.trainerName} to accept. This is not confirmed yet.'),
-      'confirmed' => (Icons.check_circle_rounded, MP.ok, 'Session confirmed', 'The trainer accepted this session.'),
+      'pending' => (Icons.hourglass_top_rounded, MP.brand, b.isTrainer ? 'New request' : 'Awaiting Trainer Confirmation',
+          b.isTrainer ? 'Accept or decline this session request.' : 'Your request was sent to ${b.trainerName}.'),
+      'confirmed' => (Icons.check_circle_rounded, MP.ok, 'Booking Confirmed', 'Your session is scheduled.'),
       'completed' => (Icons.task_alt_rounded, MP.ok, 'Session completed', 'This session is finished.'),
       _ => (Icons.info_outline_rounded, MP.brand, statusLabel(b.status), 'Updated ${fmtDate(b.updatedAt)} ${fmtTime(b.updatedAt)}.'),
     };

@@ -418,7 +418,8 @@ class _DailyWorkoutCalendar extends StatefulWidget {
 }
 
 class _DailyWorkoutCalendarState extends State<_DailyWorkoutCalendar> {
-  Color get _orange => TenantBrandService.to.primaryColor;
+  Color get _accent => TenantBrandService.to.primaryColor;
+  static const _surface = Color(0xFFFAFAFA);
   static const _ink = Color(0xFF171717);
   static const _muted = Color(0xFF777777);
   static const _line = Color(0xFFE9E9E9);
@@ -445,8 +446,11 @@ class _DailyWorkoutCalendarState extends State<_DailyWorkoutCalendar> {
 
   static DateTime _mondayOf(DateTime date) {
     final cleanDate = _dateOnly(date);
-    return cleanDate.subtract(Duration(days: cleanDate.weekday - DateTime.monday));
+    return _offsetDate(cleanDate, DateTime.monday - cleanDate.weekday);
   }
+
+  static DateTime _offsetDate(DateTime date, int days) =>
+      DateTime(date.year, date.month, date.day + days);
 
   static bool _isSameDate(DateTime first, DateTime second) {
     return first.year == second.year &&
@@ -472,7 +476,7 @@ class _DailyWorkoutCalendarState extends State<_DailyWorkoutCalendar> {
   String _monthName(DateTime date) => _months[date.month - 1];
 
   String _weekLabel() {
-    final weekEnd = _weekStart.add(const Duration(days: 6));
+    final weekEnd = _offsetDate(_weekStart, 6);
     if (_weekStart.year == weekEnd.year && _weekStart.month == weekEnd.month) {
       return '${_monthName(_weekStart)} ${_weekStart.day}–${weekEnd.day}, ${weekEnd.year}';
     }
@@ -486,9 +490,9 @@ class _DailyWorkoutCalendarState extends State<_DailyWorkoutCalendar> {
 
   void _changeWeek(int amount) {
     setState(() {
-      _weekStart = _weekStart.add(Duration(days: amount * 7));
+      _weekStart = _offsetDate(_weekStart, amount * 7);
       final selectedWeekday = _selectedDate.weekday - DateTime.monday;
-      _selectedDate = _weekStart.add(Duration(days: selectedWeekday));
+      _selectedDate = _offsetDate(_weekStart, selectedWeekday);
     });
   }
 
@@ -575,10 +579,12 @@ class _DailyWorkoutCalendarState extends State<_DailyWorkoutCalendar> {
   @override
   Widget build(BuildContext context) {
     final today = _dateOnly(DateTime.now());
+    final selectedProgress = _progressFor(_selectedDate);
+    final isTodaySelected = _isSameDate(_selectedDate, today);
 
     return Container(
       margin: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 0),
-      padding: EdgeInsets.fromLTRB(16.w, 18.h, 16.w, 16.h),
+      padding: EdgeInsets.fromLTRB(14.w, 18.h, 14.w, 16.h),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(24.r),
@@ -641,15 +647,29 @@ class _DailyWorkoutCalendarState extends State<_DailyWorkoutCalendar> {
           SizedBox(height: 16.h),
           Row(
             children: [
-              Text(
-                _weekLabel(),
-                style: TextStyle(
-                  fontSize: 11.sp,
-                  fontWeight: FontWeight.w500,
-                  color: _muted,
+              Expanded(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    minHeight:
+                        MediaQuery.textScalerOf(context).scale(12.sp) * 2.5,
+                  ),
+                  child: Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Text(
+                      _weekLabel(),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12.sp,
+                        height: 1.25,
+                        fontWeight: FontWeight.w600,
+                        color: _muted,
+                      ),
+                    ),
+                  ),
                 ),
               ),
-              const Spacer(),
+              SizedBox(width: 8.w),
               Semantics(
                 button: true,
                 label: 'Return to today',
@@ -662,15 +682,13 @@ class _DailyWorkoutCalendarState extends State<_DailyWorkoutCalendar> {
                       vertical: 8.h,
                     ),
                     decoration: BoxDecoration(
-                      color: _isSameDate(_selectedDate, today)
-                          ? TenantBrandService.to.isWhiteLabeled
-                              ? TenantBrandService.to.theme.surfaceTint
-                              : const Color(0xFFFFF1EC)
-                          : Colors.white,
+                      color: isTodaySelected
+                          ? TenantBrandService.to.theme.surfaceTint
+                          : _surface,
                       borderRadius: BorderRadius.circular(10.r),
                       border: Border.all(
-                        color: _isSameDate(_selectedDate, today)
-                            ? _orange.withOpacity(0.35)
+                        color: isTodaySelected
+                            ? _accent.withOpacity(0.35)
                             : _line,
                       ),
                     ),
@@ -679,9 +697,7 @@ class _DailyWorkoutCalendarState extends State<_DailyWorkoutCalendar> {
                       style: TextStyle(
                         fontSize: 11.sp,
                         fontWeight: FontWeight.w600,
-                        color: _isSameDate(_selectedDate, today)
-                            ? _orange
-                            : _ink,
+                        color: isTodaySelected ? _accent : _ink,
                       ),
                     ),
                   ),
@@ -690,40 +706,22 @@ class _DailyWorkoutCalendarState extends State<_DailyWorkoutCalendar> {
             ],
           ),
           SizedBox(height: 12.h),
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final compactCardWidth = ((constraints.maxWidth - (6 * 6.w)) / 7)
-                  .clamp(44.w, 68.w)
-                  .toDouble();
-              return SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                physics: const BouncingScrollPhysics(),
-                clipBehavior: Clip.none,
-                child: Row(
-                  children: List.generate(7, (index) {
-                    final date = _weekStart.add(Duration(days: index));
-                    return Padding(
-                      padding: EdgeInsets.only(right: index == 6 ? 0 : 6.w),
-                      child: _CalendarDayCard(
-                        date: date,
-                        isToday: _isSameDate(date, today),
-                        isSelected: _isSameDate(date, _selectedDate),
-                        progress: _progressFor(date),
-                        width: compactCardWidth,
-                        monthName: _monthName(date),
-                        onTap: () => setState(() => _selectedDate = date),
-                      ),
-                    );
-                  }),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (var index = 0; index < 7; index++) ...[
+                if (index > 0) SizedBox(width: 4.w),
+                Expanded(
+                  child: _buildDay(_offsetDate(_weekStart, index), today),
                 ),
-              );
-            },
+              ],
+            ],
           ),
           SizedBox(height: 14.h),
           Container(
             padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
             decoration: BoxDecoration(
-              color: const Color(0xFFFAFAFA),
+              color: _surface,
               borderRadius: BorderRadius.circular(13.r),
               border: Border.all(color: const Color(0xFFF0F0F0)),
             ),
@@ -733,31 +731,43 @@ class _DailyWorkoutCalendarState extends State<_DailyWorkoutCalendar> {
                   width: 28.w,
                   height: 28.w,
                   decoration: BoxDecoration(
-                    color: _orange.withOpacity(0.11),
+                    color: _accent.withOpacity(0.11),
                     shape: BoxShape.circle,
                   ),
                   child: Icon(
                     Icons.insights_rounded,
                     size: 15.sp,
-                    color: _orange,
+                    color: _accent,
                   ),
                 ),
                 SizedBox(width: 9.w),
                 Expanded(
-                  child: Text(
-                    _isSameDate(_selectedDate, today)
-                        ? 'Today’s workout progress'
-                        : '${_selectedDate.day} ${_monthName(_selectedDate)} progress',
-                    style: TextStyle(
-                      fontSize: 11.sp,
-                      fontWeight: FontWeight.w500,
-                      color: _ink,
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      minHeight:
+                          MediaQuery.textScalerOf(context).scale(11.sp) * 2.5,
+                    ),
+                    child: Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: Text(
+                        isTodaySelected
+                            ? 'Today’s workout progress'
+                            : '${_selectedDate.day} ${_monthName(_selectedDate)} progress',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 11.sp,
+                          height: 1.25,
+                          fontWeight: FontWeight.w500,
+                          color: _ink,
+                        ),
+                      ),
                     ),
                   ),
                 ),
+                SizedBox(width: 8.w),
                 Text(
-                  '${_progressFor(_selectedDate).completed}/'
-                  '${_progressFor(_selectedDate).total}',
+                  '${selectedProgress.completed}/${selectedProgress.total}',
                   style: TextStyle(
                     fontSize: 13.sp,
                     fontWeight: AppFontWeight.section,
@@ -769,6 +779,17 @@ class _DailyWorkoutCalendarState extends State<_DailyWorkoutCalendar> {
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildDay(DateTime date, DateTime today) {
+    return _CalendarDayCard(
+      date: date,
+      isToday: _isSameDate(date, today),
+      isSelected: _isSameDate(date, _selectedDate),
+      progress: _progressFor(date),
+      monthName: _monthName(date),
+      onTap: () => setState(() => _selectedDate = date),
     );
   }
 }
@@ -816,7 +837,6 @@ class _CalendarDayCard extends StatelessWidget {
   final bool isToday;
   final bool isSelected;
   final _WorkoutDayProgress progress;
-  final double width;
   final String monthName;
   final VoidCallback onTap;
 
@@ -825,12 +845,11 @@ class _CalendarDayCard extends StatelessWidget {
     required this.isToday,
     required this.isSelected,
     required this.progress,
-    required this.width,
     required this.monthName,
     required this.onTap,
   });
 
-  Color get _orange => TenantBrandService.to.primaryColor;
+  Color get _accent => TenantBrandService.to.primaryColor;
 
   static const _weekdayLabels = [
     'MON',
@@ -844,13 +863,12 @@ class _CalendarDayCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final selectedColor = isSelected ? _orange : const Color(0xFF202020);
-    final backgroundColor =
-        isSelected
-            ? TenantBrandService.to.isWhiteLabeled
-                ? TenantBrandService.to.theme.surfaceTint
-                : const Color(0xFFFFF8F5)
-            : Colors.white;
+    final selectedColor = isSelected ? _accent : const Color(0xFF202020);
+    final backgroundColor = isSelected
+        ? TenantBrandService.to.theme.surfaceTint
+        : Colors.white;
+    final extraHeight =
+        MediaQuery.textScalerOf(context).scale(46.sp) - 46.sp;
 
     return Semantics(
       button: true,
@@ -863,45 +881,30 @@ class _CalendarDayCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(16.r),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 180),
-          width: width,
-          constraints: BoxConstraints(minHeight: 132.h),
-          padding: EdgeInsets.fromLTRB(5.w, 11.h, 5.w, 8.h),
+          height: 124.h + extraHeight.clamp(0.0, double.infinity).toDouble(),
+          padding: EdgeInsets.fromLTRB(3.w, 10.h, 3.w, 8.h),
           decoration: BoxDecoration(
             color: backgroundColor,
             borderRadius: BorderRadius.circular(16.r),
             border: Border.all(
-              color: isSelected
-                  ? _orange.withOpacity(0.62)
-                  : const Color(0xFFE9E9E9),
-              width: isSelected ? 1.35 : 1,
+              color: isSelected ? _accent : const Color(0xFFE9E9E9),
             ),
-            boxShadow: isSelected
-                ? [
-                    BoxShadow(
-                      color: _orange.withOpacity(0.10),
-                      blurRadius: 10,
-                      offset: const Offset(0, 4),
-                    ),
-                  ]
-                : null,
           ),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
+              _CalendarTileLabel(
                 _weekdayLabels[date.weekday - 1],
-                maxLines: 1,
-                overflow: TextOverflow.clip,
                 style: TextStyle(
                   fontSize: 9.2.sp,
                   fontWeight: FontWeight.w500,
                   letterSpacing: 0.25,
                   color: isSelected || isToday
-                      ? _orange
+                      ? _accent
                       : const Color(0xFF7A7A7A),
                 ),
               ),
-              Text(
+              _CalendarTileLabel(
                 '${date.day}',
                 style: TextStyle(
                   fontSize: 23.sp,
@@ -911,7 +914,7 @@ class _CalendarDayCard extends StatelessWidget {
                   color: selectedColor,
                 ),
               ),
-              Text(
+              _CalendarTileLabel(
                 monthName.substring(0, 3).toUpperCase(),
                 style: TextStyle(
                   fontSize: 9.2.sp,
@@ -924,6 +927,21 @@ class _CalendarDayCard extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _CalendarTileLabel extends StatelessWidget {
+  const _CalendarTileLabel(this.label, {required this.style});
+
+  final String label;
+  final TextStyle style;
+
+  @override
+  Widget build(BuildContext context) {
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Text(label, maxLines: 1, style: style),
     );
   }
 }
@@ -944,33 +962,33 @@ class _ProgressPill extends StatelessWidget {
 
     return Container(
       width: double.infinity,
-      padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 5.h),
+      height: 10.h + MediaQuery.textScalerOf(context).scale(11.sp),
+      padding: EdgeInsets.symmetric(horizontal: 2.w, vertical: 3.h),
       decoration: BoxDecoration(
         color: statusColor.withOpacity(isSelected ? 0.14 : 0.09),
         borderRadius: BorderRadius.circular(8.r),
       ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(
-            isPerfect ? Icons.fitness_center_rounded : Icons.circle,
-            size: isPerfect ? 11.sp : 6.sp,
-            color: statusColor,
-          ),
-          SizedBox(width: 3.w),
-          Flexible(
-            child: Text(
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              isPerfect ? Icons.fitness_center_rounded : Icons.circle,
+              size: isPerfect ? 11.sp : 6.sp,
+              color: statusColor,
+            ),
+            SizedBox(width: 3.w),
+            Text(
               '${progress.completed}/${progress.total}',
-              maxLines: 1,
-              overflow: TextOverflow.clip,
               style: TextStyle(
                 fontSize: 8.5.sp,
                 fontWeight: FontWeight.w600,
                 color: statusColor,
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

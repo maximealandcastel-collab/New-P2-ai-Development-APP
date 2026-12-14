@@ -4,9 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:get/get.dart';
 import 'package:pler_to_pler_app/core/routes/app_routes.dart';
-import 'package:pler_to_pler_app/core/services/tenant_brand_service.dart';
 import 'package:pler_to_pler_app/features/marketplace/data/marketplace_models.dart';
 import 'package:pler_to_pler_app/features/marketplace/data/marketplace_service.dart';
+import 'package:pler_to_pler_app/features/marketplace/presentation/marketplace_booking_detail_screen.dart';
 import 'package:pler_to_pler_app/features/marketplace/presentation/marketplace_trainer_screen.dart';
 import 'package:pler_to_pler_app/features/marketplace/presentation/marketplace_ui.dart';
 
@@ -21,27 +21,32 @@ class MarketplaceDiscoveryScreen extends StatefulWidget {
 class _MarketplaceDiscoveryScreenState extends State<MarketplaceDiscoveryScreen> {
   late final MarketplaceService _svc = widget.service ?? MarketplaceService.instance;
   final _q = TextEditingController();
+  final _trainerCards = PageController(viewportFraction: .84);
   Timer? _debounce;
   final List<MarketplaceTrainer> _items = [];
   MarketplaceCapabilities _caps = const MarketplaceCapabilities();
   String? _mode;
   bool _map = true, _loading = true, _loadingMore = false, _hasMore = false;
   int _page = 1;
+  int _selectedTrainerPage = 0;
   String? _error;
   double? _lat, _lng;
   double _radiusKm = 25;
   bool _locating = false;
+  MarketplaceBooking? _activeBooking;
 
   @override
   void initState() {
     super.initState();
     _load();
+    _loadActiveBooking();
   }
 
   @override
   void dispose() {
     _debounce?.cancel();
     _q.dispose();
+    _trainerCards.dispose();
     super.dispose();
   }
 
@@ -50,8 +55,10 @@ class _MarketplaceDiscoveryScreenState extends State<MarketplaceDiscoveryScreen>
       if (_loadingMore || !_hasMore) return;
       setState(() => _loadingMore = true);
     } else {
+      if (_trainerCards.hasClients) _trainerCards.jumpToPage(0);
       setState(() {
         _loading = true;
+        _selectedTrainerPage = 0;
         _error = null;
       });
     }
@@ -108,9 +115,50 @@ class _MarketplaceDiscoveryScreenState extends State<MarketplaceDiscoveryScreen>
     }
   }
 
-  void _open(String id) {
-    final t = firstOrNull(_items, (e) => e.id == id);
-    Get.to(() => MarketplaceTrainerScreen(trainerId: id, preview: t, capabilities: _caps));
+  Future<void> _loadActiveBooking() async {
+    try {
+      final result = await _svc.bookings();
+      final active = result.bookings
+          .where((booking) => !booking.isTrainer && booking.isActive)
+          .toList()
+        ..sort((a, b) => a.startsAt.compareTo(b.startsAt));
+      if (mounted) {
+        setState(() => _activeBooking = active.isEmpty ? null : active.first);
+      }
+    } catch (_) {
+      // Discovery remains available when booking history is unavailable.
+      if (mounted) setState(() => _activeBooking = null);
+    }
+  }
+
+  void _selectPin(String id) {
+    final index = _items.indexWhere((trainer) => trainer.id == id);
+    if (index < 0 || !_trainerCards.hasClients) return;
+    _trainerCards.animateToPage(
+      index,
+      duration: const Duration(milliseconds: 240),
+      curve: Curves.easeOut,
+    );
+  }
+
+  Future<void> _open(String id) async {
+    final trainer = firstOrNull(_items, (item) => item.id == id);
+    await Get.to(() => MarketplaceTrainerScreen(
+          trainerId: id,
+          preview: trainer,
+          capabilities: _caps,
+          service: _svc,
+        ));
+    if (mounted) await _loadActiveBooking();
+  }
+
+  Future<void> _openActiveBooking(MarketplaceBooking booking) async {
+    await Get.to(() => MarketplaceBookingDetailScreen(
+          bookingId: booking.id,
+          initial: booking,
+          service: _svc,
+        ));
+    if (mounted) await _loadActiveBooking();
   }
 
   @override
@@ -138,18 +186,29 @@ class _MarketplaceDiscoveryScreenState extends State<MarketplaceDiscoveryScreen>
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(18, 8, 18, 0),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  RichText(
-                    text: TextSpan(
-                      style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: MP.ink, letterSpacing: -.6),
-                      children: [
-                        const TextSpan(text: 'Trainer '),
-                        TextSpan(text: 'Marketplace', style: TextStyle(color: MP.brand)),
-                      ],
+                  const Text(
+                    'Find your trainer',
+                    style: TextStyle(
+                      fontSize: 26,
+                      fontWeight: FontWeight.w800,
+                      color: MP.ink,
+                      letterSpacing: -.6,
                     ),
                   ),
                   const SizedBox(height: 4),
-                  Text('Book real trainers inside ${TenantBrandService.to.displayName}.',
-                      style: const TextStyle(color: MP.muted, fontSize: 13.5)),
+                  const Text(
+                    'Discover coaches that match your goals.',
+                    style: TextStyle(color: MP.muted, fontSize: 14),
+                  ),
+                  if (_activeBooking case final booking?) ...[
+                    const SizedBox(height: 10),
+                    OutlinedButton.icon(
+                      onPressed: () => _openActiveBooking(booking),
+                      icon: const Icon(Icons.event_available_outlined),
+                      label: const Text('View Active Booking'),
+                      style: OutlinedButton.styleFrom(foregroundColor: MP.brand),
+                    ),
+                  ],
                   const SizedBox(height: 14),
                   Row(children: [
                     Expanded(
@@ -241,7 +300,7 @@ class _MarketplaceDiscoveryScreenState extends State<MarketplaceDiscoveryScreen>
                         height: 300,
                         child: _loading
                             ? Container(color: const Color(0xFFF1ECE6))
-                            : VenueMap(trainers: _items, userLat: _lat, userLng: _lng, onPin: _open),
+                            : VenueMap(trainers: _items, userLat: _lat, userLng: _lng, onPin: _selectPin),
                       ),
                     ),
                     const SizedBox(height: 6),
@@ -259,12 +318,17 @@ class _MarketplaceDiscoveryScreenState extends State<MarketplaceDiscoveryScreen>
                 padding: const EdgeInsets.fromLTRB(18, 16, 18, 8),
                 child: Row(children: [
                   Expanded(
-                    child: Text(_lat == null ? 'Available trainers' : 'Trainers near you',
+                    child: Text('Trainers Near Me',
                         style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: MP.ink)),
                   ),
                   TextButton(
-                    onPressed: () => Get.toNamed(AppRoute.findTrainerScreen),
-                    child: Text('Full catalog', style: TextStyle(color: MP.brand, fontWeight: FontWeight.w700)),
+                    onPressed: _map
+                        ? () => setState(() => _map = false)
+                        : () => Get.toNamed(AppRoute.findTrainerScreen),
+                    child: Text(
+                      _map ? 'Browse trainer list' : 'Full coach catalog',
+                      style: TextStyle(color: MP.brand, fontWeight: FontWeight.w700),
+                    ),
                   ),
                 ]),
               ),
@@ -285,6 +349,31 @@ class _MarketplaceDiscoveryScreenState extends State<MarketplaceDiscoveryScreen>
               SliverToBoxAdapter(child: ErrorRetry(message: _error!, onRetry: _load))
             else if (_items.isEmpty)
               SliverToBoxAdapter(child: _Empty(onCatalog: () => Get.toNamed(AppRoute.findTrainerScreen)))
+            else if (_map)
+              SliverToBoxAdapter(
+                child: SizedBox(
+                  height: 144 + MediaQuery.textScalerOf(context).scale(52) - 52,
+                  child: PageView.builder(
+                    controller: _trainerCards,
+                    padEnds: false,
+                    itemCount: _items.length,
+                    onPageChanged: (index) {
+                      setState(() => _selectedTrainerPage = index);
+                      if (index >= _items.length - 2) _load(more: true);
+                    },
+                    itemBuilder: (_, index) => Padding(
+                      padding: EdgeInsetsDirectional.only(
+                        start: index == 0 ? 18 : 10,
+                      ),
+                      child: _TrainerRow(
+                        trainer: _items[index],
+                        selected: index == _selectedTrainerPage,
+                        onTap: () => _open(_items[index].id),
+                      ),
+                    ),
+                  ),
+                ),
+              )
             else
               SliverList.separated(
                 itemCount: _items.length,
@@ -368,9 +457,10 @@ class _ModeChip extends StatelessWidget {
 }
 
 class _TrainerRow extends StatelessWidget {
-  const _TrainerRow({required this.trainer, required this.onTap});
+  const _TrainerRow({required this.trainer, required this.onTap, this.selected = false});
   final MarketplaceTrainer trainer;
   final VoidCallback onTap;
+  final bool selected;
   @override
   Widget build(BuildContext context) {
     final o = trainer.offering;
@@ -385,7 +475,9 @@ class _TrainerRow extends StatelessWidget {
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.all(12),
-        decoration: MP.cardBox(),
+        decoration: MP.cardBox().copyWith(
+          border: selected ? Border.all(color: MP.brand) : null,
+        ),
         child: Row(children: [
           TrainerAvatar(name: trainer.name, url: trainer.profileImage, size: 76),
           const SizedBox(width: 12),
@@ -412,8 +504,9 @@ class _TrainerRow extends StatelessWidget {
               Row(children: [
                 Container(width: 7, height: 7, decoration: BoxDecoration(shape: BoxShape.circle, color: open > 0 ? MP.ok : MP.muted)),
                 const SizedBox(width: 5),
-                Text(open > 0 ? '$open open slot${open == 1 ? '' : 's'}' : 'No open slots published',
-                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: open > 0 ? MP.ok : MP.muted)),
+                Flexible(child: Text(open > 0 ? '$open open slot${open == 1 ? '' : 's'}' : 'No open slots published',
+                    maxLines: 1, overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: open > 0 ? MP.ok : MP.muted))),
               ]),
             ]),
           ),

@@ -41,10 +41,16 @@ class _MarketplaceReviewScreenState extends State<MarketplaceReviewScreen> {
   }
 
   Future<void> _book() async {
+    if (_submitting) return;
     setState(() => _submitting = true);
     try {
       final b = await _svc.book(widget.request, _idem);
-      Get.off(() => MarketplaceBookingDetailScreen(bookingId: b.id, initial: b));
+      if (!mounted) return;
+      Get.off(() => MarketplaceBookingDetailScreen(
+            bookingId: b.id,
+            initial: b,
+            service: _svc,
+          ));
     } on MarketplaceException catch (e) {
       showMpError(e.isConflict ? 'That time was just taken. Go back and pick another slot.' : e.message);
     } catch (e) {

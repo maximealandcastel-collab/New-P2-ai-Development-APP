@@ -253,7 +253,8 @@ workflows:
       - name: Set up Xcode code signing
         script: |
           set -e
-          xcode-project use-profiles
+          xcode-project use-profiles \
+            --custom-export-options='{"manageAppVersionAndBuildNumber":false}'
 
       - name: Install Flutter dependencies
         script: |
@@ -328,36 +329,43 @@ workflows:
           PYEOF
           )"
 
-          # Build numbers restart for a new marketing version. Query only
-          # version 5.1 so its first upload is build 1, then increment safely.
-          set +e
-          LATEST_BUILD_NUMBER="$(app-store-connect get-latest-testflight-build-number \
+          RELEASE_VERSION="$(awk '/^version:/ { print $2; exit }' pubspec.yaml)"
+          if ! [[ "$RELEASE_VERSION" =~ ^([0-9]+[.][0-9]+[.][0-9]+)[+]([1-9][0-9]*)$ ]]; then
+            echo "ERROR: Expected pubspec version in major.minor.patch+build format"
+            exit 1
+          fi
+          IOS_MARKETING_VERSION="${BASH_REMATCH[1]}"
+          MIN_BUILD_NUMBER="${BASH_REMATCH[2]}"
+
+          if ! LATEST_BUILD_NUMBER="$(app-store-connect get-latest-testflight-build-number \
             "$APP_STORE_APP_ID" \
-            --pre-release-version 5.1 \
+            --pre-release-version "$IOS_MARKETING_VERSION" \
             --platform IOS \
             --silent \
             --private-key @file:/tmp/api_key.pem \
             --key-id "$APP_STORE_CONNECT_KEY_IDENTIFIER" \
-            --issuer-id "$APP_STORE_CONNECT_ISSUER_ID")"
-          BUILD_LOOKUP_STATUS=$?
-          set -e
-
-          if [ "$BUILD_LOOKUP_STATUS" -ne 0 ] || [ -z "$LATEST_BUILD_NUMBER" ]; then
-            echo "No TestFlight build exists for version 5.1; starting at build 1"
-            LATEST_BUILD_NUMBER=0
-          elif ! [[ "$LATEST_BUILD_NUMBER" =~ ^[0-9]+$ ]]; then
-            echo "ERROR: Apple returned an invalid 5.1 build number: $LATEST_BUILD_NUMBER"
+            --issuer-id "$APP_STORE_CONNECT_ISSUER_ID")"; then
+            echo "ERROR: Could not verify the latest TestFlight build for $IOS_MARKETING_VERSION"
             exit 1
           fi
 
-          IOS_BUILD_NUMBER=$((LATEST_BUILD_NUMBER + 1))
-          echo "Apple latest 5.1 build is $LATEST_BUILD_NUMBER; building release 5.1 ($IOS_BUILD_NUMBER)"
+          LATEST_BUILD_NUMBER="${LATEST_BUILD_NUMBER:-0}"
+          if ! [[ "$LATEST_BUILD_NUMBER" =~ ^[0-9]+$ ]]; then
+            echo "ERROR: App Store Connect returned an invalid TestFlight build number"
+            exit 1
+          fi
+          IOS_BUILD_NUMBER=$((10#$LATEST_BUILD_NUMBER + 1))
+          if (( IOS_BUILD_NUMBER < MIN_BUILD_NUMBER )); then
+            IOS_BUILD_NUMBER="$MIN_BUILD_NUMBER"
+          fi
+          echo "Apple latest $IOS_MARKETING_VERSION build is $LATEST_BUILD_NUMBER; building $IOS_MARKETING_VERSION ($IOS_BUILD_NUMBER)"
           API_ORIGIN="$(python3 scripts/verify_release_config.py \
             --iap-environment "${IAP_RELEASE_ENVIRONMENT:-sandbox}" --print-origin)"
           python3 scripts/verify_release_config.py --origin "$API_ORIGIN" \
             --iap-environment "${IAP_RELEASE_ENVIRONMENT:-sandbox}" --build "$IOS_BUILD_NUMBER"
           flutter build ipa --release \
-            --build-name=5.1 \
+            --export-options-plist="$HOME/export_options.plist" \
+            --build-name="$IOS_MARKETING_VERSION" \
             --build-number="$IOS_BUILD_NUMBER" \
             --dart-define=BUILD_NUMBER="$IOS_BUILD_NUMBER" \
             --dart-define=API_ORIGIN="$API_ORIGIN" \

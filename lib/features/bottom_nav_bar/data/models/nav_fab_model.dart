@@ -23,7 +23,7 @@ class NavFabModel {
     NavFabModel(
       label: 'Find My Trainer',
       icon: Assets.icons.person.path,
-      onTap: () => Get.toNamed(AppRoute.findTrainerScreen),
+      onTap: () => Get.toNamed(AppRoute.marketplaceScreen),
     ),
     NavFabModel(
       label: 'Generate Workout',

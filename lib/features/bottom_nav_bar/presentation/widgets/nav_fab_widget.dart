@@ -17,7 +17,7 @@ class NavFabWidget {
     final route = RawDialogRoute<NavFabModel>(
       barrierDismissible: true,
       barrierLabel: 'Close quick actions',
-      barrierColor: Colors.black.withValues(alpha: .30),
+      barrierColor: Colors.black.withValues(alpha: .34),
       transitionDuration: const Duration(milliseconds: 200),
       pageBuilder: (context, _, __) => TenantQuickActionMenu(items: items, theme: theme),
       transitionBuilder: (context, animation, _, child) => FadeTransition(
@@ -71,7 +71,7 @@ class _TenantQuickActionMenuState extends State<TenantQuickActionMenu> {
     );
     return Stack(children: [
       Positioned.fill(child: IgnorePointer(child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 2, sigmaY: 2),
+        filter: ImageFilter.blur(sigmaX: 3, sigmaY: 3),
         child: const SizedBox.expand(),
       ))),
       SafeArea(child: Center(child: SingleChildScrollView(
@@ -82,16 +82,16 @@ class _TenantQuickActionMenuState extends State<TenantQuickActionMenu> {
             for (var index = 0; index < widget.items.length; index++) ...[
               if (index > 0) const SizedBox(height: 10),
               Material(color: Colors.transparent, child: Ink(
-                decoration: decoration(BorderRadius.circular(28)),
+                decoration: decoration(BorderRadius.circular(32)),
                 child: InkWell(
-                  borderRadius: BorderRadius.circular(28),
+                  borderRadius: BorderRadius.circular(32),
                   onTap: _selected == null ? () => _choose(index) : null,
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(minHeight: 56),
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
                       child: Row(children: [
-                        Container(width: 34, height: 34,
+                        Container(width: 36, height: 36,
                           alignment: Alignment.center,
                           decoration: BoxDecoration(shape: BoxShape.circle,
                             color: Colors.white.withValues(alpha: .12)),

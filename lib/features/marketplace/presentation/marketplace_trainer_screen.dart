@@ -93,6 +93,7 @@ class _MarketplaceTrainerScreenState extends State<MarketplaceTrainerScreen> {
     Get.to(() => MarketplaceReviewScreen(
           trainer: t,
           capabilities: widget.capabilities,
+          service: _svc,
           request: BookingRequest(
             trainerId: t.id,
             slotId: _slot!.id!,
