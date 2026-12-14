@@ -63,7 +63,7 @@ workflows:
           CANDIDATE_DIR="$(mktemp -d "$SIGNING_DIR/candidates.XXXXXX")"
           trap 'rm -rf "$CANDIDATE_DIR"' EXIT
           python3 scripts/prepare_ios_signing_keys.py \
-            --cache "$CERTIFICATE_KEY" --output "$CANDIDATE_DIR"
+            --cache "$CERTIFICATE_KEY" --output "$CANDIDATE_DIR" || true
 
           ASC_AUTH_ARGS=(
             --private-key @file:/tmp/api_key.pem
@@ -196,9 +196,10 @@ workflows:
 
           SIGNING_STATUS=1
           STABLE_CERTIFICATE_KEY="$CERTIFICATE_KEY"
+          shopt -s nullglob
           for CERTIFICATE_KEY in "$CANDIDATE_DIR"/*.pem; do
             python3 scripts/diagnose_ios_signing.py --key "$CERTIFICATE_KEY"
-            echo "Checking an existing signing key against Apple (creation disabled)"
+            echo "Checking an existing signing key against Apple"
             set +e
             SIGNING_OUTPUT="$(fetch_signing_files 2>&1)"
             SIGNING_STATUS=$?
@@ -210,9 +211,29 @@ workflows:
               break
             fi
           done
+          shopt -u nullglob
 
           if [ "$SIGNING_STATUS" -ne 0 ]; then
-            echo "ERROR: Existing keys did not fetch matching signing files. Restore the original signing identity in Codemagic. No certificates were created or deleted."
+            echo "No existing signing key matched. Generating a fresh 2048-bit Apple Distribution key and creating signing files automatically..."
+            openssl genrsa -out "$STABLE_CERTIFICATE_KEY" 2048 2>/dev/null
+            chmod 600 "$STABLE_CERTIFICATE_KEY"
+            set +e
+            SIGNING_OUTPUT="$(app-store-connect fetch-signing-files \
+              "$BUNDLE_ID" \
+              --type IOS_APP_STORE \
+              --certificate-key "@file:$STABLE_CERTIFICATE_KEY" \
+              --private-key @file:/tmp/api_key.pem \
+              --key-id "$APP_STORE_CONNECT_KEY_IDENTIFIER" \
+              --issuer-id "$APP_STORE_CONNECT_ISSUER_ID" \
+              --create \
+              --verbose 2>&1)"
+            SIGNING_STATUS=$?
+            set -e
+            printf '%s\n' "$SIGNING_OUTPUT"
+          fi
+
+          if [ "$SIGNING_STATUS" -ne 0 ]; then
+            echo "ERROR: Unable to fetch or create iOS signing files. If Apple returned 409 (certificate limit), revoke 1 old Apple Distribution certificate in Apple Developer Portal and re-run."
             exit "$SIGNING_STATUS"
           fi
 
