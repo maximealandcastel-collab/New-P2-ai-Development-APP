@@ -27,7 +27,13 @@ class _PrivacyPolicyAllScreenState extends State<PrivacyPolicyAllScreen> {
     super.initState();
     final args = Get.arguments as Map<String, dynamic>?;
     title = args?['title'] ?? 'Terms and Conditions';
-    key = args?['key'] ?? 'terms';
+    final lowerTitle = title.toLowerCase();
+    final inferredKey = lowerTitle.contains('privacy')
+        ? 'privacy'
+        : lowerTitle.contains('about')
+            ? 'about'
+            : 'terms';
+    key = args?['key'] ?? inferredKey;
     _isConsentMode = args?['consent'] == true;
     controller.setActiveKey(key);
   }
