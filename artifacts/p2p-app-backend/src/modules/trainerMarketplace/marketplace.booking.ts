@@ -2,7 +2,7 @@ import { createHash } from "crypto";
 import mongoose, { ClientSession, Types } from "mongoose";
 import { TrainerBookingModel, TrainerOfferingModel } from "./marketplace.model";
 import { Viewer, trainerFor } from "./marketplace.catalog";
-import { activeBookingStatuses, assertTransition, bookingSchema, fail, quoteSchema } from "./marketplace.policy";
+import { activeBookingStatuses, reservedOverlap, quoteAmounts, assertTransition, bookingSchema, fail, quoteSchema } from "./marketplace.policy";
 import { UserModel } from "../user/user.model";
 import { TrainerModel } from "../trainer/trainer.model";
 import { IAPSubscriptionModel } from "../iap/iap.model";
@@ -41,7 +41,7 @@ export async function buildQuote(viewer: Viewer, raw: unknown, session?: ClientS
   const offering = await query;
   const slot = offering?.slots.find(s => s.id === input.slotId);
   if (!offering || !slot) return fail(404, "This trainer has not published that availability.");
-  if (slot.reservedBy && String(slot.reservedBy) !== allowedReservation) return fail(409, "This appointment is no longer available.");
+  if (reservedOverlap(slot, offering.slots, allowedReservation)) return fail(409, "This appointment is no longer available.");
   if (slot.startsAt.getTime() <= Date.now()) return fail(409, "Choose a future appointment.");
   const durationMinutes = (slot.endsAt.getTime() - slot.startsAt.getTime()) / 60000;
   const service = offering.services.find(s => s.mode === slot.mode && s.durationMinutes === durationMinutes);
@@ -57,7 +57,8 @@ export async function buildQuote(viewer: Viewer, raw: unknown, session?: ClientS
   if (!trainerUser || trainerUser.isDeleted || !trainerUser.isVerified || trainerUser.role !== "trainer")
     blockers.push("This trainer account is not available for bookings.");
   if (!(await hasBookingAccess(viewer, session))) blockers.push("An active app subscription is required to book a trainer.");
-  if (service.priceCents > 0) blockers.push("Paid session checkout is not configured. No payment has been taken.");
+  const amounts = quoteAmounts(service.priceCents, service.currency);
+  if (amounts.totalCents > 0) blockers.push("Paid session checkout is not configured. No payment has been taken.");
   if (slot.mode === "home") {
     if (!offering.homeVisitsApproved) blockers.push("Home visits require approved safety and insurance checks.");
     // No address-geocoding/travel/clearance integration has been configured.
@@ -79,8 +80,7 @@ export async function buildQuote(viewer: Viewer, raw: unknown, session?: ClientS
     venueCategory: input.venueCategory,
     venueName: slot.mode === "home" ? "Client location" : slot.mode === "virtual" ? "Virtual session" : offering.venueName,
     venueAddress: slot.mode === "home" ? input.address || "" : slot.mode === "virtual" ? "" : offering.venueAddress,
-    priceCents: service.priceCents, feeCents: 0, totalCents: service.priceCents,
-    currency: service.currency, canBook: blockers.length === 0, blockers,
+    ...amounts, canBook: blockers.length === 0, blockers,
   };
 }
 export function bookingView(row: any, viewer: Viewer) {
@@ -140,6 +140,7 @@ export async function createBooking(viewer: Viewer, raw: unknown) {
     const duplicate = await TrainerBookingModel.findOne({ customerId: viewer.user._id, idempotencyKey })
       .select("+requestHash +venueAddress").session(session);
     if (duplicate) {
+      if ((duplicate.tenantId || null) !== viewer.tenantId) return fail(404, "Booking not found.");
       if (duplicate.requestHash !== requestHash) return fail(409, "This request key was used for another booking.");
       return bookingView(duplicate, viewer);
     }
@@ -191,6 +192,8 @@ export async function rescheduleBooking(viewer: Viewer, id: string, slotId: stri
     if (!["pending", "confirmed"].includes(row.status)) return fail(409, "This appointment cannot be rescheduled.");
     const isTrainer = String(row.trainerUserId) === String(viewer.user._id);
     if (isTrainer && viewer.user.role !== "trainer") return fail(403, "Only the currently authorized trainer can manage this request.");
+    // A replay after acceptance must not reopen the request.
+    if (row.slotId === slotId) return bookingView(row, viewer);
     await UserModel.updateOne({ _id: row.customerId }, { $inc: { __v: 1 } }, { session });
     const customer = await UserModel.findById(row.customerId).session(session).lean();
     if (!customer || customer.isDeleted || !customer.isVerified ||

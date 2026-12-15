@@ -5,7 +5,7 @@ import { UserModel } from "../user/user.model";
 import { TrainerModel } from "../trainer/trainer.model";
 import { TenantAccessModel } from "../tenantAccess/tenantAccess.model";
 import { TrainerOfferingModel } from "./marketplace.model";
-import { distanceKm, fail, offeringSchema, validateOffering } from "./marketplace.policy";
+import { distanceKm, reservedOverlap, fail, offeringSchema, validateOffering } from "./marketplace.policy";
 
 export const marketplaceCapabilities = Object.freeze({
   paidCheckout: false, videoSessions: false, liveTracking: false,
@@ -29,6 +29,7 @@ async function visibleTrainerFilter(viewer: Viewer) {
 export function offeringView(row: any, owner = false) {
   if (!row || (!owner && !row.enabled)) return null;
   const show = owner || published(row);
+  const reserved = owner ? [] : row.slots.filter((s: any) => s.reservedBy);
   return {
     trainerId: String(row.trainerId), tenantId: row.tenantId || null, enabled: row.enabled,
     venuePublished: owner ? !!row.venuePublished : published(row),
@@ -42,7 +43,7 @@ export function offeringView(row: any, owner = false) {
     })),
     slots: row.slots.filter((s: any) => new Date(s.endsAt).getTime() > Date.now()).map((s: any) => ({
       id: s.id, mode: s.mode, startsAt: s.startsAt, endsAt: s.endsAt,
-      available: !s.reservedBy && new Date(s.startsAt).getTime() > Date.now(),
+      available: !s.reservedBy && !reservedOverlap(s, reserved) && new Date(s.startsAt).getTime() > Date.now(),
     })),
   };
 }
