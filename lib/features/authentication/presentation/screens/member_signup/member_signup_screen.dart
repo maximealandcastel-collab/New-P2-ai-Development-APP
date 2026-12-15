@@ -14,7 +14,7 @@ import 'package:pler_to_pler_app/features/gyms/presentation/widgets/tenant_image
 
 class MemberSignupScreen extends StatefulWidget {
   const MemberSignupScreen({super.key, this.onPreviewContinue});
-  final VoidCallback? onPreviewContinue;
+  final ValueChanged<Map<String, dynamic>>? onPreviewContinue;
   @override
   State<MemberSignupScreen> createState() => _MemberSignupScreenState();
 }
@@ -154,7 +154,10 @@ class _MemberSignupScreenState extends State<MemberSignupScreen> {
       return;
     }
     if (!canContinue) return;
-    if (widget.onPreviewContinue == null && step == 0 && !form.currentState!.validate()) return;
+    if (widget.onPreviewContinue == null &&
+        step == 0 &&
+        !form.currentState!.validate())
+      return;
     if (step == 3 && noGym) {
       openNoGymTransition();
       return;
@@ -178,10 +181,6 @@ class _MemberSignupScreenState extends State<MemberSignupScreen> {
   }
 
   void openAccountSetup() {
-    if (widget.onPreviewContinue != null) {
-      widget.onPreviewContinue!();
-      return;
-    }
     final draft = <String, dynamic>{
       'firstName': first.text.trim(),
       'lastName': last.text.trim(),
@@ -191,6 +190,10 @@ class _MemberSignupScreenState extends State<MemberSignupScreen> {
       'weightLbs': weight.round(),
       'goals': goals.toList(),
     };
+    if (widget.onPreviewContinue != null) {
+      widget.onPreviewContinue!(draft);
+      return;
+    }
     Get.toNamed(
       AppRoute.paywallScreen,
       arguments: {
@@ -449,7 +452,9 @@ class _MemberSignupScreenState extends State<MemberSignupScreen> {
                         borderRadius: BorderRadius.circular(18),
                       ),
                     ),
-                    onPressed: canContinue || widget.onPreviewContinue != null ? next : null,
+                    onPressed: canContinue || widget.onPreviewContinue != null
+                        ? next
+                        : null,
                     child: Text(
                       step == 4
                           ? (noGym
@@ -466,7 +471,9 @@ class _MemberSignupScreenState extends State<MemberSignupScreen> {
                   if (step == 0) ...[
                     const SizedBox(height: 12),
                     TextButton(
-                      onPressed: widget.onPreviewContinue ?? () => Get.toNamed(AppRoute.loginScreen),
+                      onPressed: widget.onPreviewContinue == null
+                          ? () => Get.toNamed(AppRoute.loginScreen)
+                          : openAccountSetup,
                       child: const Text.rich(
                         TextSpan(
                           text: 'Already have an account? ',
@@ -570,7 +577,10 @@ class _MemberSignupScreenState extends State<MemberSignupScreen> {
           children: [
             Text(
               title,
-              style: const TextStyle(color: muted, fontWeight: AppFontWeight.section),
+              style: const TextStyle(
+                color: muted,
+                fontWeight: AppFontWeight.section,
+              ),
             ),
             const Spacer(),
             Text(

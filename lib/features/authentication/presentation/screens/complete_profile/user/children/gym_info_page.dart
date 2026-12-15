@@ -19,7 +19,7 @@ class GymInfoPage extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const CompleteProfilePageTitle(
-          text: 'Add your gym info?',
+          text: 'Where and how do you train?',
           center: true,
         ),
         SizedBox(height: 16.h),
@@ -51,6 +51,51 @@ class GymInfoPage extends StatelessWidget {
             }
             return null;
           },
+        ),
+        MenuDropdownField(
+          labelText: 'Fitness level',
+          hintText: 'Select your fitness level',
+          controller: controller.fitnessLevelController,
+          options: HelperData.fitnessLevelOptions,
+          validator: (value) => value == null || value.trim().isEmpty
+              ? 'Select your fitness level'
+              : null,
+        ),
+        if (controller.onboardingGoals.isEmpty)
+          MenuDropdownField(
+            labelText: 'Primary goal',
+            hintText: 'Select your goal',
+            controller: controller.primaryGoalController,
+            options: HelperData.goalOptions,
+            validator: (value) =>
+                value == null || value.trim().isEmpty ? 'Choose a goal' : null,
+          ),
+        if (controller.heightController.text.isEmpty ||
+            controller.weightController.text.isEmpty) ...[
+          MenuDropdownField(
+            labelText: 'Height',
+            hintText: 'Select height',
+            controller: controller.heightController,
+            options: HelperData.heightOptions,
+            validator: (value) =>
+                value == null || value.trim().isEmpty ? 'Select height' : null,
+          ),
+          MenuDropdownField(
+            labelText: 'Weight',
+            hintText: 'Select weight',
+            controller: controller.weightController,
+            options: HelperData.weightOptions,
+            validator: (value) =>
+                value == null || value.trim().isEmpty ? 'Select weight' : null,
+          ),
+        ],
+        DatePickerField(
+          controller: controller.dateOfBirthController,
+          initialDate: controller.selectedDateOfBirth,
+          onDateChanged: (value) => controller.selectedDateOfBirth = value,
+          validator: (value) => value == null || value.trim().isEmpty
+              ? 'Select date of birth'
+              : null,
         ),
         DynamicFieldListWidget(
           title: 'Injuries',

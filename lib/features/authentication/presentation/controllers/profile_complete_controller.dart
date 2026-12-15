@@ -16,7 +16,10 @@ class ProfileCompleteController extends GetxController {
   final ProfileService _profileService;
 
   static ProfileCompleteController of(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<PreviewProfileScope>()?.draft ?? to;
+      context
+          .dependOnInheritedWidgetOfExactType<PreviewProfileScope>()
+          ?.draft ??
+      to;
 
   static ProfileCompleteController get to => Get.find();
 
@@ -34,6 +37,23 @@ class ProfileCompleteController extends GetxController {
   LoadingState get trainerState => _trainerState.value;
 
   LoadingState get userState => _userState.value;
+
+  void prepareMemberProfile(Map<String, dynamic>? draft) {
+    final user = _profileService.getCachedUserData();
+    final email = user?.email?.trim().toLowerCase();
+    if (email != null &&
+        email.isNotEmpty &&
+        email == draft?['email']?.toString().trim().toLowerCase()) {
+      applyMemberDraft(draft);
+    }
+    if (preferredNameController.text.isEmpty)
+      preferredNameController.text = user?.firstName ?? '';
+    final birth = DateTime.tryParse(user?.dateOfBirth ?? '');
+    if (birth != null && birth.year >= 1900 && !birth.isAfter(DateTime.now())) {
+      selectedDateOfBirth = birth;
+      dateOfBirthController.text = birth.toIso8601String().split('T').first;
+    }
+  }
 
   /// Applied only after this signup's email verification succeeds.
   List<String> onboardingGoals = [];
@@ -221,12 +241,15 @@ class ProfileCompleteController extends GetxController {
               equipmentController.text.trim(),
           trainingDaysPerWeek: int.tryParse(trainingDaysController.text.trim()),
           injuries: _injuries,
-          preferredName: preferredNameController.text.trim(),
-          motivationStyle:
-              MenuShowHelper.motivationStyleBackendValue(
-                motivationStyleController.text.trim(),
-              ) ??
-              motivationStyleController.text.trim(),
+          preferredName: preferredNameController.text.trim().isEmpty
+              ? null
+              : preferredNameController.text.trim(),
+          motivationStyle: motivationStyleController.text.trim().isEmpty
+              ? null
+              : MenuShowHelper.motivationStyleBackendValue(
+                      motivationStyleController.text.trim(),
+                    ) ??
+                    motivationStyleController.text.trim(),
         ),
       );
       _userState.value = LoadingState.loaded;
@@ -266,9 +289,14 @@ class ProfileCompleteController extends GetxController {
 
 /// Route-local form data. Never replace the real signup controller in GetX.
 class PreviewProfileScope extends InheritedWidget {
-  const PreviewProfileScope({super.key, required this.draft, required super.child});
+  const PreviewProfileScope({
+    super.key,
+    required this.draft,
+    required super.child,
+  });
   final ProfileCompleteController draft;
 
   @override
-  bool updateShouldNotify(PreviewProfileScope oldWidget) => draft != oldWidget.draft;
+  bool updateShouldNotify(PreviewProfileScope oldWidget) =>
+      draft != oldWidget.draft;
 }

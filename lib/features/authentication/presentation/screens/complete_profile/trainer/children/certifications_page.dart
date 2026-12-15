@@ -1,22 +1,41 @@
-import 'package:flutter/material.dart';
-import 'package:pler_to_pler_app/features/authentication/presentation/controllers/profile_complete_controller.dart';
-import 'package:pler_to_pler_app/widgets/dynamic_field_list_widget.dart';
+part of '../trainer_complete_profile_screen.dart';
 
-class CertificationsPage extends StatelessWidget {
-  const CertificationsPage({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final controller = ProfileCompleteController.of(context);
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        DynamicFieldListWidget(
-          title: 'Add your certifications',
-          onChanged: controller.setCertifications,
+Widget _entries(_TrainerState state, bool credential) {
+  final list = credential ? state.certs : state.tags;
+  return Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Text(
+        credential ? 'CERTIFICATION' : 'COACHING TAGS  ·  ${list.length}/5',
+        style: _label,
+      ),
+      const SizedBox(height: 10),
+      TextField(
+        controller: credential ? state.cert : state.tag,
+        onSubmitted: (_) => state.add(credential),
+        decoration: _field(
+          credential ? 'NASM CPT' : 'Add your own tag',
+          suffix: IconButton(
+            tooltip: credential ? 'Add certification' : 'Add tag',
+            color: _orange,
+            onPressed: () => state.add(credential),
+            icon: const Icon(Icons.add_circle),
+          ),
         ),
-      ],
-    );
-  }
+      ),
+      const SizedBox(height: 10),
+      Wrap(
+        spacing: 6,
+        runSpacing: 4,
+        children: [
+          for (final item in list)
+            InputChip(
+              label: Text(item),
+              backgroundColor: const Color(0xffffede4),
+              onDeleted: () => state.remove(list, item),
+            ),
+        ],
+      ),
+    ],
+  );
 }

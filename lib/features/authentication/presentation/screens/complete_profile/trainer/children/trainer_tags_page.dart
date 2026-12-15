@@ -1,32 +1,29 @@
-import 'package:flutter/material.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:pler_to_pler_app/features/authentication/presentation/controllers/profile_complete_controller.dart';
-import 'package:pler_to_pler_app/features/authentication/presentation/screens/widgets/complete_profile_page_title.dart';
-import 'package:pler_to_pler_app/widgets/tag_add_widget.dart';
+part of '../trainer_complete_profile_screen.dart';
 
-class TrainerTagsPage extends StatelessWidget {
-  const TrainerTagsPage({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final controller = ProfileCompleteController.of(context);
-
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
+Widget _tags(_TrainerState state) => Column(
+  crossAxisAlignment: CrossAxisAlignment.stretch,
+  children: [
+    _entries(state, false),
+    Wrap(
+      spacing: 6,
       children: [
-        const CompleteProfilePageTitle(
-          text: 'Add your trainer tags',
-          center: true,
-        ),
-        SizedBox(height: 12.h),
-        TagAddWidget(
-          labelText: '',
-          maxTags: 5,
-          hintText: 'Write here ...',
-          onTagsChanged: controller.setTrainingStyleTags,
-        ),
+        for (final tag in [
+          'Beginner friendly',
+          'Technique',
+          'Accountability',
+          'Mobility',
+          'HIIT',
+          'Sports performance',
+        ])
+          if (!state.tags.any((s) => s.toLowerCase() == tag.toLowerCase()))
+            ActionChip(
+              backgroundColor: Colors.white,
+              label: Text(tag),
+              onPressed: state.tags.length >= 5
+                  ? null
+                  : () => state.toggle(tag),
+            ),
       ],
-    );
-  }
-}
+    ),
+  ],
+);

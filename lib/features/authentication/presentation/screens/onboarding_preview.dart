@@ -131,7 +131,10 @@ class _DraftState extends State<_Draft> {
         : profile
         ? UserCompleteProfileScreen(onPreviewEnd: widget.finish)
         : MemberSignupScreen(
-            onPreviewContinue: () => setState(() => profile = true),
+            onPreviewContinue: (answers) {
+              draft.applyMemberDraft(answers);
+              setState(() => profile = true);
+            },
           ),
   );
 }

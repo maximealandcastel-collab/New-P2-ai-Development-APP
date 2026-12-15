@@ -1,47 +1,29 @@
-import 'package:flutter/material.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:pler_to_pler_app/features/authentication/presentation/controllers/profile_complete_controller.dart';
-import 'package:pler_to_pler_app/features/authentication/presentation/screens/widgets/complete_profile_page_title.dart';
-import 'package:pler_to_pler_app/widgets/widgets.dart';
+part of '../trainer_complete_profile_screen.dart';
 
-class BioPage extends StatelessWidget {
-  const BioPage({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final controller = ProfileCompleteController.of(context);
-
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        const CompleteProfilePageTitle(text: 'Add your bio ?'),
-        SizedBox(height: 16.h),
-        CustomTextField(
-          labelText: '@username',
-          hintText: 'write here...',
-          controller: controller.usernameController,
-          validator: (value) {
-            if (value == null || value.trim().isEmpty) {
-              return 'Please enter your username';
-            }
-            return null;
-          },
-        ),
-        CustomTextField(
-          labelText: 'Description',
-          contentPaddingVertical: 8.h,
-          contentPaddingHorizontal: 16.w,
-          minLines: 7,
-          hintText: 'Write something about yourself',
-          controller: controller.bioController,
-          validator: (value) {
-            if (value == null || value.trim().isEmpty) {
-              return 'Please enter your bio description';
-            }
-            return null;
-          },
-        ),
-      ],
-    );
-  }
-}
+Widget _intro(ProfileCompleteController c) => Column(
+  crossAxisAlignment: CrossAxisAlignment.stretch,
+  children: [
+    const Text('TRAINER USERNAME', style: _label),
+    const SizedBox(height: 10),
+    TextFormField(
+      controller: c.usernameController,
+      textInputAction: TextInputAction.next,
+      decoration: _field('coachalex', prefix: '@'),
+      validator: (s) => s!.trim().isEmpty ? 'Enter a username' : null,
+    ),
+    const SizedBox(height: 22),
+    const Text('COACHING BIO', style: _label),
+    const SizedBox(height: 10),
+    TextFormField(
+      controller: c.bioController,
+      minLines: 4,
+      maxLines: 9,
+      textCapitalization: TextCapitalization.sentences,
+      decoration: _field(
+        'I help first-time lifters build strength with short workouts and weekly check-ins.',
+      ),
+      validator: (s) =>
+          s!.trim().isEmpty ? 'Introduce yourself to clients' : null,
+    ),
+  ],
+);
