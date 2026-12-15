@@ -106,6 +106,8 @@ class _PaywallScreenState extends State<PaywallScreen> {
                         const SizedBox(height: 16),
                         KeyedSubtree(key: _checkoutKey, child: _cta(context)),
                         const SizedBox(height: 16),
+                        _trainerProof(context),
+                        const SizedBox(height: 20),
                         _accessCode(context),
                         const SizedBox(height: 16),
                         _reassurance(context),
@@ -911,10 +913,10 @@ class _PaywallScreenState extends State<PaywallScreen> {
       final ptPrice = hasPromo && controller.promoDisplayPriceStr.isNotEmpty
           ? controller.promoDisplayPriceStr
           : (annual
-                ? '${controller.annualPriceStr.value}/yr'
-                : '${controller.monthlyPriceStr.value}/3 months');
+                ? '${controller.annualPriceStr.value}\u00a0/\u00a0year'
+                : '${controller.monthlyPriceStr.value}\u00a0/\u00a03\u00a0Months');
       final ecPrice =
-          '${controller.priceForTier(2)} / ${annual ? 'year' : '3 months'}';
+          '${controller.priceForTier(2)}\u00a0/\u00a0${annual ? 'year' : '3\u00a0Months'}';
       final String ctaText;
       if (tier == 0) {
         ctaText = 'Continue Self-Guided';
@@ -958,7 +960,7 @@ class _PaywallScreenState extends State<PaywallScreen> {
                     BrandColors.of(context).dark,
                   ],
                 ),
-                borderRadius: BorderRadius.circular(19),
+                borderRadius: BorderRadius.circular(48),
                 boxShadow: [
                   BoxShadow(
                     color: BrandColors.of(
@@ -972,7 +974,7 @@ class _PaywallScreenState extends State<PaywallScreen> {
               child: Material(
                 color: Colors.transparent,
                 child: InkWell(
-                  borderRadius: BorderRadius.circular(19),
+                  borderRadius: BorderRadius.circular(48),
                   onTap:
                       controller.purchaseLoading.value ||
                           (tier != 0 && !controller.canBuySelectedTier)
@@ -987,27 +989,42 @@ class _PaywallScreenState extends State<PaywallScreen> {
                   child: Padding(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 10,
-                      vertical: 17,
+                      vertical: 14,
                     ),
                     child: controller.purchaseLoading.value
-                        ? SizedBox(
-                            height: 23,
-                            width: 23,
-                            child: const CircularProgressIndicator(
-                              color: Colors.white,
-                              strokeWidth: 2.5,
+                        ? const Center(
+                            child: SizedBox.square(
+                              dimension: 23,
+                              child: CircularProgressIndicator(
+                                color: Colors.white,
+                                strokeWidth: 2.5,
+                              ),
                             ),
                           )
                         : Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              Flexible(
+                              const Icon(
+                                Icons.fitness_center_rounded,
+                                color: Colors.white,
+                                size: 21,
+                              ),
+                              Container(
+                                width: 1,
+                                height: 24,
+                                color: Colors.white70,
+                                margin: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                ),
+                              ),
+                              Expanded(
                                 child: Text(
                                   ctaText,
                                   textAlign: TextAlign.center,
                                   style: TextStyle(
                                     color: Colors.white,
-                                    fontSize: 14,
+                                    fontSize: 12.5,
+                                    letterSpacing: -.15,
                                     fontWeight: AppFontWeight.display,
                                   ),
                                 ),
@@ -1030,7 +1047,8 @@ class _PaywallScreenState extends State<PaywallScreen> {
             tier == 0
                 ? 'No subscription is purchased for self-guided access.'
                 : 'Auto-renews ${annual ? 'annually' : 'every 3 months'}. Manage or cancel in your store account.',
-            style: TextStyle(
+            textAlign: TextAlign.center,
+            style: const TextStyle(
               color: _muted,
               fontSize: 11,
               fontWeight: FontWeight.w600,
@@ -1042,7 +1060,7 @@ class _PaywallScreenState extends State<PaywallScreen> {
             children: [
               Text(
                 'By continuing, you agree to our ',
-                style: TextStyle(color: _muted, fontSize: 10.5),
+                style: TextStyle(color: _muted, fontSize: 12),
               ),
               GestureDetector(
                 onTap: () async {
@@ -1061,8 +1079,10 @@ class _PaywallScreenState extends State<PaywallScreen> {
                 child: Text(
                   'Terms of Service',
                   style: TextStyle(
-                    color: BrandColors.of(context).dark,
-                    fontSize: 10.5,
+                    color: _accent(context),
+                    decoration: TextDecoration.underline,
+                    decorationColor: _accent(context),
+                    fontSize: 12,
                     fontWeight: AppFontWeight.display,
                   ),
                 ),
@@ -1074,17 +1094,162 @@ class _PaywallScreenState extends State<PaywallScreen> {
     });
   }
 
+  Widget _trainerProof(BuildContext context) {
+    final accent = _accent(context);
+    final colors = BrandColors.of(context);
+    final stacked =
+        MediaQuery.textScalerOf(context).scale(14) > 17 ||
+        MediaQuery.sizeOf(context).width < 345;
+    final availability = Text.rich(
+      TextSpan(
+        children: [
+          TextSpan(
+            text: '3 trainers ',
+            style: TextStyle(color: accent),
+          ),
+          const TextSpan(
+            text: 'near your goals are available to match this week.',
+          ),
+        ],
+      ),
+      style: const TextStyle(
+        fontSize: 14,
+        height: 1.24,
+        fontWeight: FontWeight.w800,
+        color: _ink,
+      ),
+    );
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 17),
+      decoration: BoxDecoration(
+        color: Color.alphaBlend(
+          colors.primary.withValues(alpha: .075),
+          Colors.white,
+        ),
+        border: Border.all(color: colors.primary.withValues(alpha: .18)),
+        borderRadius: BorderRadius.circular(19),
+        boxShadow: const [_shadow],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (stacked) ...[
+            _faces(48),
+            const SizedBox(height: 10),
+            availability,
+          ] else
+            Row(
+              children: [
+                _faces(52),
+                Container(
+                  height: 51,
+                  width: 1,
+                  color: accent,
+                  margin: const EdgeInsets.symmetric(horizontal: 15),
+                ),
+                Expanded(child: availability),
+              ],
+            ),
+          const SizedBox(height: 17),
+          const Text(
+            '“Most clients see their first real strength jump inside three weeks — that is when the plan starts fitting them instead of the other way around.”',
+            style: TextStyle(
+              color: _ink,
+              fontSize: 16.5,
+              height: 1.23,
+              fontStyle: FontStyle.italic,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(height: 17),
+          if (stacked)
+            Column(
+              children: [
+                for (final item in _credentials)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: Row(
+                      children: [
+                        Expanded(child: _metricValue(item.$1, accent)),
+                        const SizedBox(width: 10),
+                        Expanded(child: _metricLabel(item.$2)),
+                      ],
+                    ),
+                  ),
+              ],
+            )
+          else
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final item in _credentials) ...[
+                    if (item != _credentials.first)
+                      const VerticalDivider(
+                        width: 24,
+                        thickness: 1,
+                        color: Color(0xFFE9D1C1),
+                      ),
+                    Expanded(
+                      flex: item.$1 == 'NASM / ACE' ? 13 : 10,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: _metricValue(item.$1, accent),
+                          ),
+                          const SizedBox(height: 3),
+                          _metricLabel(item.$2),
+                        ],
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  static const _credentials = [
+    ('6 yrs', 'avg. experience'),
+    ('NASM / ACE', 'certified'),
+    ('500+', 'clients coached'),
+  ];
+
+  Widget _metricValue(String value, Color color) => Text(
+    value,
+    style: TextStyle(
+      color: color,
+      fontWeight: FontWeight.w900,
+      fontSize: 17,
+      height: 1.1,
+    ),
+  );
+  Widget _metricLabel(String label) => Text(
+    label,
+    style: const TextStyle(
+      color: _muted,
+      fontWeight: FontWeight.w700,
+      fontSize: 11.5,
+      height: 1.18,
+    ),
+  );
+
   Widget _accessCode(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: EdgeInsets.all(17),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(23),
+        borderRadius: BorderRadius.circular(17),
         border: Border.all(color: const Color(0xFFF1E3DA)),
         boxShadow: [
           BoxShadow(
-            color: BrandColors.of(context).primary.withValues(alpha: .06),
+            color: const Color(0x18000000),
             blurRadius: 15,
             offset: const Offset(0, 5),
           ),
@@ -1096,8 +1261,8 @@ class _PaywallScreenState extends State<PaywallScreen> {
           Row(
             children: [
               Container(
-                width: 38,
-                height: 38,
+                width: 43,
+                height: 43,
                 decoration: BoxDecoration(
                   color: BrandColors.of(context).soft,
                   shape: BoxShape.circle,
@@ -1117,7 +1282,7 @@ class _PaywallScreenState extends State<PaywallScreen> {
                       'Already have access?',
                       style: TextStyle(
                         color: _ink,
-                        fontSize: 15,
+                        fontSize: 16,
                         fontWeight: AppFontWeight.display,
                       ),
                     ),
@@ -1126,7 +1291,7 @@ class _PaywallScreenState extends State<PaywallScreen> {
                       'Enter your access code to unlock your plan.',
                       style: TextStyle(
                         color: _muted,
-                        fontSize: 11,
+                        fontSize: 12,
                         fontWeight: FontWeight.w500,
                       ),
                     ),
@@ -1183,86 +1348,95 @@ class _PaywallScreenState extends State<PaywallScreen> {
                   )
                 : const SizedBox.shrink(),
           ),
-          Row(
-            children: [
-              Expanded(
-                child: SizedBox(
-                  height: 49,
-                  child: TextField(
-                    controller: controller.accessCodeController,
-                    textCapitalization: TextCapitalization.characters,
-                    style: TextStyle(
-                      color: _ink,
-                      fontSize: 13,
-                      fontWeight: AppFontWeight.title,
-                      letterSpacing: .5,
-                    ),
-                    decoration: InputDecoration(
-                      hintText: 'Enter code',
-                      hintStyle: TextStyle(
-                        color: const Color(0xFFB9AAA0),
-                        fontSize: 13,
-                        fontWeight: FontWeight.w500,
-                      ),
-                      filled: true,
-                      fillColor: const Color(0xFFFFFAF7),
-                      contentPadding: EdgeInsets.symmetric(horizontal: 14),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14),
-                        borderSide: const BorderSide(color: Color(0xFFF0E1D8)),
-                      ),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14),
-                        borderSide: const BorderSide(color: Color(0xFFF0E1D8)),
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14),
-                        borderSide: BorderSide(
-                          color: BrandColors.of(context).primary,
-                          width: 1.5,
-                        ),
-                      ),
-                    ),
+          TextField(
+            controller: controller.accessCodeController,
+            textCapitalization: TextCapitalization.characters,
+            autocorrect: false,
+            enableSuggestions: false,
+            textInputAction: TextInputAction.done,
+            style: const TextStyle(
+              color: _ink,
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+            ),
+            decoration: InputDecoration(
+              prefixIcon: const Icon(
+                Icons.document_scanner_outlined,
+                color: _muted,
+                size: 20,
+              ),
+              hintText: 'Enter access code',
+              hintStyle: const TextStyle(
+                color: Color(0xFF757575),
+                fontSize: 13,
+                fontWeight: FontWeight.w500,
+              ),
+              filled: true,
+              fillColor: const Color(0xFFFAFAFA),
+              contentPadding: const EdgeInsets.symmetric(
+                vertical: 13,
+                horizontal: 14,
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: const BorderSide(color: Color(0xFFBFBFBF)),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide(color: _accent(context), width: 1.5),
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Obx(
+            () => SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: _ink,
+                  foregroundColor: Colors.white,
+                  elevation: 0,
+                  minimumSize: const Size.fromHeight(46),
+                  padding: const EdgeInsets.symmetric(
+                    vertical: 12,
+                    horizontal: 14,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(13),
                   ),
                 ),
-              ),
-              SizedBox(width: 9),
-              Obx(
-                () => SizedBox(
-                  height: 49,
-                  child: ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: _ink,
-                      foregroundColor: Colors.white,
-                      elevation: 0,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      padding: EdgeInsets.symmetric(horizontal: 17),
-                    ),
-                    onPressed: controller.accessCodeLoading.value
-                        ? null
-                        : controller.redeemAccessCode,
-                    child: controller.accessCodeLoading.value
-                        ? const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(
-                              color: Colors.white,
-                              strokeWidth: 2,
-                            ),
-                          )
-                        : Text(
-                            'Unlock',
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: AppFontWeight.display,
+                onPressed:
+                    controller.accessCodeLoading.value ||
+                        controller.purchaseLoading.value
+                    ? null
+                    : () {
+                        FocusScope.of(context).unfocus();
+                        controller.redeemAccessCode();
+                      },
+                child: controller.accessCodeLoading.value
+                    ? const SizedBox.square(
+                        dimension: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Flexible(
+                            child: Text(
+                              'Unlock Plan',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w800,
+                              ),
                             ),
                           ),
-                  ),
-                ),
+                          SizedBox(width: 7),
+                          Icon(Icons.arrow_forward_rounded, size: 19),
+                        ],
+                      ),
               ),
-            ],
+            ),
           ),
           Obx(
             () => controller.accessCodeError.value.isNotEmpty
