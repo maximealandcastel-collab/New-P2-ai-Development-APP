@@ -272,6 +272,19 @@ class LoginController extends GetxController {
       return;
     }
 
+    // Email verification returns to login. Resume setup here, after the
+    // separate gym, owner and admin flows, instead of waiting for a restart.
+    final pending = loginResult.pendingProfileRole;
+    if (pending != null && pending == role) {
+      await _profileService.fetchUserProfile();
+      Get.offAllNamed(
+        pending == 'trainer'
+            ? AppRoute.trainerCompleteProfileScreen
+            : AppRoute.userCompleteProfileScreen,
+      );
+      return;
+    }
+
     Get.offAllNamed(
       AppRoute.bottonNavBar,
       parameters: <String, String>{
