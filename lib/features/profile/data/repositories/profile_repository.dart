@@ -1,3 +1,4 @@
+import 'package:pler_to_pler_app/features/profile/data/profile_photo_upload.dart';
 import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
@@ -215,17 +216,7 @@ class ProfileRepository {
 
   Future<UserModel> uploadProfilePicture(File file) async {
     try {
-      final multipart = await MultipartFile.fromFile(
-        file.path,
-        filename: file.path.split('/').last,
-      );
-
-      await _apiService.uploadFile(
-        ApiConstants.uploadProfilePicture,
-        file: multipart,
-        fieldName: 'profilePicture',
-      );
-
+      await uploadProfilePhoto(file.path, _apiService.uploadFile);
       return fetchUserProfile();
     } on AppException {
       rethrow;
