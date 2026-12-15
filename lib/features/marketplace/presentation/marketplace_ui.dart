@@ -337,7 +337,7 @@ Future<void> openDirections(String address) async {
 /// plotted; trainers without coordinates are not placed anywhere.
 String buildLeafletHtml(List<MarketplaceTrainer> trainers, {double? userLat, double? userLng, required String brandHex}) {
   final pins = trainers
-      .where((t) => t.offering?.hasCoordinates == true)
+      .where((t) => t.offering?.publicPin == true)
       .map((t) => {
             'id': t.id,
             'name': t.name,
@@ -360,26 +360,69 @@ if(!window.L){document.getElementById('m').textContent='The map could not load. 
 var D=$data;var map=L.map('m',{zoomControl:false});
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).on('tileerror',function(){var e=document.getElementById('maperror');e.textContent='Some map tiles could not load. Switch to List to keep browsing.';e.style.display='block';}).addTo(map);
 var pts=[];function esc(s){var d=document.createElement('div');d.textContent=s;return d.innerHTML;}
-D.pins.forEach(function(p){pts.push([p.lat,p.lng]);var ic=L.divIcon({className:'',html:'<div class="p">'+esc(p.name)+(p.price?'<span>from '+esc(p.price)+'</span>':'')+'</div>',iconAnchor:[20,14]});
-L.marker([p.lat,p.lng],{icon:ic,title:p.name+' at '+p.venue}).addTo(map).on('click',function(){window.flutter_inappwebview.callHandler('pin',p.id);});});
-if(D.user){pts.push(D.user);L.circleMarker(D.user,{radius:7,color:'$brandHex',fillOpacity:.9}).addTo(map);}
-if(pts.length){map.fitBounds(pts,{padding:[40,40],maxZoom:14});}else{map.setView([39.5,-98.35],3);}
+var markers=L.layerGroup().addTo(map), timer, version=0;
+function paint(pins) {
+  markers.clearLayers();
+  var groups={};
+  pins.forEach(function(p){
+    var key=p.lat+','+p.lng;
+    (groups[key]||(groups[key]=[])).push(p);
+  });
+  Object.keys(groups).forEach(function(key){
+    var group=groups[key], p=group[0];
+    var label=group.length>1?group.length+' trainers':esc(p.name)+(p.price?'<span>from '+esc(p.price)+'</span>':'');
+    var ic=L.divIcon({className:'',html:'<div class="p">'+label+'</div>',iconAnchor:[20,14]});
+    var marker=L.marker([p.lat,p.lng],{icon:ic,title:p.venue}).addTo(markers);
+    function select(t){window.flutter_inappwebview.callHandler('pin',t.id);}
+    if(group.length===1){marker.on('click',function(){select(p);});return;}
+    var box=document.createElement('div');box.style.cssText='max-height:140px;overflow:auto';
+    group.forEach(function(t){
+      var button=document.createElement('button');button.textContent=t.name+' →';
+      button.style.cssText='display:block;background:white;border:none;min-height:44px;font-weight:bold';
+      button.onclick=function(){select(t);map.closePopup();};box.appendChild(button);
+    });
+    marker.bindPopup(box);
+  });
+}
+D.pins.forEach(function(p){pts.push([p.lat,p.lng]);});
+paint(D.pins);
+if(D.user){
+  L.circleMarker(D.user,{radius:7,color:'#fff',weight:2,fillColor:'#2879ef',fillOpacity:1}).addTo(map).bindTooltip('Search center');
+  map.setView(D.user,12);
+}else if(pts.length){map.fitBounds(pts,{padding:[40,40],maxZoom:14});}else{map.setView([39.5,-98.35],4);}
+function refresh(){
+  clearTimeout(timer);
+  var request=++version;
+  timer=setTimeout(async function(){
+    var b=map.getBounds(),world=b.getEast()-b.getWest()>=360;
+    var wrap=function(n){return ((n+180)%360+360)%360-180;};
+    try {
+      var result=await window.flutter_inappwebview.callHandler('viewport',
+        world?-180:wrap(b.getWest()),Math.max(-90,b.getSouth()),world?180:wrap(b.getEast()),Math.min(90,b.getNorth()));
+      if(request===version && Array.isArray(result))paint(result);
+    } catch(e){ /* Preserve the last successful view while offline. */ }
+  },300);
+}
+map.on('moveend',refresh);
+window.addEventListener('flutterInAppWebViewPlatformReady',refresh);
+if(window.flutter_inappwebview && window.flutter_inappwebview.callHandler)refresh();
 }
 </script></body></html>''';
 }
 
 class VenueMap extends StatelessWidget {
-  const VenueMap({super.key, required this.trainers, this.userLat, this.userLng, required this.onPin});
+  const VenueMap({super.key, required this.trainers, this.userLat, this.userLng, required this.onPin, required this.loadPins});
   final List<MarketplaceTrainer> trainers;
   final double? userLat, userLng;
   final void Function(String trainerId) onPin;
+  final Future<List<Map<String,dynamic>>?> Function(List<double>) loadPins;
 
   @override
   Widget build(BuildContext context) {
     final hex = '#${MP.brand.value.toRadixString(16).padLeft(8, '0').substring(2)}';
     final html = buildLeafletHtml(trainers, userLat: userLat, userLng: userLng, brandHex: hex);
     return InAppWebView(
-      key: ValueKey(html.hashCode),
+
       initialData: InAppWebViewInitialData(data: html, baseUrl: WebUri('https://localhost/')),
       initialSettings: InAppWebViewSettings(
         javaScriptEnabled: true,
@@ -391,14 +434,23 @@ class VenueMap extends StatelessWidget {
         transparentBackground: true,
         useShouldOverrideUrlLoading: true,
       ),
-      onWebViewCreated: (c) => c.addJavaScriptHandler(
-        handlerName: 'pin',
-        callback: (args) {
+      onWebViewCreated: (c) {
+        var allowed = trainers.where((t) => t.offering?.publicPin == true).map((t) => t.id).toSet();
+        var request = 0;
+        c.addJavaScriptHandler(handlerName: 'viewport', callback: (args) async {
+          if (args.length != 4 || args.any((n) => n is! num || !n.isFinite)) return null;
+          final current = ++request;
+          final result = await loadPins(args.cast<num>().map((n) => n.toDouble()).toList());
+          if (current != request || result == null) return null;
+          allowed = result.map((p) => p['id'] as String).toSet();
+          return result;
+        });
+        c.addJavaScriptHandler(handlerName: 'pin', callback: (args) {
           final id = args.isEmpty ? null : args.first;
-          if (id is String && trainers.any((t) => t.id == id && t.offering?.hasCoordinates == true)) onPin(id);
+          if (id is String && allowed.contains(id)) onPin(id);
           return null;
-        },
-      ),
+        });
+      },
       shouldOverrideUrlLoading: (c, action) async {
         final url = action.request.url;
         if (url == null || url.host == 'localhost' || url.scheme == 'about' || url.scheme == 'data') {

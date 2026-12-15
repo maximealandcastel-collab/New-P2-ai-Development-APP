@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:pler_to_pler_app/features/marketplace/data/marketplace_models.dart';
 import 'package:pler_to_pler_app/features/marketplace/data/marketplace_service.dart';
 import 'package:pler_to_pler_app/features/marketplace/presentation/marketplace_bookings_screen.dart';
@@ -20,7 +21,8 @@ class _M extends State<MarketplaceTrainerManageScreen> {
   OwnOffering? _own;
   Offering? _draft;
   String? _error;
-  bool _saving = false;
+  bool _saving = false, _looking = false, _publish = false;
+  final _zip = TextEditingController();
   final _venue = TextEditingController(), _addr = TextEditingController(), _tz = TextEditingController();
   final _lat = TextEditingController(), _lng = TextEditingController(), _radius = TextEditingController();
 
@@ -32,7 +34,7 @@ class _M extends State<MarketplaceTrainerManageScreen> {
 
   @override
   void dispose() {
-    for (final c in [_venue, _addr, _tz, _lat, _lng, _radius]) {
+    for (final c in [_venue, _addr, _tz, _lat, _lng, _radius, _zip]) {
       c.dispose();
     }
     super.dispose();
@@ -47,6 +49,8 @@ class _M extends State<MarketplaceTrainerManageScreen> {
       setState(() {
         _own = o;
         _draft = d;
+        _publish = d.venuePublished;
+        _zip.text = d.serviceZip;
         _venue.text = d.venueName;
         _addr.text = d.venueAddress;
         _tz.text = d.timezone;
@@ -59,16 +63,86 @@ class _M extends State<MarketplaceTrainerManageScreen> {
     }
   }
 
+  Future<void> _useVenueGps() async {
+    final confirm = await showDialog<bool>(context: context, builder: (context) => AlertDialog(
+      title: const Text('Are you at your public venue?'),
+      content: const Text('Only use GPS at a gym or studio you want clients to visit. Never use your home location.'),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+        FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Use GPS')),
+      ],
+    ));
+    if (!mounted || confirm != true) return;
+    setState(() => _looking = true);
+    try {
+      var permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) permission = await Geolocator.requestPermission();
+      if (permission == LocationPermission.denied || permission == LocationPermission.deniedForever) {
+        throw 'Location permission denied. Enter the public coordinates manually.';
+      }
+      final position = await Geolocator.getCurrentPosition().timeout(const Duration(seconds: 12));
+      if (!mounted) return;
+      _lat.text = position.latitude.toStringAsFixed(6);
+      _lng.text = position.longitude.toStringAsFixed(6);
+      setState(() => _publish = false);
+    } catch (_) {
+      if (mounted) showMpError('GPS unavailable. Enter the public coordinates manually.');
+    } finally {
+      if (mounted) setState(() => _looking = false);
+    }
+  }
+
+  Future<void> _findVenue() async {
+    final address = _addr.text.trim();
+    if (address.isEmpty) {
+      showMpError('Enter your public business address first.');
+      return;
+    }
+    setState(() => _looking = true);
+    try {
+      final point = await _svc.locate(address);
+      if (!mounted || _addr.text.trim() != address) return;
+      final use = await showDialog<bool>(context: context, builder: (context) => AlertDialog(
+        title: const Text('Confirm business location'),
+        content: Text(point.label),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Use location')),
+        ],
+      ));
+      if (!mounted || use != true) return;
+      setState(() => _publish = false);
+      _lat.text = point.lat.toStringAsFixed(6);
+      _lng.text = point.lng.toStringAsFixed(6);
+    } catch (e) {
+      if (mounted) showMpError(e);
+    } finally {
+      if (mounted) setState(() => _looking = false);
+    }
+  }
+
   Future<void> _save() async {
     final d = _draft!;
     final lat = double.tryParse(_lat.text.trim()), lng = double.tryParse(_lng.text.trim());
-    if ((lat == null) != (lng == null) || (lat != null && (lat.abs() > 90 || lng!.abs() > 180))) {
+    if (_publish && (!d.enabled || !d.modes.contains('gym') || _venue.text.trim().isEmpty ||
+        _addr.text.trim().isEmpty || lat == null || lng == null)) {
+      showMpError('Enable bookings, add an in-gym service and confirm the public venue name, address and coordinates.');
+      return;
+    }
+    if (_zip.text.trim().isNotEmpty && !RegExp(r'^[0-9]{5}$').hasMatch(_zip.text.trim())) {
+      showMpError('Use a five-digit service area ZIP code.');
+      return;
+    }
+    if ((_lat.text.trim().isNotEmpty && (lat == null || !lat.isFinite)) ||
+        (_lng.text.trim().isNotEmpty && (lng == null || !lng.isFinite)) || (lat == null) != (lng == null) || (lat != null && (lat.abs() > 90 || lng!.abs() > 180))) {
       showMpError('Enter both venue latitude and longitude, or leave both empty.');
       return;
     }
     setState(() => _saving = true);
     try {
       final r = await _svc.saveMyOffering(d.copyWith(
+        venuePublished: _publish,
+        serviceZip: _zip.text.trim(),
         venueName: _venue.text.trim(),
         venueAddress: _addr.text.trim(),
         timezone: _tz.text.trim().isEmpty ? 'UTC' : _tz.text.trim(),
@@ -241,14 +315,39 @@ class _M extends State<MarketplaceTrainerManageScreen> {
       const SizedBox(height: 8),
       TextField(controller: _venue, decoration: dec('Venue name')),
       const SizedBox(height: 8),
-      TextField(controller: _addr, decoration: dec('Venue address', 'Public business address only. Never a home address.')),
+      TextField(controller: _addr, onChanged: (_) {
+        _lat.clear();
+        _lng.clear();
+        setState(() => _publish = false);
+      }, decoration: dec('Venue address', 'Public business address only. Never a home address.')),
       const SizedBox(height: 8),
+      OutlinedButton.icon(
+        onPressed: _looking || _saving ? null : _findVenue,
+        icon: const Icon(Icons.location_searching),
+        label: Text(_looking ? 'Finding address…' : 'Find venue coordinates'),
+      ),
+      const SizedBox(height: 8),
+      TextButton.icon(
+        onPressed: _looking || _saving ? null : _useVenueGps,
+        icon: const Icon(Icons.my_location),
+        label: const Text('Use GPS at my public gym'),
+      ),
       Row(children: [
         Expanded(child: TextField(controller: _lat, keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true), decoration: dec('Latitude'))),
         const SizedBox(width: 8),
         Expanded(child: TextField(controller: _lng, keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true), decoration: dec('Longitude'))),
       ]),
       const SizedBox(height: 8),
+      SwitchListTile.adaptive(
+        contentPadding: EdgeInsets.zero,
+        title: const Text('Show this venue on the map'),
+        subtitle: const Text('Only publish a public gym or studio. Save your offering to apply changes.'),
+        value: _publish,
+        onChanged: (v) => setState(() => _publish = v),
+      ),
+      TextField(controller: _zip, keyboardType: TextInputType.number,
+        decoration: dec('Home visit ZIP code (optional)', 'Used for matching only. Never shown as a pin.')),
+      const SizedBox(height: 10),
       Row(children: [
         Expanded(child: TextField(controller: _tz, decoration: dec('Time zone', 'e.g. America/New_York'))),
         const SizedBox(width: 8),

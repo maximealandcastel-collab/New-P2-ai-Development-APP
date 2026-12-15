@@ -29,7 +29,10 @@ class _MarketplaceDiscoveryScreenState extends State<MarketplaceDiscoveryScreen>
   MarketplaceCapabilities _caps = const MarketplaceCapabilities();
   String? _mode;
   bool _map = true, _loading = true, _loadingMore = false, _hasMore = false;
-  int _page = 1;
+  int _page = 1, _generation = 0, _viewRequest = 0;
+  int? _pinCount;
+  bool _mapFailed = false;
+  String _filter = '';
   int _selectedTrainerPage = 0;
   String? _error;
   double? _lat, _lng;
@@ -53,10 +56,16 @@ class _MarketplaceDiscoveryScreenState extends State<MarketplaceDiscoveryScreen>
   }
 
   Future<void> _load({bool more = false}) async {
+    if (!mounted) return;
     if (more) {
-      if (_loadingMore || !_hasMore) return;
+      if (_loading || _loadingMore || !_hasMore) return;
       setState(() => _loadingMore = true);
     } else {
+      _generation++;
+      _viewRequest++;
+      _filter = _q.text.trim();
+      _mapFailed = false;
+      _pinCount = null;
       if (_trainerCards.hasClients) _trainerCards.jumpTo(0);
       setState(() {
         _loading = true;
@@ -64,32 +73,70 @@ class _MarketplaceDiscoveryScreenState extends State<MarketplaceDiscoveryScreen>
         _error = null;
       });
     }
+    final generation = _generation;
     try {
       final page = await _svc.catalog(
         page: more ? _page + 1 : 1,
-        q: _q.text,
+        q: _filter,
         mode: _mode,
         lat: _lat,
         lng: _lng,
         radiusKm: _lat == null ? null : _radiusKm,
       );
-      if (!mounted) return;
+      if (!mounted || generation != _generation) return;
       setState(() {
         if (!more) _items.clear();
-        _items.addAll(page.trainers);
+        final seen = _items.map((t) => t.id).toSet();
+        _items.addAll(page.trainers.where((t) => seen.add(t.id)));
         _page = page.page == 0 ? (more ? _page + 1 : 1) : page.page;
         _hasMore = page.hasMore;
         _caps = page.capabilities;
       });
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || generation != _generation) return;
       if (more) {
         showMpError(e);
       } else {
         setState(() => _error = e.toString());
       }
     } finally {
-      if (mounted) setState(() => _loading = _loadingMore = false);
+      if (mounted && generation == _generation) setState(() => _loading = _loadingMore = false);
+    }
+  }
+
+  Future<List<Map<String,dynamic>>?> _viewport(List<double> bounds) async {
+    if (!mounted || !_map) return null;
+    final request = ++_viewRequest;
+    try {
+      final pins = await _svc.mapPins(bounds, _filter, _mode);
+      if (!mounted || request != _viewRequest) return null;
+      setState(() {
+        _pinCount = pins.length;
+        _mapFailed = false;
+      });
+      return pins;
+    } catch (_) {
+      if (mounted && request == _viewRequest) setState(() => _mapFailed = true);
+      return null;
+    }
+  }
+
+  Future<void> _searchArea() async {
+    final address = _q.text.trim();
+    if (address.isEmpty) return;
+    _debounce?.cancel();
+    setState(() => _locating = true);
+    try {
+      final point = await _svc.locate(address);
+      if (!mounted || address != _q.text.trim()) return;
+      _lat = point.lat;
+      _lng = point.lng;
+      _q.clear();
+      await _load();
+    } catch (e) {
+      if (mounted) showMpError(e);
+    } finally {
+      if (mounted) setState(() => _locating = false);
     }
   }
 
@@ -106,7 +153,8 @@ class _MarketplaceDiscoveryScreenState extends State<MarketplaceDiscoveryScreen>
       if (p == LocationPermission.denied || p == LocationPermission.deniedForever) {
         throw 'Location permission was not granted. Showing all trainers instead.';
       }
-      final pos = await Geolocator.getCurrentPosition();
+      final pos = await Geolocator.getCurrentPosition().timeout(const Duration(seconds: 10));
+      if (!mounted) return;
       _lat = pos.latitude;
       _lng = pos.longitude;
       await _load();
@@ -133,9 +181,14 @@ class _MarketplaceDiscoveryScreenState extends State<MarketplaceDiscoveryScreen>
     }
   }
 
-  void _selectPin(String id) {
+  Future<void> _selectPin(String id) async {
+    if (!mounted) return;
     final index = _items.indexWhere((trainer) => trainer.id == id);
-    if (index < 0 || !_trainerCards.hasClients) return;
+    if (index < 0 || !_trainerCards.hasClients) {
+      await _open(id);
+      return;
+    }
+
     _draggingCards = false;
     setState(() => _selectedTrainerPage = index);
     _trainerCards.animateTo(
@@ -167,7 +220,7 @@ class _MarketplaceDiscoveryScreenState extends State<MarketplaceDiscoveryScreen>
 
   @override
   Widget build(BuildContext context) {
-    final mapped = _items.where((t) => t.offering?.hasCoordinates == true).length;
+    final mapped = _pinCount ?? _items.where((t) => t.offering?.publicPin == true).length;
     return Scaffold(
       backgroundColor: MP.canvas,
       body: SafeArea(
@@ -229,6 +282,7 @@ class _MarketplaceDiscoveryScreenState extends State<MarketplaceDiscoveryScreen>
                               textInputAction: TextInputAction.search,
                               onSubmitted: (_) => _load(),
                               onChanged: (_) {
+                                setState(() {});
                                 _debounce?.cancel();
                                 _debounce = Timer(const Duration(milliseconds: 450), _load);
                               },
@@ -237,7 +291,7 @@ class _MarketplaceDiscoveryScreenState extends State<MarketplaceDiscoveryScreen>
                             ),
                           ),
                           IconButton(
-                            tooltip: _lat == null ? 'Sort by distance from me' : 'Stop using my location',
+                            tooltip: _lat == null ? 'Sort by distance from me' : 'Clear search center',
                             onPressed: _locating ? null : _locate,
                             icon: _locating
                                 ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
@@ -250,6 +304,12 @@ class _MarketplaceDiscoveryScreenState extends State<MarketplaceDiscoveryScreen>
                     const SizedBox(width: 8),
                     _Segmented(map: _map, onChanged: (v) => setState(() => _map = v)),
                   ]),
+                  if (_q.text.trim().isNotEmpty)
+                    TextButton.icon(
+                      onPressed: _locating ? null : _searchArea,
+                      icon: const Icon(Icons.location_on_outlined),
+                      label: const Text('Use as city, ZIP or address'),
+                    ),
                   const SizedBox(height: 12),
                   SingleChildScrollView(
                     scrollDirection: Axis.horizontal,
@@ -304,14 +364,22 @@ class _MarketplaceDiscoveryScreenState extends State<MarketplaceDiscoveryScreen>
                         height: 300,
                         child: _loading
                             ? Container(color: const Color(0xFFF1ECE6))
-                            : VenueMap(trainers: _items, userLat: _lat, userLng: _lng, onPin: _selectPin),
+                            : VenueMap(
+                                key: ValueKey(_generation),
+                                trainers: _mode == null || _mode == 'gym' ? _items : const [],
+                                userLat: _lat, userLng: _lng, onPin: _selectPin, loadPins: _viewport,
+                              ),
                       ),
                     ),
                     const SizedBox(height: 6),
                     Text(
                       _loading
                           ? 'Loading venues'
-                          : '$mapped of ${_items.length} loaded trainers have a published business venue on the map. Home-visit and virtual trainers appear in the list.',
+                          : _mapFailed
+                              ? 'Map refresh unavailable. Switch to List to browse trainers.'
+                              : mapped == 0
+                                  ? 'No published venues in view. Browse the list for home visits and virtual sessions.'
+                                  : '$mapped ${mapped == 1 ? "trainer" : "trainers"} in view. Tap a pin to explore.',
                       style: const TextStyle(fontSize: 11.5, color: MP.muted),
                     ),
                   ]),

@@ -32,7 +32,8 @@ void main() {
         {
           'id': 't2', 'name': 'Ana Ruiz', 'isVerified': false,
           'offering': {
-            'trainerId': 't2', 'enabled': true, 'latitude': 40.93, 'longitude': -73.89,
+            'trainerId': 't2', 'enabled': true, 'venuePublished': true,
+            'venueName': 'Gym', 'venueAddress': 'Public address', 'latitude': 40.93, 'longitude': -73.89,
             'services': [
               {'mode': 'gym', 'durationMinutes': 60, 'priceCents': 4750, 'currency': 'USD'},
               {'mode': 'virtual', 'durationMinutes': 30, 'priceCents': 2125, 'currency': 'USD'},
@@ -52,6 +53,13 @@ void main() {
     expect(html.contains('t2'), isTrue);
     expect(html.contains('"t1"'), isFalse);
     expect(html.contains('OpenStreetMap'), isTrue);
+    expect(html.contains('viewport'), isTrue);
+    final gym = page.trainers[1].offering!;
+    expect(gym.publicPin, isTrue);
+    expect(gym.copyWith(venuePublished: false).publicPin, isFalse);
+    expect(gym.copyWith(enabled: false).publicPin, isFalse);
+    expect(gym.copyWith(services: [gym.services.last]).publicPin, isFalse);
+    expect(gym.copyWith(latitude: 91).publicPin, isFalse);
   });
 
   test('paid quotes are never requestable without paid checkout', () {

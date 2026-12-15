@@ -109,6 +109,33 @@ class MarketplaceService {
         if (radiusKm != null && lat != null) 'radiusKm': radiusKm.toStringAsFixed(0),
       }));
 
+  Future<({double lat, double lng, String label})> locate(String address) async {
+    final result = await _send('POST', '/geocode', body: {'address': address.trim()});
+    final lat = result['latitude'], lng = result['longitude'];
+    if (lat is! num || lng is! num || !lat.isFinite || !lng.isFinite || lat.abs() > 90 || lng.abs() > 180) {
+      throw const MarketplaceException('No matching location. Check the address.');
+    }
+    return (lat: lat.toDouble(), lng: lng.toDouble(), label: result['label'].toString());
+  }
+
+  Future<List<Map<String, dynamic>>> mapPins(List<double> bounds, String q, String? mode) async {
+    final data = await _send('GET', '/map', query: {
+      'west': '${bounds[0]}', 'south': '${bounds[1]}',
+      'east': '${bounds[2]}', 'north': '${bounds[3]}',
+      if (q.trim().isNotEmpty) 'q': q.trim(),
+      if (mode != null) 'mode': mode,
+    });
+    return [
+      for (final pin in (data['pins'] as List).whereType<Map>())
+        if (pin['id'] is String && pin['lat'] is num && pin['lng'] is num)
+          <String, dynamic>{
+            'id': pin['id'], 'lat': pin['lat'], 'lng': pin['lng'],
+            'name': pin['name'] ?? '', 'venue': pin['venue'] ?? '',
+            'price': pin['priceCents'] is int ? formatCents(pin['priceCents']) : '',
+          }
+    ];
+  }
+
   Future<MarketplaceTrainer> trainer(String id) async =>
       MarketplaceTrainer.fromJson(await _send('GET', '/trainers/${Uri.encodeComponent(id)}'));
 

@@ -141,6 +141,11 @@ class MarketplaceSlot {
 }
 
 class Offering {
+  final bool venuePublished;
+  final String serviceZip;
+  bool get publicPin => enabled && venuePublished && modes.contains('gym') &&
+      venueName.trim().isNotEmpty && venueAddress.trim().isNotEmpty &&
+      hasCoordinates && latitude!.abs() <= 90 && longitude!.abs() <= 180;
   final String trainerId;
   final String? tenantId;
   final bool enabled;
@@ -155,6 +160,8 @@ class Offering {
     required this.trainerId,
     this.tenantId,
     this.enabled = false,
+    this.venuePublished = false,
+    this.serviceZip = '',
     this.venueName = '',
     this.venueAddress = '',
     this.timezone = 'UTC',
@@ -176,6 +183,8 @@ class Offering {
       trainerId: _s(m['trainerId']),
       tenantId: m['tenantId'] == null ? null : _s(m['tenantId']),
       enabled: _b(m['enabled']),
+      venuePublished: _b(m['venuePublished']),
+      serviceZip: _s(m['serviceZip']),
       venueName: _s(m['venueName']),
       venueAddress: _s(m['venueAddress']),
       timezone: _s(m['timezone']).isEmpty ? 'UTC' : _s(m['timezone']),
@@ -193,6 +202,8 @@ class Offering {
   /// server-controlled and intentionally never sent.
   Map<String, dynamic> toWriteJson() => {
         'enabled': enabled,
+        'venuePublished': venuePublished,
+        'serviceZip': serviceZip,
         'venueName': venueName,
         'venueAddress': venueAddress,
         'latitude': latitude,
@@ -209,6 +220,8 @@ class Offering {
 
   Offering copyWith({
     bool? enabled,
+    bool? venuePublished,
+    String? serviceZip,
     String? venueName,
     String? venueAddress,
     String? timezone,
@@ -223,6 +236,8 @@ class Offering {
         trainerId: trainerId,
         tenantId: tenantId,
         enabled: enabled ?? this.enabled,
+        venuePublished: venuePublished ?? this.venuePublished,
+        serviceZip: serviceZip ?? this.serviceZip,
         venueName: venueName ?? this.venueName,
         venueAddress: venueAddress ?? this.venueAddress,
         timezone: timezone ?? this.timezone,

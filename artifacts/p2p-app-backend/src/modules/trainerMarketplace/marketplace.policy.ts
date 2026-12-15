@@ -17,6 +17,8 @@ export const slotSchema = z.object({
 export const offeringSchema = z.object({
   enabled: z.boolean(), venueName: z.string().trim().max(150).default(""),
   venueAddress: z.string().trim().max(400).default(""),
+  venuePublished: z.boolean().optional(),
+  serviceZip: z.string().trim().regex(/^(?:[0-9]{5})?$/).optional(),
   latitude: z.number().min(-90).max(90).nullable().default(null),
   longitude: z.number().min(-180).max(180).nullable().default(null),
   timezone: z.string().max(80).default("UTC"),

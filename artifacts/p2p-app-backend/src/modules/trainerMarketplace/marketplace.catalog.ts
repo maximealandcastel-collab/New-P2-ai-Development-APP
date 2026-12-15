@@ -1,3 +1,4 @@
+import { boundsSchema, locate, nearby, published } from "./marketplace.geo";
 import { randomUUID } from "crypto";
 import { ClientSession, Types } from "mongoose";
 import { UserModel } from "../user/user.model";
@@ -25,12 +26,15 @@ async function visibleTrainerFilter(viewer: Viewer) {
     { tenantId: { $exists: true, $nin: [null, ""] } });
   return { isActive: true, userId: viewer.tenantId ? { $in: owners } : { $nin: owners } };
 }
-export function offeringView(row: any) {
-  if (!row) return null;
+export function offeringView(row: any, owner = false) {
+  if (!row || (!owner && !row.enabled)) return null;
+  const show = owner || published(row);
   return {
     trainerId: String(row.trainerId), tenantId: row.tenantId || null, enabled: row.enabled,
-    venueName: row.venueName, venueAddress: row.venueAddress,
-    latitude: row.latitude ?? null, longitude: row.longitude ?? null,
+    venuePublished: owner ? !!row.venuePublished : published(row),
+    ...(owner ? {serviceZip: row.serviceZip || ""} : {}),
+    venueName: show ? row.venueName : "", venueAddress: show ? row.venueAddress : "",
+    latitude: show ? row.latitude ?? null : null, longitude: show ? row.longitude ?? null : null,
     timezone: row.timezone, serviceRadiusKm: row.serviceRadiusKm,
     homeVisitsApproved: row.homeVisitsApproved, videoReady: false,
     services: row.services.map((s: any) => ({
@@ -60,7 +64,7 @@ export async function trainerFor(viewer: Viewer, id: string, session?: ClientSes
   if (!trainer) return fail(404, "Trainer not found.");
   return trainer;
 }
-export async function catalog(viewer: Viewer, params: Record<string, any>) {
+export async function catalog(viewer: Viewer, params: Record<string, any>, mapOnly = false) {
   const page = Math.max(1, Math.min(1000, Math.floor(Number(params.page) || 1)));
   const limit = Math.max(1, Math.min(60, Math.floor(Number(params.limit) || 24)));
   const filter: any = await visibleTrainerFilter(viewer);
@@ -68,7 +72,7 @@ export async function catalog(viewer: Viewer, params: Record<string, any>) {
   if (q) {
     const regex = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
     const venues = await TrainerOfferingModel.distinct("trainerId", {
-      tenantId: viewer.tenantId, $or: [{ venueName: regex }, { venueAddress: regex }],
+      tenantId: viewer.tenantId, enabled: true, venuePublished: true, "services.mode": "gym", $or: [{ venueName: regex }, { venueAddress: regex }],
     });
     filter.$or = [{ name: regex }, { specialty: regex }, { bio: regex }, { _id: { $in: venues } }];
   }
@@ -86,22 +90,43 @@ export async function catalog(viewer: Viewer, params: Record<string, any>) {
   if (params.radiusKm !== undefined && (!Number.isFinite(Number(params.radiusKm)) ||
     Number(params.radiusKm) <= 0 || Number(params.radiusKm) > 500 || lat === null))
     fail(400, "A radius requires valid coordinates and must be at most 500 km.");
+  if (mapOnly) {
+    const b = boundsSchema.parse(params);
+    if (params.mode && params.mode !== "gym") return {pins: []};
+    const ids = await TrainerOfferingModel.distinct("trainerId", {
+      tenantId: viewer.tenantId, enabled: true, venuePublished: true, "services.mode": "gym",
+      latitude: {$gte: b.south, $lte: b.north},
+      longitude: b.west <= b.east ? {$gte: b.west, $lte: b.east} : {$not: {$gt: b.east, $lt: b.west}},
+    });
+    filter._id = {$in: ids};
+  }
   // Geographic filtering precedes pagination; unlocated trainers remain discoverable
   // without a radius but never receive an invented map position or distance.
-  let rows = await TrainerModel.find(filter).sort({ name: 1, _id: 1 }).lean();
+  const rows = await TrainerModel.find(filter).sort({ name: 1, _id: 1 }).limit(mapOnly ? 500 : 0).lean();
   const offers = await TrainerOfferingModel.find({
     trainerId: { $in: rows.map(t => t._id) }, tenantId: viewer.tenantId,
   }).lean();
   const byId = new Map(offers.map(o => [String(o.trainerId), o]));
-  let trainers = rows.map(t => {
+  if (mapOnly) {
+    const pins = rows.flatMap(t => {
+      const o = byId.get(String(t._id));
+      if (!o || !published(o)) return [];
+      return [{id: String(t._id), name: t.name, venue: o.venueName,
+        lat: o.latitude, lng: o.longitude,
+        priceCents: Math.min(...o.services.filter(s => s.mode === "gym").map(s => s.priceCents))}];
+    });
+    return {pins};
+  }
+  const trainers = rows.flatMap(t => {
     const offering = byId.get(String(t._id));
     const result: any = trainerView(t, offering);
-    if (lat !== null && offering?.latitude != null && offering?.longitude != null)
-      result.distanceKm = Math.round(distanceKm(lat, lng!, offering.latitude, offering.longitude) * 100) / 100;
-    return result;
+    if (lat !== null) {
+      const match = nearby(offering, lat, lng!, Number(params.radiusKm ?? Infinity), params.mode);
+      if (!match && params.radiusKm !== undefined) return [];
+      Object.assign(result, match);
+    }
+    return [result];
   });
-  if (params.radiusKm !== undefined)
-    trainers = trainers.filter(t => t.distanceKm !== undefined && t.distanceKm <= Number(params.radiusKm));
   if (lat !== null) trainers.sort((a, b) => (a.distanceKm ?? Infinity) - (b.distanceKm ?? Infinity));
   const offset = (page - 1) * limit;
   return {
@@ -119,7 +144,7 @@ export async function ownTrainer(viewer: Viewer) {
 export async function ownOffering(viewer: Viewer) {
   const trainer = await ownTrainer(viewer);
   const row = await TrainerOfferingModel.findOne({ trainerId: trainer._id, tenantId: viewer.tenantId }).lean();
-  return { trainerId: String(trainer._id), offering: offeringView(row) };
+  return { trainerId: String(trainer._id), offering: offeringView(row, true) };
 }
 export async function saveOffering(viewer: Viewer, raw: unknown) {
   const input = offeringSchema.parse(raw);
@@ -135,7 +160,17 @@ export async function saveOffering(viewer: Viewer, raw: unknown) {
     id: s.id || randomUUID(), mode: s.mode, startsAt: new Date(s.startsAt),
     endsAt: new Date(s.endsAt), reservedBy: null,
   }))];
-  const update = { ...input, tenantId: viewer.tenantId, slots };
+  const venuePublished = input.venuePublished ?? (!!current?.venuePublished &&
+    input.venueAddress === current.venueAddress && input.latitude === current.latitude &&
+    input.longitude === current.longitude);
+  if (venuePublished && !published({...input, venuePublished, homeVisitsApproved: false}))
+    return fail(400, "Publish an enabled gym service with a named public venue, address and coordinates.");
+  const serviceZip = input.serviceZip ?? current?.serviceZip ?? "";
+  const area = serviceZip && serviceZip !== current?.serviceZip ? await locate(serviceZip, true) : null;
+  const update = { ...input, venuePublished, serviceZip,
+    areaLatitude: serviceZip ? area?.latitude ?? current?.areaLatitude : null,
+    areaLongitude: serviceZip ? area?.longitude ?? current?.areaLongitude : null,
+    tenantId: viewer.tenantId, slots };
   let saved;
   if (current) {
     saved = await TrainerOfferingModel.findOneAndUpdate(
@@ -145,5 +180,5 @@ export async function saveOffering(viewer: Viewer, raw: unknown) {
   } else {
     saved = await TrainerOfferingModel.create({ trainerId: trainer._id, ...update });
   }
-  return { trainerId: String(trainer._id), offering: offeringView(saved) };
+  return { trainerId: String(trainer._id), offering: offeringView(saved, true) };
 }

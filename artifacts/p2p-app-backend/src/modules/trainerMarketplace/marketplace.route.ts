@@ -1,3 +1,4 @@
+import { locate } from "./marketplace.geo";
 import { Router, Request, Response } from "express";
 import { z, ZodError } from "zod";
 import { guardRole } from "../../middlewares/roleGuard";
@@ -27,9 +28,35 @@ function endpoint(operation: Operation) {
 }
 const router = Router();
 router.use(guardRole(["user", "trainer", "admin"]));
-router.get("/catalog", endpoint((req, viewer) => catalog(viewer, req.query)));
+// Per-process burst control. Deployments with replicas should also enforce a shared edge limit.
+const requests = new Map<string, {until: number; count: number}>();
+function throttle(max: number) {
+  return (req: Request, res: Response, next: () => void) => {
+    const key = req.path + ":" + (req.user as any)?.id;
+    const now = Date.now();
+    if (requests.size > 5000) {
+      requests.forEach((value, k) => { if (value.until <= now) requests.delete(k); });
+    }
+    let bucket = requests.get(key);
+    if (!bucket || bucket.until <= now) {
+      bucket = {until: now + 60000, count: 0};
+      requests.set(key, bucket);
+    }
+    if (++bucket.count > max) {
+      res.status(429).json({success:false, message:"Too many searches. Please retry shortly."});
+      return;
+    }
+    next();
+  };
+}
+router.get("/map", throttle(90), endpoint((req, viewer) => catalog(viewer, req.query, true)));
+router.post("/geocode", throttle(12), endpoint(async (req) => {
+  const address = z.string().trim().min(3).max(400).parse(req.body?.address);
+  return locate(address);
+}));
+router.get("/catalog", throttle(120), endpoint((req, viewer) => catalog(viewer, req.query)));
 router.get("/me/offering", endpoint((_req, viewer) => ownOffering(viewer)));
-router.put("/me/offering", guardRole(["trainer"]), endpoint((req, viewer) => saveOffering(viewer, req.body)));
+router.put("/me/offering", guardRole(["trainer"]), throttle(20), endpoint((req, viewer) => saveOffering(viewer, req.body)));
 router.get("/trainers/:id", endpoint(async (req, viewer) => {
   const trainer = await trainerFor(viewer, req.params.id);
   const offering = await TrainerOfferingModel.findOne({ trainerId: trainer._id, tenantId: viewer.tenantId }).lean();

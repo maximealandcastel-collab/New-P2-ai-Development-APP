@@ -15,6 +15,9 @@ const offering = new Schema({
   tenantId: { type: String, default: null, index: true },
   enabled: { type: Boolean, default: false },
   venueName: { type: String, default: "" }, venueAddress: { type: String, default: "" },
+  venuePublished: { type: Boolean, default: false },
+  serviceZip: { type: String, default: "" },
+  areaLatitude: Number, areaLongitude: Number,
   latitude: { type: Number, default: null }, longitude: { type: Number, default: null },
   timezone: { type: String, default: "UTC" }, serviceRadiusKm: { type: Number, default: 0 },
   // Only a separately authorized clearance process can set these.
@@ -22,6 +25,7 @@ const offering = new Schema({
   videoReady: { type: Boolean, default: false },
   services: { type: [service], default: [] }, slots: { type: [slot], default: [] },
 }, { timestamps: true });
+offering.index({ tenantId: 1, enabled: 1, venuePublished: 1, latitude: 1, longitude: 1 });
 export const TrainerOfferingModel = model("TrainerMarketplaceOffering", offering);
 
 const booking = new Schema({

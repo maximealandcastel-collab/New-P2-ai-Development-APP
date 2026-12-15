@@ -29,7 +29,9 @@ void main() {
   check((o['slots'] as List).length == 1, 'reserved/past omitted');
   final ws = (o['slots'] as List).first as Map;
   check(ws.keys.toSet().difference({'id', 'startsAt', 'endsAt', 'mode'}).isEmpty, 'strict slot keys');
-  check(o.keys.toSet().difference({'enabled', 'venueName', 'venueAddress', 'latitude', 'longitude', 'timezone', 'serviceRadiusKm', 'services', 'slots'}).isEmpty, 'offering write keys');
+  check(o.keys.toSet().difference({'enabled', 'venuePublished', 'serviceZip', 'venueName', 'venueAddress', 'latitude', 'longitude', 'timezone', 'serviceRadiusKm', 'services', 'slots'}).isEmpty, 'offering write keys');
+  check(o['venuePublished'] == false && o['serviceZip'] == '', 'publication is opt-in');
+  check(!o.containsKey('areaLatitude') && !o.containsKey('areaLongitude'), 'no private service center supplied');
   final b = MarketplaceBooking.fromJson({'status': 'confirmed', 'mode': 'virtual', 'isTrainer': true});
   check(!b.allowedTransitions.contains('en_route'), 'virtual no en_route');
   check(MarketplaceBooking.fromJson({'status': 'pending'}).allowedTransitions.join() == 'cancelled', 'customer cancel');
