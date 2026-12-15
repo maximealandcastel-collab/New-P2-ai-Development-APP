@@ -13,7 +13,8 @@ import 'package:pler_to_pler_app/features/gyms/data/services/enterprise_service.
 import 'package:pler_to_pler_app/features/gyms/presentation/widgets/tenant_image.dart';
 
 class MemberSignupScreen extends StatefulWidget {
-  const MemberSignupScreen({super.key});
+  const MemberSignupScreen({super.key, this.onPreviewContinue});
+  final VoidCallback? onPreviewContinue;
   @override
   State<MemberSignupScreen> createState() => _MemberSignupScreenState();
 }
@@ -148,8 +149,12 @@ class _MemberSignupScreenState extends State<MemberSignupScreen> {
   }
 
   void next() {
+    if (widget.onPreviewContinue != null && step < 4 && !canContinue) {
+      changeStep(step + 1);
+      return;
+    }
     if (!canContinue) return;
-    if (step == 0 && !form.currentState!.validate()) return;
+    if (widget.onPreviewContinue == null && step == 0 && !form.currentState!.validate()) return;
     if (step == 3 && noGym) {
       openNoGymTransition();
       return;
@@ -173,6 +178,10 @@ class _MemberSignupScreenState extends State<MemberSignupScreen> {
   }
 
   void openAccountSetup() {
+    if (widget.onPreviewContinue != null) {
+      widget.onPreviewContinue!();
+      return;
+    }
     final draft = <String, dynamic>{
       'firstName': first.text.trim(),
       'lastName': last.text.trim(),
@@ -440,7 +449,7 @@ class _MemberSignupScreenState extends State<MemberSignupScreen> {
                         borderRadius: BorderRadius.circular(18),
                       ),
                     ),
-                    onPressed: canContinue ? next : null,
+                    onPressed: canContinue || widget.onPreviewContinue != null ? next : null,
                     child: Text(
                       step == 4
                           ? (noGym
@@ -457,7 +466,7 @@ class _MemberSignupScreenState extends State<MemberSignupScreen> {
                   if (step == 0) ...[
                     const SizedBox(height: 12),
                     TextButton(
-                      onPressed: () => Get.toNamed(AppRoute.loginScreen),
+                      onPressed: widget.onPreviewContinue ?? () => Get.toNamed(AppRoute.loginScreen),
                       child: const Text.rich(
                         TextSpan(
                           text: 'Already have an account? ',

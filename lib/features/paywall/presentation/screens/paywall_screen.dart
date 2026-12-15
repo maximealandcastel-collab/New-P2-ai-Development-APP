@@ -1,3 +1,4 @@
+import 'package:pler_to_pler_app/features/authentication/presentation/screens/onboarding_preview.dart';
 import 'package:pler_to_pler_app/core/themes/app_typography.dart';
 import 'package:pler_to_pler_app/core/themes/brand_colors.dart';
 import 'package:pler_to_pler_app/features/gyms/presentation/widgets/tenant_image.dart';
@@ -47,6 +48,31 @@ class _PaywallScreenState extends State<PaywallScreen> {
         );
       }
     });
+  }
+
+  bool _previewOpen = false;
+
+  bool _tryPreview(String value) {
+    if (_previewOpen) return true;
+    if (!OnboardingPreview.matches(value)) return false;
+    _previewOpen = true;
+    FocusScope.of(context).unfocus();
+    controller.accessCodeController.clear();
+    controller.accessCodeError.value = '';
+    Navigator.of(context)
+        .push<void>(
+          MaterialPageRoute(builder: (_) => const OnboardingPreview()),
+        )
+        .whenComplete(() => _previewOpen = false);
+    return true;
+  }
+
+  void _unlock() {
+    if (!_tryPreview(controller.accessCodeController.text) &&
+        !controller.accessCodeLoading.value &&
+        !controller.purchaseLoading.value) {
+      controller.redeemAccessCode();
+    }
   }
 
   void _trainerSignup() {
@@ -1350,6 +1376,8 @@ class _PaywallScreenState extends State<PaywallScreen> {
           ),
           TextField(
             controller: controller.accessCodeController,
+            onChanged: _tryPreview,
+            onSubmitted: (_) => _unlock(),
             textCapitalization: TextCapitalization.characters,
             autocorrect: false,
             enableSuggestions: false,
@@ -1411,7 +1439,7 @@ class _PaywallScreenState extends State<PaywallScreen> {
                     ? null
                     : () {
                         FocusScope.of(context).unfocus();
-                        controller.redeemAccessCode();
+                        _unlock();
                       },
                 child: controller.accessCodeLoading.value
                     ? const SizedBox.square(

@@ -15,6 +15,9 @@ class ProfileCompleteController extends GetxController {
   final AuthService _authService;
   final ProfileService _profileService;
 
+  static ProfileCompleteController of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<PreviewProfileScope>()?.draft ?? to;
+
   static ProfileCompleteController get to => Get.find();
 
   ProfileCompleteController({
@@ -259,4 +262,13 @@ class ProfileCompleteController extends GetxController {
     motivationStyleController.dispose();
     super.onClose();
   }
+}
+
+/// Route-local form data. Never replace the real signup controller in GetX.
+class PreviewProfileScope extends InheritedWidget {
+  const PreviewProfileScope({super.key, required this.draft, required super.child});
+  final ProfileCompleteController draft;
+
+  @override
+  bool updateShouldNotify(PreviewProfileScope oldWidget) => draft != oldWidget.draft;
 }

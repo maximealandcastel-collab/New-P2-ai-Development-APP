@@ -11,7 +11,9 @@ import 'package:pler_to_pler_app/features/authentication/presentation/screens/co
 import 'package:pler_to_pler_app/features/authentication/presentation/screens/widgets/complete_profile_flow_screen.dart';
 
 class TrainerCompleteProfileScreen extends StatelessWidget {
-  const TrainerCompleteProfileScreen({super.key});
+  const TrainerCompleteProfileScreen({super.key, this.onPreviewEnd});
+
+  final VoidCallback? onPreviewEnd;
 
   static const _pages = [
     BioPage(),
@@ -24,7 +26,7 @@ class TrainerCompleteProfileScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Obx(() {
-      final controller = ProfileCompleteController.to;
+      final controller = ProfileCompleteController.of(context);
 
       return CompleteProfileFlowScreen(
         pages: _pages,
@@ -32,6 +34,14 @@ class TrainerCompleteProfileScreen extends StatelessWidget {
         isLoading: controller.trainerState.isLoading,
         logoBottomSpacing: 40.h,
         onNextPressed: (currentIndex, navigateToPage, validateAfterNav) async {
+          if (onPreviewEnd != null) {
+            if (currentIndex + 1 < _pages.length) {
+              navigateToPage(currentIndex + 1);
+            } else {
+              onPreviewEnd!();
+            }
+            return;
+          }
           final formValid =
               controller.trainerFormKey.currentState?.validate() ?? false;
           if (!formValid) return;

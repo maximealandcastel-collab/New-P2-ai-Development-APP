@@ -10,7 +10,7 @@ class PhysicalInfoPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final controller = ProfileCompleteController.to;
+    final controller = ProfileCompleteController.of(context);
 
     return Column(
       mainAxisSize: MainAxisSize.min,
