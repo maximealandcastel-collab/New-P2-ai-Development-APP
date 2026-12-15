@@ -52,6 +52,14 @@ class TrainerCompleteProfileScreen extends StatefulWidget {
 }
 
 class _TrainerState extends State<TrainerCompleteProfileScreen> {
+  @override
+  void initState() {
+    super.initState();
+    if (widget.onPreviewEnd == null) {
+      ProfileCompleteController.to.prefillTrainerNames();
+    }
+  }
+
   static const steps = [
     (
       'TRAINER SIGN UP',

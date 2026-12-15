@@ -43,15 +43,20 @@ Widget _price(
           const Text('PROFILE PREVIEW', style: _label),
           const SizedBox(height: 12),
           Text(
-            c.usernameController.text.trim().isEmpty
+            c.trainerFullName.isEmpty
                 ? 'Your trainer profile'
-                : c.usernameController.text.trim(),
+                : c.trainerFullName,
             style: const TextStyle(
               color: _ink,
               fontWeight: FontWeight.bold,
               fontSize: 21,
             ),
           ),
+          if (c.usernameController.text.trim().isNotEmpty)
+            Text(
+              '@${c.usernameController.text.trim().replaceFirst(RegExp(r"^@"), "")}',
+              style: const TextStyle(color: _gray),
+            ),
           Text(
             c.specialityController.text,
             style: const TextStyle(color: _orange, fontWeight: FontWeight.bold),

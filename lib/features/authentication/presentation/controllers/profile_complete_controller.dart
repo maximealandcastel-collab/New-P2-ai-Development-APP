@@ -74,6 +74,18 @@ class ProfileCompleteController extends GetxController {
   }
 
   // ─── Trainer fields ───────────────────────
+  final trainerFirstName = TextEditingController();
+  final trainerLastName = TextEditingController();
+
+  void prefillTrainerNames() {
+    final user = _profileService.getCachedUserData();
+    trainerFirstName.text = user?.firstName ?? '';
+    trainerLastName.text = user?.lastName ?? '';
+  }
+
+  String get trainerFullName =>
+      '${trainerFirstName.text.trim()} ${trainerLastName.text.trim()}'.trim();
+
   final usernameController = TextEditingController();
   final bioController = TextEditingController();
   final specialityController = TextEditingController();
@@ -124,7 +136,9 @@ class ProfileCompleteController extends GetxController {
   bool isTrainerTextStepValid(int step) {
     switch (step) {
       case 0:
-        return usernameController.text.trim().isNotEmpty &&
+        return trainerFirstName.text.trim().isNotEmpty &&
+            trainerLastName.text.trim().isNotEmpty &&
+            usernameController.text.trim().isNotEmpty &&
             bioController.text.trim().isNotEmpty;
       case 2:
         return specialityController.text.trim().isNotEmpty;
@@ -165,6 +179,15 @@ class ProfileCompleteController extends GetxController {
   Future<void> registerTrainer() async {
     try {
       _trainerState.value = LoadingState.loading;
+      final user = _profileService.getCachedUserData();
+      final first = trainerFirstName.text.trim();
+      final last = trainerLastName.text.trim();
+      if (first != user?.firstName || last != user?.lastName) {
+        await _profileService.updateUserProfile({
+          'firstName': first,
+          'lastName': last,
+        });
+      }
       await _authService.registerTrainer(
         TrainerProfileModel(
           name: usernameController.text.trim(),
@@ -270,6 +293,8 @@ class ProfileCompleteController extends GetxController {
 
   @override
   void onClose() {
+    trainerFirstName.dispose();
+    trainerLastName.dispose();
     usernameController.dispose();
     bioController.dispose();
     specialityController.dispose();
