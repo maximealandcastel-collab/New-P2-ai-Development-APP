@@ -41,6 +41,31 @@ void main() {
     },
   );
 
+  test('gym intake omits local artwork and keeps uploaded logos', () async {
+    for (final logo in [
+      'assets/images/gym_logos/kmf_fitness_club.jpg',
+      'https://example.test/upload.jpg',
+    ]) {
+      final application = {'logoUrl': logo};
+      final service = EnterpriseService(
+        baseUrl: 'https://example.test',
+        client: MockClient((request) async {
+          final body = jsonDecode(request.body);
+          if (logo.startsWith('assets/')) {
+            expect(body.containsKey('logoUrl'), isFalse);
+          } else {
+            expect(body['logoUrl'], logo);
+          }
+          return http.Response(
+            '{"success":true,"data":{"applicationId":"1","status":"pending_review"}}',
+            201,
+          );
+        }),
+      );
+      await service.submitGymApplication(application);
+      expect(application['logoUrl'], logo);
+    }
+  });
   test('invalid receipt cannot activate a gym or claim submission', () async {
     for (final data in [
       {'applicationId': '', 'status': 'pending_review'},
