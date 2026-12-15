@@ -1,3 +1,4 @@
+import 'package:pler_to_pler_app/features/subscribe/domain/restore_guard.dart';
 import 'package:pler_to_pler_app/features/subscribe/data/models/iap_verify_result_model.dart';
 import 'package:pler_to_pler_app/features/subscribe/domain/store_subscription_products.dart';
 import 'dart:async';
@@ -242,6 +243,7 @@ class PaywallController extends GetxController {
         purchase.productID,
         promotionalProductId: appliedPromoProductId.value,
       )) continue;
+      _restoreGuard.onStoreEvent();
       switch (purchase.status) {
         case PurchaseStatus.pending:
           purchaseLoading.value = true;
@@ -251,6 +253,7 @@ class PaywallController extends GetxController {
         case PurchaseStatus.restored:
           final key = '${purchase.productID}:${purchase.purchaseID}';
           if (!_verifying.add(key)) continue;
+          purchaseLoading.value = true;
           try {
             final verified = await _verifyWithBackend(purchase);
             if (verified) {
@@ -551,14 +554,17 @@ class PaywallController extends GetxController {
     if (purchaseLoading.value) return;
     purchaseError.value = '';
     purchaseLoading.value = true;
-    try {
-      await _iap.restorePurchases();
-    } catch (_) {
-      purchaseError.value = 'Could not restore purchases. Please try again.';
-    } finally {
-      purchaseLoading.value = false;
-    }
+    await _restoreGuard.run(
+      restore: () => _iap.restorePurchases(),
+      onEmpty: () => purchaseLoading.value = false,
+      onFailure: () {
+        purchaseLoading.value = false;
+        purchaseError.value = 'Could not restore purchases. Please try again.';
+      },
+    );
   }
+
+  final _restoreGuard = RestoreGuard();
 
   @override
   void onClose() {
