@@ -53,37 +53,35 @@ class SmarterCareScreen extends StatelessWidget {
 
           // ── Main content ────────────────────────────────────────
           SafeArea(
-            child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: 24.w),
+            child: SingleChildScrollView(
+              padding: EdgeInsets.fromLTRB(24.w, 0, 24.w, 24.h),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   SizedBox(height: 160.h),
 
                   // ── Headline ─────────────────────────────────────
-                  // Was w900 — the heaviest weight Flutter has, on the largest
-                  // type in the app. This screen is the clearest example of the
-                  // "heavier typography, lost the premium feel" the brief
-                  // describes. The line breaks here are intentional (they set
-                  // the poster-like shape); the ones in the body copy below
-                  // were not.
-                  RichText(
-                    text: TextSpan(
-                      style: TextStyle(
-                        color: Colors.black,
-                        fontSize: 34.sp,
-                        fontWeight: AppFontWeight.display,
-                        height: 1.05,
-                        letterSpacing: -0.5,
-                      ),
+                  Text.rich(
+                    TextSpan(
                       children: [
-                        TextSpan(text: 'Smarter care'),
+                        const TextSpan(text: 'Smarter care'),
                         TextSpan(
                           text: '.',
                           style: TextStyle(color: Theme.of(context).colorScheme.primary),
                         ),
-                        TextSpan(text: '\neffortless\nworkflow'),
+                        const TextSpan(text: '\nEffortless workflow'),
+                        TextSpan(
+                          text: '.',
+                          style: TextStyle(color: Theme.of(context).colorScheme.primary),
+                        ),
                       ],
+                    ),
+                    style: TextStyle(
+                      color: const Color(0xFF111827),
+                      fontSize: 29.sp,
+                      fontWeight: FontWeight.w600,
+                      height: 1.16,
+                      letterSpacing: -0.6,
                     ),
                   ),
 
