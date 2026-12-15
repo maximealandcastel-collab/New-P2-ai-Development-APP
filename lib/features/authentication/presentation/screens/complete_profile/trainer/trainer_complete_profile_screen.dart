@@ -1,3 +1,4 @@
+import 'package:pler_to_pler_app/features/authentication/presentation/screens/widgets/onboarding_intro.dart';
 import 'package:pler_to_pler_app/features/authentication/presentation/screens/widgets/onboarding_quote.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -243,7 +244,7 @@ class _TrainerState extends State<TrainerCompleteProfileScreen> {
                         ),
                       ),
                       const SizedBox(height: 14),
-                      Text(
+                      OnboardingIntro(
                         info.$3,
                         style: const TextStyle(
                           fontSize: 16,

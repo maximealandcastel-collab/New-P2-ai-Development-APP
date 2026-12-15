@@ -1,3 +1,4 @@
+import 'package:pler_to_pler_app/features/authentication/presentation/screens/widgets/onboarding_intro.dart';
 import 'package:pler_to_pler_app/features/authentication/presentation/screens/widgets/onboarding_quote.dart';
 import 'package:pler_to_pler_app/core/themes/app_typography.dart';
 import 'package:pler_to_pler_app/features/gyms/data/models/onboarding_gym_suggestions.dart';
@@ -307,7 +308,7 @@ class _MemberSignupScreenState extends State<MemberSignupScreen> {
                       ),
                     ),
                     const SizedBox(height: 16),
-                    Text(
+                    OnboardingIntro(
                       descriptions[step],
                       style: const TextStyle(
                         color: muted,
