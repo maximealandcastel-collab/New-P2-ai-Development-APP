@@ -1,3 +1,4 @@
+import 'profile_created_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../controllers/profile_complete_controller.dart';
@@ -116,6 +117,12 @@ class _DraftState extends State<_Draft> {
     profileService: Get.find(),
   );
   bool profile = false;
+  bool created = false;
+
+  void showCreated() {
+    FocusManager.instance.primaryFocus?.unfocus();
+    setState(() => created = true);
+  }
 
   @override
   void dispose() {
@@ -126,10 +133,19 @@ class _DraftState extends State<_Draft> {
   @override
   Widget build(BuildContext context) => PreviewProfileScope(
     draft: draft,
-    child: widget.trainer
-        ? TrainerCompleteProfileScreen(onPreviewEnd: widget.finish)
+    child: created
+        ? ProfileCreatedScreen(
+            trainer: widget.trainer,
+            firstName: widget.trainer
+                ? draft.trainerFirstName.text
+                : draft.preferredNameController.text,
+            preview: true,
+            onContinue: widget.finish,
+          )
+        : widget.trainer
+        ? TrainerCompleteProfileScreen(onPreviewEnd: showCreated)
         : profile
-        ? UserCompleteProfileScreen(onPreviewEnd: widget.finish)
+        ? UserCompleteProfileScreen(onPreviewEnd: showCreated)
         : MemberSignupScreen(
             onPreviewContinue: (answers) {
               draft.applyMemberDraft(answers);

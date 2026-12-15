@@ -1,3 +1,4 @@
+import '../screens/profile_created_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:pler_to_pler_app/core/enums/loading_state.dart';
@@ -176,6 +177,18 @@ class ProfileCompleteController extends GetxController {
   final trainerFormKey = GlobalKey<FormState>();
   final userFormKey = GlobalKey<FormState>();
 
+  void _showCreated({required bool trainer}) {
+    final user = _profileService.getCachedUserData();
+    final name = trainer ? trainerFirstName.text : preferredNameController.text;
+    final screen = ProfileCreatedScreen(
+      trainer: trainer,
+      firstName: name.trim().isEmpty ? user?.firstName ?? '' : name,
+      photoUrl: user?.profilePicture,
+      onContinue: () => Get.offAllNamed(AppRoute.bottonNavBar),
+    );
+    Get.offAll(() => screen);
+  }
+
   Future<void> registerTrainer() async {
     try {
       _trainerState.value = LoadingState.loading;
@@ -205,7 +218,7 @@ class ProfileCompleteController extends GetxController {
         ),
       );
       _trainerState.value = LoadingState.loaded;
-      Get.offAllNamed(AppRoute.aiInstructionScreen);
+      _showCreated(trainer: true);
     } catch (e) {
       ToastMessageHelper.show(e.errorMessage);
       _trainerState.value = LoadingState.error;
@@ -276,7 +289,7 @@ class ProfileCompleteController extends GetxController {
         ),
       );
       _userState.value = LoadingState.loaded;
-      Get.offAllNamed(AppRoute.subscribeSelectScreen);
+      _showCreated(trainer: false);
     } catch (e) {
       ToastMessageHelper.show(e.errorMessage);
       _userState.value = LoadingState.error;
