@@ -1,3 +1,4 @@
+import 'package:pler_to_pler_app/features/subscribe/domain/restore_guard.dart';
 import 'dart:async';
 import 'dart:io';
 
@@ -232,8 +233,10 @@ class PaymentDetailsController extends GetxController {
   Future<void> _onPurchaseUpdate(List<PurchaseDetails> purchases) async {
     for (final purchase in purchases) {
       if (!StoreSubscriptionProducts.handles(purchase.productID)) continue;
+      _restoreGuard.onStoreEvent();
       switch (purchase.status) {
         case PurchaseStatus.pending:
+          _purchaseLoadingState.value = LoadingState.loading;
           if (kDebugMode) debugPrint('Purchase pending: ${purchase.productID}');
           break;
 
@@ -289,19 +292,22 @@ class PaymentDetailsController extends GetxController {
   /// also stranded anyone who reinstalled or changed device. Restored purchases
   /// arrive through the same purchaseStream as new ones.
   Future<void> restorePurchases() async {
-    try {
-      _purchaseLoadingState.value = LoadingState.loading;
-      await InAppPurchase.instance.restorePurchases();
-      _purchaseLoadingState.value = LoadingState.initial;
-      ToastMessageHelper.show(
-        'Checking for previous purchases…',
-      );
-    } catch (e) {
-      _purchaseLoadingState.value = LoadingState.error;
-      ToastMessageHelper.show('Could not restore purchases. Please try again.');
-      if (kDebugMode) debugPrint('restorePurchases error: $e');
-    }
+    if (_purchaseLoadingState.value == LoadingState.loading) return;
+    _purchaseLoadingState.value = LoadingState.loading;
+    await _restoreGuard.run(
+      restore: () => InAppPurchase.instance.restorePurchases(),
+      onEmpty: () {
+        _purchaseLoadingState.value = LoadingState.initial;
+        ToastMessageHelper.show('Checking for previous purchases…');
+      },
+      onFailure: () {
+        _purchaseLoadingState.value = LoadingState.error;
+        ToastMessageHelper.show('Could not restore purchases. Please try again.');
+      },
+    );
   }
+
+  final _restoreGuard = RestoreGuard();
 
   Future<void> _handleSuccessfulPurchase(PurchaseDetails purchase) async {
     try {
@@ -315,6 +321,7 @@ class PaymentDetailsController extends GetxController {
       }
 
       if (_verifiedPurchaseIds.contains(purchaseId)) {
+        _purchaseLoadingState.value = LoadingState.loaded;
         if (purchase.pendingCompletePurchase) {
           await InAppPurchase.instance.completePurchase(purchase);
         }
