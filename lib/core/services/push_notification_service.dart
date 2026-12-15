@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
-import 'package:firebase_core/firebase_core.dart';
+import 'package:pler_to_pler_app/firebase_options.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
@@ -59,11 +59,11 @@ class PushNotificationService with WidgetsBindingObserver {
     if (kIsWeb || (!Platform.isIOS && !Platform.isAndroid)) return;
 
     try {
-      if (Firebase.apps.isEmpty) await Firebase.initializeApp();
+      await ensureFirebase();
       await _initializeLocalNotifications();
 
+      if (!_ready) WidgetsBinding.instance.addObserver(this);
       _ready = true;
-      WidgetsBinding.instance.addObserver(this);
 
       await _tokenSubscription?.cancel();
       _tokenSubscription = FirebaseMessaging.instance.onTokenRefresh.listen(
