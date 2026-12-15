@@ -188,18 +188,24 @@ class _PaywallScreenState extends State<PaywallScreen> {
               alignment: Alignment.centerLeft,
               child: Row(
                 children: [
-                  SizedBox.square(
-                    dimension: 33,
-                    child: ClipOval(
-                      child: tenant.isWhiteLabeled
-                          ? TenantImage(
-                              tenant.logoAssetPath ??
-                                  'assets/images/app_logo.png',
-                            )
-                          : const PaywallPhoto(Rect.fromLTWH(224, 14, 112, 112)),
+                  if (tenant.isWhiteLabeled)
+                    SizedBox.square(
+                      dimension: 33,
+                      child: ClipOval(
+                        child: TenantImage(
+                          tenant.logoAssetPath ?? 'assets/images/app_logo.png',
+                        ),
+                      ),
+                    )
+                  else
+                    Image.asset(
+                      'assets/images/logo.png',
+                      width: 38,
+                      height: 38,
+                      fit: BoxFit.contain,
+                      excludeFromSemantics: true,
                     ),
-                  ),
-                  const SizedBox(width: 7),
+                  SizedBox(width: tenant.isWhiteLabeled ? 7 : 4),
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
