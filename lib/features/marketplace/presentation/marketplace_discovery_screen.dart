@@ -724,10 +724,10 @@ class _MapTrainerCard extends StatelessWidget {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Flexible(
+                    const Flexible(
                       child: Text(
-                        price != null && open ? 'Book Now' : 'View Profile',
-                        style: const TextStyle(
+                        'Book Now',
+                        style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w800,
                         ),
