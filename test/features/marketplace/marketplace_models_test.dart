@@ -128,4 +128,47 @@ void main() {
     );
     expect(jsonDecode(seen.body)['idempotencyKey'], 'k');
   });
+  test('map preserves dateline bounds and drops unusable pins', () async {
+    final svc = MarketplaceService(
+      baseUrl: 'https://api.test/api/v1',
+      tokenReader: () async => 'tok',
+      client: MockClient((r) async {
+        expect(r.url.path, '/api/v1/trainer-marketplace/map');
+        expect(r.url.queryParameters, {
+          'west': '170.0', 'east': '-170.0', 'south': '-10.0',
+          'north': '10.0', 'q': 'Club', 'mode': 'gym',
+        });
+        return http.Response(jsonEncode({
+          'success': true,
+          'data': {
+            'pins': [
+              {'id': 'ok', 'lat': 0, 'lng': 180, 'serviceZip': '12345'},
+              {'id': ' ', 'lat': 0, 'lng': 180},
+              {'id': 'bad', 'lat': 91, 'lng': 180},
+              {'id': 'bad', 'lat': 0, 'lng': -181},
+            ],
+          },
+        }), 200);
+      }),
+    );
+    final pins = await svc.mapPins([170, -10, -170, 10], ' Club ', 'gym');
+    expect(pins.single['id'], 'ok');
+    expect(pins.single.containsKey('serviceZip'), isFalse);
+  });
+
+  test('invalid geocoder coordinates never become a map center', () async {
+    final svc = MarketplaceService(
+      baseUrl: 'https://api.test/api/v1',
+      tokenReader: () async => 'tok',
+      client: MockClient((r) async {
+        expect(r.method, 'POST');
+        expect(r.url.path, '/api/v1/trainer-marketplace/geocode');
+        expect(jsonDecode(r.body), {'address': 'Studio'});
+        return http.Response(
+          '{"success":true,"data":{"latitude":-91,"longitude":0}}', 200,
+        );
+      }),
+    );
+    await expectLater(svc.locate(' Studio '), throwsA(isA<MarketplaceException>()));
+  });
 }
