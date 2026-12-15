@@ -24,8 +24,34 @@ class SmarterCareScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final accent = BrandColors.of(context).primary;
+    const paper = Color(0xFFFFFCFB);
+    final largeText = MediaQuery.textScalerOf(context).scale(16) > 18;
+    final headline = Text.rich(
+      TextSpan(children: [
+        const TextSpan(text: 'Smarter Care'),
+        TextSpan(
+          text: '.',
+          style: TextStyle(color: accent, fontWeight: FontWeight.w700),
+        ),
+        const TextSpan(
+          text: '\nEffortless',
+          style: TextStyle(fontWeight: FontWeight.w700),
+        ),
+        const TextSpan(text: ' Workflow'),
+      ]),
+      softWrap: largeText,
+      style: TextStyle(
+        color: const Color(0xFF090A10),
+        fontSize: 37.w,
+        fontWeight: FontWeight.w300,
+        height: 1.065,
+        letterSpacing: -0.95.w,
+      ),
+    );
+    final topInset = MediaQuery.paddingOf(context).top;
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: paper,
       body: Stack(
         children: [
           // ── Orange gradient blob at the top ─────────────────────
@@ -33,92 +59,62 @@ class SmarterCareScreen extends StatelessWidget {
             top: 0,
             left: 0,
             right: 0,
-            height: 280.h,
-            child: Container(
+            height: 334.h,
+            child: DecoratedBox(
               decoration: BoxDecoration(
                 gradient: RadialGradient(
-                  center: Alignment(0, -0.4),
-                  radius: 0.9,
+                  center: const Alignment(0, -0.54),
+                  radius: 0.68,
                   colors: [
-                    BrandColors.of(context).primary,
-                    BrandColors.of(context).light,
-                    BrandColors.of(context).light,
-                    Colors.white,
+                    accent,
+                    Color.lerp(accent, paper, 0.32)!,
+                    Color.lerp(accent, paper, 0.66)!,
+                    paper,
                   ],
-                  stops: [0.0, 0.35, 0.65, 1.0],
+                  stops: const [0, 0.24, 0.64, 1],
                 ),
               ),
             ),
           ),
-
-          // ── Main content ────────────────────────────────────────
           SafeArea(
             child: SingleChildScrollView(
-              padding: EdgeInsets.fromLTRB(24.w, 0, 24.w, 24.h),
+              padding: EdgeInsets.fromLTRB(24.w, 0, 24.w, 32.h),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  SizedBox(height: 160.h),
-
-                  // ── Headline ─────────────────────────────────────
-                  Text.rich(
-                    TextSpan(
+                  SizedBox(height: (208.h - topInset).clamp(0.0, 208.h).toDouble()),
+                  Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 2.w),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const TextSpan(text: 'Smarter care'),
-                        TextSpan(
-                          text: '.',
-                          style: TextStyle(color: Theme.of(context).colorScheme.primary),
-                        ),
-                        const TextSpan(text: '\nEffortless workflow'),
-                        TextSpan(
-                          text: '.',
-                          style: TextStyle(color: Theme.of(context).colorScheme.primary),
+                        if (largeText)
+                          headline
+                        else
+                          SizedBox(
+                            width: 313.w,
+                            child: FittedBox(
+                              fit: BoxFit.fitWidth,
+                              alignment: Alignment.centerLeft,
+                              child: headline,
+                            ),
+                          ),
+                        SizedBox(height: 16.h),
+                        Text(
+                          'Get AI-guided plans, track progress, and\nstay connected '
+                          'to experts all in one platform.',
+                          style: TextStyle(
+                            color: const Color(0xFF63646C),
+                            fontSize: 15.3.w,
+                            letterSpacing: 0.25.w,
+                            fontWeight: AppFontWeight.body,
+                            height: 1.51,
+                          ),
                         ),
                       ],
                     ),
-                    style: TextStyle(
-                      color: const Color(0xFF111827),
-                      fontSize: 29.sp,
-                      fontWeight: FontWeight.w600,
-                      height: 1.16,
-                      letterSpacing: -0.6,
-                    ),
                   ),
-
-                  SizedBox(height: 14.h),
-
-                  // ── Subtitle ─────────────────────────────────────
-                  // The hard \n after "stay" is removed. It assumed a fixed
-                  // width: on the client's own reference screenshot the first
-                  // line had already wrapped before reaching it, so "stay" was
-                  // left stranded alone on a line of its own. Letting it wrap
-                  // naturally is correct at every width.
-                  Text(
-                    'Get AI-guided plans, track progress, and stay connected '
-                    'to experts all in one platform.',
-                    style: TextStyle(
-                      color: const Color(0xFF888888),
-                      fontSize: 14.sp,
-                      fontWeight: AppFontWeight.body,
-                      height: 1.5,
-                    ),
-                  ),
-
-                  SizedBox(height: 36.h),
-
-                  // ── Two choice cards ─────────────────────────────
-                  // The cards size to their own content, and Clinical has more
-                  // text plus the Coming Soon chip, so under the Row's default
-                  // (center) the shorter Fitness card floated in the middle and
-                  // the pair sat visibly misaligned — clear in the reference
-                  // screenshot. stretch gives them a shared height.
-                  //
-                  // IntrinsicHeight is required, not decorative: this Row is a
-                  // child of a Column, so its height constraint is unbounded,
-                  // and stretch against an unbounded cross axis is a tight
-                  // infinite constraint — it throws. IntrinsicHeight resolves
-                  // the height to the taller card first. Cheap here: two
-                  // shallow, non-scrolling children.
+                  SizedBox(height: 56.h),
                   IntrinsicHeight(
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -180,72 +176,75 @@ class _ChoiceCard extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: Container(
+        constraints: BoxConstraints(minHeight: 214.w),
         padding: EdgeInsets.all(16.w),
         decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(18.r),
+          color: const Color(0xFFFFFEFD),
+          border: Border.all(color: const Color(0xFFECE7E3), width: 0.7),
+          borderRadius: BorderRadius.circular(18.w),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.08),
-              blurRadius: 16,
-              offset: const Offset(0, 4),
+              color: const Color(0x0E53331E),
+              blurRadius: 22.w,
+              offset: Offset(0, 14.w),
             ),
           ],
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // P2P logo
-            SizedBox(
-              width: 56.w,
-              height: 56.w,
-              child: Image.asset(
-                'assets/images/logo.png',
-                fit: BoxFit.contain,
-              ),
+            Image.asset(
+              'assets/images/logo.png',
+              width: 55.w,
+              height: 55.w,
+              fit: BoxFit.contain,
+              excludeFromSemantics: true,
             ),
-            SizedBox(height: 12.h),
+            SizedBox(height: 9.w),
             Text(
               title,
               style: TextStyle(
-                color: Colors.black,
-                fontSize: 16.sp,
-                fontWeight: AppFontWeight.title,
+                color: const Color(0xFF090A10),
+                fontSize: 22.w,
+                letterSpacing: -0.65.w,
+                height: 1.2,
+                fontWeight: FontWeight.w400,
               ),
             ),
-            SizedBox(height: 4.h),
+            SizedBox(height: 8.w),
             Text(
               subtitle,
               style: TextStyle(
-                color: const Color(0xFF888888),
-                fontSize: 11.sp,
+                color: const Color(0xFF595A62),
+                fontSize: 12.6.w,
+                height: 1.27,
                 fontWeight: AppFontWeight.body,
-                height: 1.4,
               ),
             ),
-            // Pushes the chip to the bottom of the card. With the Row now
-            // stretching both cards to a common height, the Fitness card has
-            // spare vertical space; without this the Clinical chip would not
-            // line up with anything and the pair would look unbalanced again.
             const Spacer(),
-            if (isComingSoon) ...[
-              SizedBox(height: 10.h),
+            SizedBox(height: 10.w),
+            if (isComingSoon)
               Container(
-                padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
+                padding: EdgeInsets.symmetric(horizontal: 11.w, vertical: 6.w),
                 decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(6.r),
+                  color: BrandColors.of(context).primary.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(24.w),
                 ),
                 child: Text(
                   'Coming Soon',
                   style: TextStyle(
-                    color: Theme.of(context).colorScheme.primary,
-                    fontSize: 10.sp,
-                    fontWeight: AppFontWeight.label,
+                    color: BrandColors.of(context).dark,
+                    fontSize: 11.8.w,
+                    height: 1.2,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
+              )
+            else
+              Align(
+                alignment: Alignment.centerRight,
+                child: Icon(Icons.east, size: 20.w, color: const Color(0xFF101016)),
               ),
-            ],
           ],
         ),
       ),
