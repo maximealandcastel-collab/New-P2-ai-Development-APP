@@ -21,7 +21,9 @@ class MarketplaceDiscoveryScreen extends StatefulWidget {
 class _MarketplaceDiscoveryScreenState extends State<MarketplaceDiscoveryScreen> {
   late final MarketplaceService _svc = widget.service ?? MarketplaceService.instance;
   final _q = TextEditingController();
-  final _trainerCards = PageController(viewportFraction: .84);
+  final _trainerCards = ScrollController();
+  double _cardExtent = 180;
+  bool _draggingCards = false;
   Timer? _debounce;
   final List<MarketplaceTrainer> _items = [];
   MarketplaceCapabilities _caps = const MarketplaceCapabilities();
@@ -55,7 +57,7 @@ class _MarketplaceDiscoveryScreenState extends State<MarketplaceDiscoveryScreen>
       if (_loadingMore || !_hasMore) return;
       setState(() => _loadingMore = true);
     } else {
-      if (_trainerCards.hasClients) _trainerCards.jumpToPage(0);
+      if (_trainerCards.hasClients) _trainerCards.jumpTo(0);
       setState(() {
         _loading = true;
         _selectedTrainerPage = 0;
@@ -134,8 +136,10 @@ class _MarketplaceDiscoveryScreenState extends State<MarketplaceDiscoveryScreen>
   void _selectPin(String id) {
     final index = _items.indexWhere((trainer) => trainer.id == id);
     if (index < 0 || !_trainerCards.hasClients) return;
-    _trainerCards.animateToPage(
-      index,
+    _draggingCards = false;
+    setState(() => _selectedTrainerPage = index);
+    _trainerCards.animateTo(
+      (index * _cardExtent).clamp(0.0, _trainerCards.position.maxScrollExtent).toDouble(),
       duration: const Duration(milliseconds: 240),
       curve: Curves.easeOut,
     );
@@ -351,27 +355,83 @@ class _MarketplaceDiscoveryScreenState extends State<MarketplaceDiscoveryScreen>
               SliverToBoxAdapter(child: _Empty(onCatalog: () => Get.toNamed(AppRoute.findTrainerScreen)))
             else if (_map)
               SliverToBoxAdapter(
-                child: SizedBox(
-                  height: 144 + MediaQuery.textScalerOf(context).scale(52) - 52,
-                  child: PageView.builder(
-                    controller: _trainerCards,
-                    padEnds: false,
-                    itemCount: _items.length,
-                    onPageChanged: (index) {
-                      setState(() => _selectedTrainerPage = index);
-                      if (index >= _items.length - 2) _load(more: true);
-                    },
-                    itemBuilder: (_, index) => Padding(
-                      padding: EdgeInsetsDirectional.only(
-                        start: index == 0 ? 18 : 10,
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final scale =
+                        MediaQuery.textScalerOf(context).scale(14) / 14;
+                    final width = constraints.maxWidth;
+                    final minExtent = 168 * scale.clamp(1.0, 2.5);
+                    _cardExtent = (width * .45)
+                        .clamp(minExtent, minExtent + 60)
+                        .toDouble();
+                    return SizedBox(
+                      height:
+                          142.0 + 136.0 * scale.clamp(1.0, double.infinity),
+                      child: NotificationListener<ScrollNotification>(
+                        onNotification: (event) {
+                          if (event is ScrollStartNotification) {
+                            _draggingCards = event.dragDetails != null;
+                          }
+                          if (event is ScrollEndNotification &&
+                              _draggingCards &&
+                              _items.isNotEmpty) {
+                            _draggingCards = false;
+                            final page = (event.metrics.pixels / _cardExtent)
+                                .round();
+                            setState(
+                              () => _selectedTrainerPage = page
+                                  .clamp(0, _items.length - 1)
+                                  .toInt(),
+                            );
+                          }
+                          return false;
+                        },
+                        child: Stack(
+                          children: [
+                            Positioned.fill(
+                              child: ListView.builder(
+                                controller: _trainerCards,
+                                scrollDirection: Axis.horizontal,
+                                padding: const EdgeInsetsDirectional.only(
+                                  start: 14,
+                                  end: 6,
+                                ),
+                                itemExtent: _cardExtent,
+                                itemCount: _items.length,
+                                itemBuilder: (_, index) {
+                                  final trainer = _items[index];
+                                  return Padding(
+                                    padding: const EdgeInsetsDirectional.only(
+                                      end: 9,
+                                      top: 4,
+                                      bottom: 6,
+                                    ),
+                                    child: _MapTrainerCard(
+                                      trainer: trainer,
+                                      selected: index == _selectedTrainerPage,
+                                      onTap: () => _open(trainer.id),
+                                    ),
+                                  );
+                                },
+                              ),
+                            ),
+                            if (_selectedTrainerPage + 1 < _items.length)
+                              PositionedDirectional(
+                                end: 2,
+                                top: 30,
+                                child: RoundIcon(
+                                  icon: Icons.arrow_forward_rounded,
+                                  label: 'Next trainer',
+                                  onTap: () => _selectPin(
+                                    _items[_selectedTrainerPage + 1].id,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
                       ),
-                      child: _TrainerRow(
-                        trainer: _items[index],
-                        selected: index == _selectedTrainerPage,
-                        onTap: () => _open(_items[index].id),
-                      ),
-                    ),
-                  ),
+                    );
+                  },
                 ),
               )
             else
@@ -456,11 +516,172 @@ class _ModeChip extends StatelessWidget {
       );
 }
 
+class _MapTrainerCard extends StatelessWidget {
+  const _MapTrainerCard({
+    required this.trainer,
+    required this.selected,
+    required this.onTap,
+  });
+  final MarketplaceTrainer trainer;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final price = trainer.fromPriceCents;
+    final rating = trainer.rating;
+    final reviews = trainer.reviewCount ?? 0;
+    final offering = trainer.offering;
+    final now = DateTime.now().toUtc();
+    final modes = offering?.modes ?? const <String>[];
+    final open =
+        offering != null &&
+        offering.slots.any(
+          (slot) =>
+              slot.id != null &&
+              slot.available &&
+              modes.contains(slot.mode) &&
+              slot.startsAt.isAfter(now),
+        );
+    final details = [
+      if (trainer.distanceKm != null)
+        '${trainer.distanceKm!.toStringAsFixed(1)} km',
+      ...?offering?.modes.map(modeLabel),
+    ].join(' · ');
+    return Material(
+      color: MP.card,
+      shape: RoundedRectangleBorder(
+        side: BorderSide(color: selected ? MP.brand : MP.line),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(10),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Center(
+                child: TrainerAvatar(
+                  name: trainer.name,
+                  url: trainer.profileImage,
+                  size: 84,
+                ),
+              ),
+              const SizedBox(height: 7),
+              Row(
+                children: [
+                  Flexible(
+                    child: Text(
+                      trainer.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w800,
+                        color: MP.ink,
+                      ),
+                    ),
+                  ),
+                  if (trainer.isVerified)
+                    Icon(
+                      Icons.verified_rounded,
+                      color: MP.brand,
+                      size: 16,
+                      semanticLabel: 'Verified',
+                    ),
+                ],
+              ),
+              const SizedBox(height: 3),
+              Text(
+                trainer.specialty.isEmpty ? details : trainer.specialty,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: MP.muted,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 3),
+              if (rating != null && rating > 0 && rating <= 5 && reviews > 0)
+                Row(
+                  children: [
+                    Icon(Icons.star_rounded, color: MP.brand, size: 16),
+                    Flexible(
+                      child: Text(
+                        '${rating.toStringAsFixed(1)} ($reviews ${reviews == 1 ? "review" : "reviews"})',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 12, color: MP.ink),
+                      ),
+                    ),
+                  ],
+                )
+              else if (trainer.specialty.isNotEmpty && details.isNotEmpty)
+                Text(
+                  details,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 12, color: MP.muted),
+                ),
+              const Spacer(),
+              Text(
+                price == null ? 'No services' : 'From ${formatCents(price)}',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 14,
+                  color: MP.ink,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              Text(
+                open ? 'Open slots' : 'No open slots',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 12, color: open ? MP.ok : MP.muted),
+              ),
+              const SizedBox(height: 6),
+              FilledButton(
+                onPressed: onTap,
+                style: FilledButton.styleFrom(
+                  backgroundColor: MP.brand,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  minimumSize: const Size(0, 44),
+                  shape: const StadiumBorder(),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Flexible(
+                      child: Text(
+                        price != null && open ? 'Book Now' : 'View Profile',
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    const Icon(Icons.arrow_forward_rounded, size: 18),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _TrainerRow extends StatelessWidget {
-  const _TrainerRow({required this.trainer, required this.onTap, this.selected = false});
+  const _TrainerRow({required this.trainer, required this.onTap});
   final MarketplaceTrainer trainer;
   final VoidCallback onTap;
-  final bool selected;
   @override
   Widget build(BuildContext context) {
     final o = trainer.offering;
@@ -475,9 +696,7 @@ class _TrainerRow extends StatelessWidget {
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.all(12),
-        decoration: MP.cardBox().copyWith(
-          border: selected ? Border.all(color: MP.brand) : null,
-        ),
+        decoration: MP.cardBox(),
         child: Row(children: [
           TrainerAvatar(name: trainer.name, url: trainer.profileImage, size: 76),
           const SizedBox(width: 12),

@@ -1,3 +1,4 @@
+import 'package:pler_to_pler_app/features/profile/presentation/widgets/trainer_body_stats.dart';
 import '../screens/profile_created_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -189,18 +190,23 @@ class ProfileCompleteController extends GetxController {
     Get.offAll(() => screen);
   }
 
-  Future<void> registerTrainer() async {
+  TrainerBodyStats initialTrainerStats() {
+    final user = _profileService.getCachedUserData();
+    return TrainerBodyStats(
+      gender: user?.gender,
+      heightCm: user?.height,
+      weightKg: user?.weight,
+    );
+  }
+
+  Future<void> registerTrainer(TrainerBodyStats stats) async {
     try {
       _trainerState.value = LoadingState.loading;
-      final user = _profileService.getCachedUserData();
-      final first = trainerFirstName.text.trim();
-      final last = trainerLastName.text.trim();
-      if (first != user?.firstName || last != user?.lastName) {
-        await _profileService.updateUserProfile({
-          'firstName': first,
-          'lastName': last,
-        });
-      }
+      await _profileService.updateUserProfile({
+        'firstName': trainerFirstName.text.trim(),
+        'lastName': trainerLastName.text.trim(),
+        ...stats.toProfile(),
+      });
       await _authService.registerTrainer(
         TrainerProfileModel(
           name: usernameController.text.trim(),

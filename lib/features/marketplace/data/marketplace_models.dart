@@ -237,6 +237,8 @@ class Offering {
 }
 
 class MarketplaceTrainer {
+  final double? rating;
+  final int? reviewCount;
   final String id, userId, name, bio, specialty, profileImage;
   final List<String> certifications;
   final bool isVerified;
@@ -244,6 +246,8 @@ class MarketplaceTrainer {
   final Offering? offering;
 
   const MarketplaceTrainer({
+    this.rating,
+    this.reviewCount,
     required this.id,
     this.userId = '',
     required this.name,
@@ -259,6 +263,8 @@ class MarketplaceTrainer {
   factory MarketplaceTrainer.fromJson(dynamic j) {
     final m = _map(j);
     return MarketplaceTrainer(
+      rating: _d(m['averageRating'] ?? m['rating']),
+      reviewCount: _i(m['reviewCount']),
       id: _s(m['id']),
       userId: _s(m['userId']),
       name: _s(m['name']),

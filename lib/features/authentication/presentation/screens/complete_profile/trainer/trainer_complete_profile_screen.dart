@@ -1,3 +1,4 @@
+import 'package:pler_to_pler_app/features/profile/presentation/widgets/trainer_body_stats.dart';
 import 'package:pler_to_pler_app/features/authentication/presentation/screens/widgets/onboarding_intro.dart';
 import 'package:pler_to_pler_app/features/authentication/presentation/screens/widgets/onboarding_quote.dart';
 import 'package:flutter/material.dart';
@@ -59,14 +60,24 @@ class _TrainerState extends State<TrainerCompleteProfileScreen> {
     super.initState();
     if (widget.onPreviewEnd == null) {
       ProfileCompleteController.to.prefillTrainerNames();
+      stats = ProfileCompleteController.to.initialTrainerStats();
+    } else {
+      stats = TrainerBodyStats();
     }
   }
+
+  late final TrainerBodyStats stats;
 
   static const steps = [
     (
       'TRAINER SIGN UP',
       'Welcome, coach',
       'Introduce yourself to future clients. Tell them who you train and what a session with you is like.',
+    ),
+    (
+      'BODY STATS',
+      'Your Physical\nProfile',
+      'Add your measurements to track your own progress alongside your coaching work.',
     ),
     (
       'CREDENTIALS',
@@ -134,18 +145,22 @@ class _TrainerState extends State<TrainerCompleteProfileScreen> {
 
   void advance(ProfileCompleteController c) {
     if (c.trainerState.isLoading) return;
-    if (step == 1) add(true);
-    if (step == 2) add(false);
+    if (step == 2) add(true);
+    if (step == 3) add(false);
     if (widget.onPreviewEnd == null) {
-      if (error != null && step == 2 && tag.text.trim().isNotEmpty) return;
+      if (error != null && step == 3 && tag.text.trim().isNotEmpty) return;
+      if (step == 1 && stats.gender == null) {
+        setState(() => error = 'Choose a gender or select “Prefer not to say”.');
+        return;
+      }
       c.setCertifications(List.of(certs));
       c.setTrainingStyleTags(List.of(tags));
       if (!(c.trainerFormKey.currentState?.validate() ?? false)) return;
-      if (step == 1 && certs.isEmpty) {
+      if (step == 2 && certs.isEmpty) {
         setState(() => error = 'Add at least one certification.');
         return;
       }
-      if (step == 2 && (c.specialityController.text.isEmpty || tags.isEmpty)) {
+      if (step == 3 && (c.specialityController.text.isEmpty || tags.isEmpty)) {
         setState(
           () => error = 'Select one specialty and at least one coaching tag.',
         );
@@ -162,11 +177,11 @@ class _TrainerState extends State<TrainerCompleteProfileScreen> {
     }
     for (var i = 0; i < 5; i++) {
       if (!c.isTrainerTextStepValid(i) || !c.validateTrainerStep(i)) {
-        go([0, 1, 2, 2, 3][i]);
+        go([0, 2, 3, 3, 4][i]);
         return;
       }
     }
-    c.registerTrainer();
+    c.registerTrainer(stats);
   }
 
   @override
@@ -260,8 +275,12 @@ class _TrainerState extends State<TrainerCompleteProfileScreen> {
                           key: c.trainerFormKey,
                           child: switch (step) {
                             0 => _intro(c),
-                            1 => _entries(this, true),
-                            2 => _specialty(this, c),
+                            1 => TrainerBodyFields(
+                              stats: stats,
+                              onChanged: () => setState(() => error = null),
+                            ),
+                            2 => _entries(this, true),
+                            3 => _specialty(this, c),
                             _ => _price(c, certs, tags),
                           },
                         ),

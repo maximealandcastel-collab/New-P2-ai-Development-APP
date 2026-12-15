@@ -1,3 +1,4 @@
+import 'package:pler_to_pler_app/features/profile/presentation/widgets/trainer_body_stats.dart';
 import 'package:pler_to_pler_app/widgets/logout_dialog.dart';
 import 'package:pler_to_pler_app/core/themes/brand_colors.dart';
 import 'package:pler_to_pler_app/core/themes/app_typography.dart';
@@ -58,6 +59,13 @@ class ProfileScreen extends StatelessWidget {
     TrainerDetailsModel? trainer,
     ProfileController controller,
   ) {
+    final user = controller.userData;
+    TrainerBodyStats currentStats() => TrainerBodyStats(
+      gender: user?.gender,
+      heightCm: user?.height,
+      weightKg: user?.weight,
+    );
+    final summary = currentStats().summary;
     const accessCode = 'MAXP210';
 
     return [
@@ -156,6 +164,14 @@ class ProfileScreen extends StatelessWidget {
           subtitle: 'Manage your profile, bio and specialties',
           badge: 'Complete',
           onTap: () => Get.toNamed(AppRoute.profileInformationScreen),
+        ),
+        _MenuItem(
+          icon: Icons.straighten_rounded,
+          iconBg: BrandColors.of(context).soft,
+          iconColor: BrandColors.of(context).primary,
+          title: 'Body Stats',
+          subtitle: summary.isEmpty ? 'Add your physical profile' : summary,
+          onTap: () => Get.to(() => _BodyEditor(currentStats(), controller)),
         ),
         _MenuItem(
           icon: Icons.settings_rounded,
@@ -415,5 +431,73 @@ class _MenuItem {
   const _MenuItem({
     required this.icon, required this.iconBg, required this.iconColor,
     required this.title, required this.subtitle, this.badge, required this.onTap,
+  });
+}
+
+class _BodyEditor extends StatefulWidget {
+  const _BodyEditor(this.stats, this.controller);
+  final TrainerBodyStats stats;
+  final ProfileController controller;
+
+  @override
+  State<_BodyEditor> createState() => _BodyEditorState();
+}
+
+class _BodyEditorState extends State<_BodyEditor> {
+  @override
+  Widget build(BuildContext context) => Obx(() {
+    final busy = widget.controller.updateLoadingState.isLoading;
+    return PopScope(
+      canPop: !busy,
+      child: Scaffold(
+        backgroundColor: const Color(0xfff5f5f7),
+        appBar: AppBar(title: const Text('Body Stats')),
+        body: SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(22),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 520),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const Text(
+                      'Your Physical Profile',
+                      style: TextStyle(
+                        fontSize: 28,
+                        fontWeight: FontWeight.w800,
+                        color: Color(0xff111827),
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                    IgnorePointer(
+                      ignoring: busy,
+                      child: TrainerBodyFields(
+                        stats: widget.stats,
+                        onChanged: () => setState(() {}),
+                      ),
+                    ),
+                    const SizedBox(height: 28),
+                    FilledButton(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: TrainerBodyFields.orange,
+                        foregroundColor: Colors.white,
+                        minimumSize: const Size(0, 56),
+                      ),
+                      onPressed: busy
+                          ? null
+                          : () => widget.controller.updateProfile(
+                              updates: widget.stats.toProfile(),
+                            ),
+                      child: Text(busy ? 'Saving…' : 'Save changes'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   });
 }
