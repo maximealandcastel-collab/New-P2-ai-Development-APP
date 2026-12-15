@@ -1,3 +1,4 @@
+import 'package:pler_to_pler_app/features/authentication/presentation/screens/widgets/onboarding_quote.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
@@ -298,6 +299,7 @@ class _TrainerState extends State<TrainerCompleteProfileScreen> {
                           ),
                         ),
                       ),
+                      const OnboardingQuote(trainer: true),
                     ],
                   ),
                 ),

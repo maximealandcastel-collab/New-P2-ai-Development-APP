@@ -1,3 +1,4 @@
+import 'package:pler_to_pler_app/widgets/trainer_portraits.dart';
 import 'package:pler_to_pler_app/features/authentication/presentation/screens/onboarding_preview.dart';
 import 'package:pler_to_pler_app/core/themes/app_typography.dart';
 import 'package:pler_to_pler_app/core/themes/brand_colors.dart';
@@ -195,7 +196,7 @@ class _PaywallScreenState extends State<PaywallScreen> {
                               tenant.logoAssetPath ??
                                   'assets/images/app_logo.png',
                             )
-                          : const _Photo(Rect.fromLTWH(224, 14, 112, 112)),
+                          : const PaywallPhoto(Rect.fromLTWH(224, 14, 112, 112)),
                     ),
                   ),
                   const SizedBox(width: 7),
@@ -319,7 +320,7 @@ class _PaywallScreenState extends State<PaywallScreen> {
                           colors: [Colors.white, Colors.transparent],
                           stops: [.92, 1],
                         ).createShader(rect),
-                        child: const _Photo(Rect.fromLTRB(716, 159, 1265, 829)),
+                        child: const PaywallPhoto(Rect.fromLTRB(716, 159, 1265, 829)),
                       ),
                     ),
                   ),
@@ -410,7 +411,7 @@ class _PaywallScreenState extends State<PaywallScreen> {
                     padding: const EdgeInsets.fromLTRB(12, 4, 12, 13),
                     child: Row(
                       children: [
-                        _faces(width * (large ? .112 : .149)),
+                        TrainerPortraits(width * (large ? .112 : .149)),
                         Container(
                           height: 40,
                           width: 1,
@@ -459,37 +460,6 @@ class _PaywallScreenState extends State<PaywallScreen> {
             ],
           );
         },
-      ),
-    );
-  }
-
-  Widget _faces(double size) {
-    const faces = [
-      Rect.fromLTWH(84, 837, 169, 169),
-      Rect.fromLTWH(262, 837, 169, 169),
-      Rect.fromLTWH(432, 837, 169, 169),
-    ];
-    return SizedBox(
-      width: size * 2.76,
-      height: size,
-      child: Stack(
-        children: [
-          for (int i = 2; i >= 0; i--)
-            Positioned(
-              left: i * size * .88,
-              child: Container(
-                width: size,
-                height: size,
-                padding: const EdgeInsets.all(2),
-                decoration: const BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: Colors.white,
-                  boxShadow: [_shadow],
-                ),
-                child: ClipOval(child: _Photo(faces[i])),
-              ),
-            ),
-        ],
       ),
     );
   }
@@ -675,7 +645,7 @@ class _PaywallScreenState extends State<PaywallScreen> {
                                   colors: [Colors.white, Colors.transparent],
                                   stops: [.70, 1],
                                 ).createShader(rect),
-                                child: _Photo(
+                                child: PaywallPhoto(
                                   featured
                                       ? const Rect.fromLTRB(49, 1885, 347, 2059)
                                       : const Rect.fromLTRB(
@@ -1161,13 +1131,13 @@ class _PaywallScreenState extends State<PaywallScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (stacked) ...[
-            _faces(48),
+            TrainerPortraits(48),
             const SizedBox(height: 10),
             availability,
           ] else
             Row(
               children: [
-                _faces(52),
+                TrainerPortraits(52),
                 Container(
                   height: 51,
                   width: 1,
@@ -1524,39 +1494,4 @@ class _PaywallScreenState extends State<PaywallScreen> {
           ],
         ),
       );
-}
-
-// Source rectangles use the original 1284 × 2666 artwork. Clip before fitting
-// so only the requested photograph can appear at any device aspect ratio.
-class _Photo extends StatelessWidget {
-  const _Photo(this.region);
-  final Rect region;
-
-  @override
-  Widget build(BuildContext context) {
-    return ExcludeSemantics(
-      child: FittedBox(
-        fit: BoxFit.cover,
-        clipBehavior: Clip.hardEdge,
-        child: SizedBox.fromSize(
-          size: region.size,
-          child: Stack(
-            clipBehavior: Clip.hardEdge,
-            children: [
-              Positioned(
-                left: -region.left,
-                top: -region.top,
-                width: 1284,
-                height: 2666,
-                child: Image.asset(
-                  'assets/images/paywall_photography.jpg',
-                  fit: BoxFit.fill,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
 }

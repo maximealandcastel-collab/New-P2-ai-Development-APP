@@ -1,3 +1,4 @@
+import 'package:pler_to_pler_app/features/authentication/presentation/screens/widgets/onboarding_quote.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -101,6 +102,7 @@ class GymInfoPage extends StatelessWidget {
           title: 'Injuries',
           onChanged: controller.setInjuries,
         ),
+        const OnboardingQuote(),
       ],
     );
   }

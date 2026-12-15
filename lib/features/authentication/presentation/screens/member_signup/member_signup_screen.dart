@@ -1,3 +1,4 @@
+import 'package:pler_to_pler_app/features/authentication/presentation/screens/widgets/onboarding_quote.dart';
 import 'package:pler_to_pler_app/core/themes/app_typography.dart';
 import 'package:pler_to_pler_app/features/gyms/data/models/onboarding_gym_suggestions.dart';
 import 'no_gym_transition_screen.dart';
@@ -491,6 +492,7 @@ class _MemberSignupScreenState extends State<MemberSignupScreen> {
                       ),
                     ),
                   ],
+                  const OnboardingQuote(),
                 ],
               ),
             ),
