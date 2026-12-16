@@ -4,7 +4,7 @@ import { z, ZodError } from "zod";
 import { guardRole } from "../../middlewares/roleGuard";
 import { TrainerBookingModel, TrainerOfferingModel, BookingMessageModel } from "./marketplace.model";
 import { catalog, ownOffering, ownTrainer, offeringView, saveOffering, trainerFor, trainerView, viewerFor, Viewer } from "./marketplace.catalog";
-import { bookingView, buildQuote, changeBookingStatus, createBooking, participantBooking, rescheduleBooking } from "./marketplace.booking";
+import { bookingReceipt, bookingView, buildQuote, changeBookingStatus, createBooking, participantBooking, rescheduleBooking } from "./marketplace.booking";
 import { fail, MarketplaceError } from "./marketplace.policy";
 
 type Operation = (req: Request, viewer: Viewer) => Promise<any>;
@@ -94,10 +94,7 @@ router.patch("/bookings/:id/consent", endpoint(async (req, viewer) => {
   return bookingView(row, viewer);
 }));
 router.get("/bookings/:id/receipt", endpoint(async (req, viewer) => {
-  const row = await participantBooking(viewer, req.params.id);
-  return { bookingId: String(row._id), paymentStatus: row.paymentStatus,
-    priceCents: row.priceCents, feeCents: row.feeCents, totalCents: row.totalCents,
-    currency: row.currency, createdAt: row.createdAt };
+  return bookingReceipt(viewer, req.params.id);
 }));
 router.get("/bookings/:id/messages", endpoint(async (req, viewer) => {
   const row = await participantBooking(viewer, req.params.id);

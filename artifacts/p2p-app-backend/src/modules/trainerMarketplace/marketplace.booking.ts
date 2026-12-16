@@ -169,6 +169,9 @@ export async function changeBookingStatus(viewer: Viewer, id: string, status: st
     const row = await participantBooking(viewer, id, session);
     const isTrainer = String(row.trainerUserId) === String(viewer.user._id);
     if (isTrainer && viewer.user.role !== "trainer") return fail(403, "Only the currently authorized trainer can manage this request.");
+    // A lost response can trigger a retry after the slot has already been reused.
+    if (row.status === status && (status === "cancelled" || (isTrainer && ["confirmed", "rejected"].includes(status))))
+      return bookingView(row, viewer);
     assertTransition(row.status, status, isTrainer, row.mode || "");
     if (isTrainer && !["cancelled", "rejected"].includes(status))
       await lockApprovedTrainer(viewer, row.trainerId, row.trainerUserId, session);
@@ -229,4 +232,18 @@ async function lockApprovedTrainer(viewer: Viewer, trainerId: any, userId: any, 
     _id: trainerId, userId, isActive: true, isVerified: true,
   }, { $inc: { __v: 1 } }, { session });
   if (!account.matchedCount || !profile.matchedCount) return fail(403, "This trainer is no longer approved for bookings.");
+}
+
+export async function bookingReceipt(viewer: Viewer, id: string) {
+  const row = await participantBooking(viewer, id);
+  // Never render an incomplete or inconsistent ledger entry as a free receipt.
+  const {priceCents, feeCents, totalCents, currency, paymentStatus} = row;
+  if (![priceCents, feeCents, totalCents].every(n => Number.isSafeInteger(n) && Number(n) >= 0) ||
+      priceCents == null || feeCents == null || totalCents !== priceCents + feeCents ||
+      currency !== "USD" || paymentStatus !== "not_required" || totalCents !== 0) {
+    return fail(409, "Booking totals could not be verified. Please contact support.");
+  }
+  return { bookingId: String(row._id), paymentStatus: row.paymentStatus,
+    priceCents: row.priceCents, feeCents: row.feeCents, totalCents: row.totalCents,
+    currency: row.currency, createdAt: row.createdAt };
 }
