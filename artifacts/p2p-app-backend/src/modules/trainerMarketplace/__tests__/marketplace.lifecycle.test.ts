@@ -1,5 +1,5 @@
 import mongoose from "mongoose";
-import { buildQuote, changeBookingStatus, createBooking, rescheduleBooking } from "../marketplace.booking";
+import { bookingReceipt, buildQuote, changeBookingStatus, createBooking, rescheduleBooking } from "../marketplace.booking";
 import * as catalog from "../marketplace.catalog";
 import { TrainerBookingModel as bookings, TrainerOfferingModel as offerings } from "../marketplace.model";
 import { UserModel } from "../../user/user.model";
@@ -109,4 +109,13 @@ test("a replay found inside the transaction cannot cross gym boundaries", async 
     .mockReturnValueOnce(query({ tenantId: "different-gym" }));
   await expect(createBooking(viewer, input)).rejects.toMatchObject({ status: 404 });
   expect(bookings.create).not.toHaveBeenCalled();
+});
+
+test("missing or inconsistent receipt amounts are never displayed as free", async () => {
+  const free = { _id: id, paymentStatus: "not_required", currency: "USD", priceCents: 0, feeCents: 0, totalCents: 0 };
+  for (const bad of [{ priceCents: undefined }, { totalCents: 1 }, { currency: "EUR" },
+    { priceCents: 500, totalCents: 500 }, { priceCents: -1, feeCents: 1 }]) {
+    row = { ...free, ...bad };
+    await expect(bookingReceipt(viewer, id)).rejects.toMatchObject({ status: 409 });
+  }
 });
