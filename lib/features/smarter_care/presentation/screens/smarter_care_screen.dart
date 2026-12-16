@@ -44,9 +44,9 @@ class SmarterCareScreen extends StatelessWidget {
       style: TextStyle(
         inherit: false,
         color: const Color(0xFF090A10),
-        fontSize: 35.w,
+        fontSize: 32.w,
         fontWeight: FontWeight.w300,
-        height: 1.17,
+        height: 1.13,
         letterSpacing: -0.95.w,
       ),
     );
@@ -56,10 +56,10 @@ class SmarterCareScreen extends StatelessWidget {
       style: TextStyle(
         inherit: false,
         color: const Color(0xFF63646C),
-        fontSize: 14.7.w,
+        fontSize: 14.w,
         letterSpacing: 0.1.w,
         fontWeight: FontWeight.w400,
-        height: 1.51,
+        height: 1.45,
       ),
     );
     final topInset = MediaQuery.paddingOf(context).top;
@@ -105,14 +105,14 @@ class SmarterCareScreen extends StatelessWidget {
                           headline
                         else
                           SizedBox(
-                            width: 300.w,
+                            width: 277.w,
                             child: FittedBox(
                               fit: BoxFit.fitWidth,
                               alignment: Alignment.centerLeft,
                               child: headline,
                             ),
                           ),
-                        SizedBox(height: 18.h),
+                        SizedBox(height: 15.h),
                         if (largeText)
                           description
                         else
@@ -124,7 +124,7 @@ class SmarterCareScreen extends StatelessWidget {
                       ],
                     ),
                   ),
-                  SizedBox(height: 60.h),
+                  SizedBox(height: 49.h),
                   IntrinsicHeight(
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -186,7 +186,7 @@ class _ChoiceCard extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        constraints: BoxConstraints(minHeight: 214.w),
+        constraints: BoxConstraints(minHeight: 196.w),
         padding: EdgeInsets.all(16.w),
         decoration: BoxDecoration(
           color: const Color(0xFFFFFEFD),
@@ -211,19 +211,19 @@ class _ChoiceCard extends StatelessWidget {
               filterQuality: FilterQuality.high,
               excludeFromSemantics: true,
             ),
-            SizedBox(height: 12.w),
+            SizedBox(height: 9.w),
             Text(
               title,
               style: TextStyle(
                 inherit: false,
                 color: const Color(0xFF090A10),
-                fontSize: 21.w,
-                letterSpacing: -0.65.w,
+                fontSize: 18.w,
+                letterSpacing: -0.45.w,
                 height: 1.2,
                 fontWeight: FontWeight.w400,
               ),
             ),
-            SizedBox(height: 8.w),
+            SizedBox(height: 6.w),
             Text(
               subtitle,
               style: TextStyle(
@@ -248,9 +248,9 @@ class _ChoiceCard extends StatelessWidget {
                   style: TextStyle(
                     inherit: false,
                     color: BrandColors.of(context).dark,
-                    fontSize: 11.4.w,
+                    fontSize: 11.w,
                     height: 1.2,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
               )
