@@ -1,3 +1,4 @@
+import 'package:pler_to_pler_app/features/settings/presentation/account_surface.dart';
 import 'package:pler_to_pler_app/features/profile/presentation/widgets/trainer_body_stats.dart';
 import 'package:pler_to_pler_app/widgets/logout_dialog.dart';
 import 'package:pler_to_pler_app/core/themes/brand_colors.dart';
@@ -33,23 +34,25 @@ class ProfileScreen extends StatelessWidget {
 
     return Obx(() {
       final isLoading = controller.loadingState.isLoading;
-      final trainer   = controller.trainerData;
+      final trainer = controller.trainerData;
 
-      return SliverScaffold(
-        appBar: CustomSliverAppBar(
-          safeArea: false,
-          expandedHeight: 270.h,
-          collapsedTitle: isLoading
-              ? ''
-              : trainer?.name ?? controller.userData?.fullName ?? '',
-          foregroundColor: Colors.white,
-          flexibleBackground: isLoading
-              ? TrainerProfileShimmer.headerShimmer()
-              : const ProfileFlexibleBackground(),
+      return AccountInset(
+        child: SliverScaffold(
+          appBar: CustomSliverAppBar(
+            safeArea: false,
+            expandedHeight: 260.h,
+            collapsedTitle: isLoading
+                ? ''
+                : trainer?.name ?? controller.userData?.fullName ?? '',
+            foregroundColor: Colors.white,
+            flexibleBackground: isLoading
+                ? TrainerProfileShimmer.headerShimmer()
+                : const ProfileFlexibleBackground(),
+          ),
+          bodyList: isLoading
+              ? TrainerProfileShimmer.contentSlivers()
+              : _buildSlivers(context, trainer, controller),
         ),
-        bodyList: isLoading
-            ? TrainerProfileShimmer.contentSlivers()
-            : _buildSlivers(context, trainer, controller),
       );
     });
   }
@@ -75,153 +78,161 @@ class ProfileScreen extends StatelessWidget {
       _AccessCodeCard(code: accessCode).asSliverWithPadding(horizontal: 18.w),
       SizedBox(height: 22.h).asSliver,
 
-      // ── Business & Clients ─────────────────────────────────────────────
-      _SectionHeader(title: 'Business & Clients').asSliver,
+      // ── Business ─────────────────────────────────────────────
+      _SectionHeader(title: 'Business').asSliver,
       SizedBox(height: 9.h).asSliver,
-      _MenuSection(items: [
-        _MenuItem(
-          icon: Icons.attach_money_rounded,
-          iconBg: const Color(0xFFDCFCE7),
-          iconColor: const Color(0xFF16A34A),
-          title: 'Earnings & Payouts',
-          subtitle: 'Track your revenue and payouts',
-          onTap: () => Get.toNamed(AppRoute.earningsScreen),
-        ),
-        _MenuItem(
-          icon: Icons.people_alt_rounded,
-          iconBg: const Color(0xFFEDE9FE),
-          iconColor: const Color(0xFF7C3AED),
-          title: 'Clients',
-          subtitle: 'Manage your clients and progress',
-          // clientDetailsScreen is a single-client detail route whose binding
-          // requires a ClientInvoiceModel argument; opening it with none threw
-          // a TypeError. The clients *list* is the Clients tab.
-          onTap: () {
-            Get.until((route) => route.settings.name == AppRoute.bottonNavBar);
-            final nav = BottomNavBarController.to;
-            final clients = nav.clientsTabIndex;
-            if (clients >= 0) nav.onChange(clients);
-          },
-        ),
-        _MenuItem(
-          icon: Icons.calendar_today_rounded,
-          iconBg: BrandColors.of(context).soft,
-          iconColor: BrandColors.of(context).primary,
-          title: 'Sessions & Packages',
-          subtitle: 'Manage sessions and packages',
-          onTap: () => Get.toNamed(AppRoute.paymentRequestScreen),
-        ),
-        _MenuItem(
-          icon: Icons.play_circle_filled_rounded,
-          iconBg: const Color(0xFFF3E8FF),
-          iconColor: const Color(0xFF9333EA),
-          title: 'Content & Video Library',
-          subtitle: 'Upload and manage your content',
-          onTap: () => Get.toNamed(AppRoute.createContentScreen),
-        ),
-        _MenuItem(
-          icon: Icons.smart_toy_rounded,
-          iconBg: const Color(0xFFDCFCE7),
-          iconColor: const Color(0xFF16A34A),
-          title: 'AI Coach / AI Video Chat',
-          subtitle: 'Configure your AI coaching',
-          badge: 'AI Ready',
-          onTap: () => Get.toNamed(AppRoute.aiVideoChatConnectScreen),
-        ),
-        _MenuItem(
-          icon: Icons.trending_up_rounded,
-          iconBg: const Color(0xFFEFF6FF),
-          iconColor: const Color(0xFF2563EB),
-          title: 'Performance Analytics',
-          subtitle: 'View your performance insights',
-          badge: 'This Month',
-          onTap: () => Get.snackbar(
-            'Performance Analytics',
-            'Performance analytics are not available yet.',
-            snackPosition: SnackPosition.BOTTOM,
+      _MenuSection(
+        items: [
+          _MenuItem(
+            icon: Icons.attach_money_rounded,
+            iconBg: BrandColors.of(context).soft,
+            iconColor: BrandColors.of(context).dark,
+            title: 'Earnings & Payouts',
+            subtitle: 'Balance and transfers',
+            onTap: () => Get.toNamed(AppRoute.earningsScreen),
           ),
-        ),
-        _MenuItem(
-          icon: Icons.receipt_long_rounded,
-          iconBg: BrandColors.of(context).soft,
-          iconColor: BrandColors.of(context).primary,
-          title: 'Invoices & Statements',
-          subtitle: 'View and download invoices',
-          onTap: () => Get.toNamed(AppRoute.invoicesScreen),
-        ),
-      ]).asSliverWithPadding(horizontal: 18.w),
+          _MenuItem(
+            icon: Icons.people_alt_rounded,
+            iconBg: BrandColors.of(context).soft,
+            iconColor: BrandColors.of(context).dark,
+            title: 'Clients',
+            subtitle: 'Roster and progress',
+            // clientDetailsScreen is a single-client detail route whose binding
+            // requires a ClientInvoiceModel argument; opening it with none threw
+            // a TypeError. The clients *list* is the Clients tab.
+            onTap: () {
+              Get.until(
+                (route) => route.settings.name == AppRoute.bottonNavBar,
+              );
+              final nav = BottomNavBarController.to;
+              final clients = nav.clientsTabIndex;
+              if (clients >= 0) nav.onChange(clients);
+            },
+          ),
+          _MenuItem(
+            icon: Icons.calendar_today_rounded,
+            iconBg: BrandColors.of(context).soft,
+            iconColor: BrandColors.of(context).primary,
+            title: 'Sessions & Packages',
+            subtitle: 'Manage your offerings',
+            onTap: () => Get.toNamed(AppRoute.paymentRequestScreen),
+          ),
+          _MenuItem(
+            icon: Icons.play_circle_filled_rounded,
+            iconBg: BrandColors.of(context).soft,
+            iconColor: BrandColors.of(context).dark,
+            title: 'Library',
+            subtitle: 'Videos and uploads',
+            onTap: () => Get.toNamed(AppRoute.createContentScreen),
+          ),
+          _MenuItem(
+            icon: Icons.smart_toy_rounded,
+            iconBg: BrandColors.of(context).soft,
+            iconColor: BrandColors.of(context).dark,
+            title: 'AI coaching',
+            subtitle: 'Coach and video chat settings',
+
+            onTap: () => Get.toNamed(AppRoute.aiVideoChatConnectScreen),
+          ),
+          _MenuItem(
+            icon: Icons.trending_up_rounded,
+            iconBg: BrandColors.of(context).soft,
+            iconColor: BrandColors.of(context).dark,
+            title: 'Performance Analytics',
+            subtitle: 'Trends and insights',
+            badge: 'Coming soon',
+            onTap: () => Get.snackbar(
+              'Performance Analytics',
+              'Performance analytics are not available yet.',
+              snackPosition: SnackPosition.BOTTOM,
+            ),
+          ),
+          _MenuItem(
+            icon: Icons.receipt_long_rounded,
+            iconBg: BrandColors.of(context).soft,
+            iconColor: BrandColors.of(context).primary,
+            title: 'Invoices & Statements',
+            subtitle: 'Billing history',
+            onTap: () => Get.toNamed(AppRoute.invoicesScreen),
+          ),
+        ],
+      ).asSliverWithPadding(horizontal: 18.w),
       SizedBox(height: 22.h).asSliver,
 
       // ── Account & Support ──────────────────────────────────────────────
       _SectionHeader(title: 'Account & Support').asSliver,
       SizedBox(height: 9.h).asSliver,
-      _MenuSection(items: [
-        _MenuItem(
-          icon: Icons.person_rounded,
-          iconBg: const Color(0xFFEFF6FF),
-          iconColor: const Color(0xFF2563EB),
-          title: 'Profile & Trainer Info',
-          subtitle: 'Manage your profile, bio and specialties',
-          badge: 'Complete',
-          onTap: () => Get.toNamed(AppRoute.profileInformationScreen),
-        ),
-        _MenuItem(
-          icon: Icons.straighten_rounded,
-          iconBg: BrandColors.of(context).soft,
-          iconColor: BrandColors.of(context).primary,
-          title: 'Body Stats',
-          subtitle: summary.isEmpty ? 'Add your physical profile' : summary,
-          onTap: () => Get.to(() => _BodyEditor(currentStats(), controller)),
-        ),
-        _MenuItem(
-          icon: Icons.settings_rounded,
-          iconBg: const Color(0xFFF3F4F6),
-          iconColor: const Color(0xFF6B7280),
-          title: 'Account & Settings',
-          subtitle: 'Manage your account and preferences',
-          onTap: () => Get.toNamed(AppRoute.settingsScreen),
-        ),
-        _MenuItem(
-          icon: Icons.headset_mic_rounded,
-          iconBg: BrandColors.of(context).soft,
-          iconColor: BrandColors.of(context).primary,
-          title: 'Admin Support',
-          subtitle: 'Get help from the P2P FitTech AI team',
-          badge: 'Contact',
-          onTap: () => Get.toNamed(AppRoute.adminSupportScreen),
-        ),
-      ]).asSliverWithPadding(horizontal: 18.w),
+      _MenuSection(
+        items: [
+          _MenuItem(
+            icon: Icons.person_rounded,
+            iconBg: BrandColors.of(context).soft,
+            iconColor: BrandColors.of(context).dark,
+            title: 'Profile & Trainer Info',
+            subtitle: 'Bio and specialties',
+            badge: 'Complete',
+            onTap: () => Get.toNamed(AppRoute.profileInformationScreen),
+          ),
+          _MenuItem(
+            icon: Icons.straighten_rounded,
+            iconBg: BrandColors.of(context).soft,
+            iconColor: BrandColors.of(context).primary,
+            title: 'Body Stats',
+            subtitle: summary.isEmpty ? 'Add your physical profile' : summary,
+            onTap: () => Get.to(() => _BodyEditor(currentStats(), controller)),
+          ),
+          _MenuItem(
+            icon: Icons.settings_rounded,
+            iconBg: BrandColors.of(context).soft,
+            iconColor: BrandColors.of(context).dark,
+            title: 'Account & Settings',
+            subtitle: 'Preferences and security',
+            onTap: () => Get.toNamed(AppRoute.settingsScreen),
+          ),
+          _MenuItem(
+            icon: Icons.headset_mic_rounded,
+            iconBg: BrandColors.of(context).soft,
+            iconColor: BrandColors.of(context).primary,
+            title: 'Admin Support',
+            subtitle: 'Contact our team',
+            badge: 'Contact',
+            onTap: () => Get.toNamed(AppRoute.adminSupportScreen),
+          ),
+        ],
+      ).asSliverWithPadding(horizontal: 18.w),
       SizedBox(height: 22.h).asSliver,
 
       // ── Quick Actions ──────────────────────────────────────────────────
       _SectionHeader(title: 'Quick Actions').asSliver,
       SizedBox(height: 9.h).asSliver,
-      _MenuSection(items: [
-        _MenuItem(
-          icon: Icons.edit_rounded,
-          iconBg: const Color(0xFFF0FDF4),
-          iconColor: const Color(0xFF16A34A),
-          title: 'Edit Profile',
-          subtitle: 'Update your photo and details',
-          onTap: () => Get.toNamed(AppRoute.profileInformationScreen),
-        ),
-        _MenuItem(
-          icon: Icons.lock_rounded,
-          iconBg: const Color(0xFFEFF6FF),
-          iconColor: const Color(0xFF2563EB),
-          title: 'Change Password',
-          subtitle: 'Update your account password',
-          onTap: () => Get.toNamed(AppRoute.changePasswordScreen),
-        ),
-        _MenuItem(
-          icon: Icons.logout_rounded,
-          iconBg: const Color(0xFFFFF1F2),
-          iconColor: const Color(0xFFE11D48),
-          title: 'Logout',
-          subtitle: 'Sign out of your account',
-          onTap: () => showLogoutDialog(context),
-        ),
-      ]).asSliverWithPadding(horizontal: 18.w),
+      _MenuSection(
+        items: [
+          _MenuItem(
+            icon: Icons.edit_rounded,
+            iconBg: BrandColors.of(context).soft,
+            iconColor: BrandColors.of(context).dark,
+            title: 'Edit Profile',
+            subtitle: 'Update your photo and details',
+            onTap: () => Get.toNamed(AppRoute.profileInformationScreen),
+          ),
+          _MenuItem(
+            icon: Icons.lock_rounded,
+            iconBg: BrandColors.of(context).soft,
+            iconColor: BrandColors.of(context).dark,
+            title: 'Change Password',
+            subtitle: 'Update your account password',
+            onTap: () => Get.toNamed(AppRoute.changePasswordScreen),
+          ),
+          _MenuItem(
+            icon: Icons.logout_rounded,
+            iconBg: BrandColors.of(context).soft,
+            iconColor: const Color(0xFFE11D48),
+            title: 'Logout',
+            subtitle: 'Sign out of your account',
+            onTap: () => showLogoutDialog(context),
+          ),
+        ],
+      ).asSliverWithPadding(horizontal: 18.w),
       SizedBox(height: 48.h).asSliver,
     ];
   }
@@ -235,54 +246,58 @@ class _AccessCodeCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 11.h),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(color: const Color(0xFFEDEEF1)),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('YOUR ACCESS CODE',
-                    style: TextStyle(fontSize: 9.sp, fontWeight: AppFontWeight.label,
-                        color: BrandColors.of(context).primary, letterSpacing: 0.8)),
-                SizedBox(height: 5.h),
-                Row(
+    final b = BrandColors.of(context);
+    return Material(
+      color: b.soft,
+      borderRadius: BorderRadius.circular(18),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: () async {
+          await Clipboard.setData(ClipboardData(text: code));
+          ToastMessageHelper.show('Code copied');
+        },
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(code,
-                        style: TextStyle(fontSize: 17.sp, fontWeight: AppFontWeight.stat,
-                            color: const Color(0xFF20232B), letterSpacing: 1.1)),
-                    SizedBox(width: 10.w),
-                    GestureDetector(
-                      onTap: () {
-                        Clipboard.setData(ClipboardData(text: code));
-                        ToastMessageHelper.show('Code copied!');
-                      },
-                      child: SizedBox(
-                        width: 44.w,
-                        height: 44.h,
-                        child: Icon(Icons.copy_outlined, size: 16.sp,
-                            color: BrandColors.of(context).primary),
+                    Text(
+                      'ACCESS CODE',
+                      style: TextStyle(
+                        fontSize: 11,
+                        letterSpacing: 1.3,
+                        color: b.dark,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      code,
+                      style: const TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: 1,
                       ),
                     ),
                   ],
                 ),
-              ],
-            ),
+              ),
+              Icon(Icons.copy_rounded, size: 17, color: b.dark),
+              const SizedBox(width: 6),
+              Text(
+                'Copy',
+                style: TextStyle(color: b.dark, fontWeight: FontWeight.w600),
+              ),
+            ],
           ),
-          Icon(Icons.chevron_right_rounded, size: 18.sp, color: const Color(0xFFB7BBC4)),
-        ],
+        ),
       ),
     );
   }
 }
-
-// ── Section Header ─────────────────────────────────────────────────────────
 
 class _SectionHeader extends StatelessWidget {
   final String title;
@@ -292,9 +307,14 @@ class _SectionHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: EdgeInsets.symmetric(horizontal: 18.w),
-      child: Text(title,
-          style: TextStyle(fontSize: 14.sp, fontWeight: AppFontWeight.section,
-              color: const Color(0xFF20232B))),
+      child: Text(
+        title,
+        style: TextStyle(
+          fontSize: 18.sp,
+          fontWeight: FontWeight.w600,
+          color: const Color(0xFF20232B),
+        ),
+      ),
     );
   }
 }
@@ -338,7 +358,7 @@ class _MenuTile extends StatelessWidget {
         child: Column(
           children: [
             ConstrainedBox(
-              constraints: BoxConstraints(minHeight: 56.h),
+              constraints: BoxConstraints(minHeight: 66),
               child: Padding(
                 padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 9.h),
                 child: Row(
@@ -350,7 +370,11 @@ class _MenuTile extends StatelessWidget {
                         color: item.iconBg,
                         borderRadius: BorderRadius.circular(10.r),
                       ),
-                      child: Icon(item.icon, color: item.iconColor, size: 18.sp),
+                      child: Icon(
+                        item.icon,
+                        color: item.iconColor,
+                        size: 18.sp,
+                      ),
                     ),
                     SizedBox(width: 11.w),
                     Expanded(
@@ -362,7 +386,7 @@ class _MenuTile extends StatelessWidget {
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              fontSize: 12.sp,
+                              fontSize: 14.sp,
                               fontWeight: AppFontWeight.label,
                               color: const Color(0xFF20232B),
                               height: 1.2,
@@ -374,16 +398,18 @@ class _MenuTile extends StatelessWidget {
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              fontSize: 10.sp,
+                              fontSize: 12.sp,
                               fontWeight: AppFontWeight.body,
-                              color: const Color(0xFF777D89),
+                              color: const Color(0xFF646975),
                               height: 1.3,
                             ),
                           ),
                         ],
                       ),
                     ),
-                    if (item.badge != null) ...[
+                    if (item.badge != null &&
+                        MediaQuery.sizeOf(context).width >= 375 &&
+                        MediaQuery.textScalerOf(context).scale(10) <= 12) ...[
                       SizedBox(width: 5.w),
                       Container(
                         padding: EdgeInsets.symmetric(
@@ -406,15 +432,22 @@ class _MenuTile extends StatelessWidget {
                       ),
                     ],
                     SizedBox(width: 4.w),
-                    Icon(Icons.chevron_right_rounded, size: 18.sp,
-                        color: const Color(0xFFB7BBC4)),
+                    Icon(
+                      Icons.chevron_right_rounded,
+                      size: 18.sp,
+                      color: const Color(0xFFB7BBC4),
+                    ),
                   ],
                 ),
               ),
             ),
             if (!isLast)
-              Divider(height: 1, thickness: 1, indent: 57.w,
-                  color: const Color(0xFFF0F1F4)),
+              Divider(
+                height: 1,
+                thickness: 1,
+                indent: 57.w,
+                color: const Color(0xFFF0F1F4),
+              ),
           ],
         ),
       ),
@@ -429,8 +462,13 @@ class _MenuItem {
   final String? badge;
   final VoidCallback onTap;
   const _MenuItem({
-    required this.icon, required this.iconBg, required this.iconColor,
-    required this.title, required this.subtitle, this.badge, required this.onTap,
+    required this.icon,
+    required this.iconBg,
+    required this.iconColor,
+    required this.title,
+    required this.subtitle,
+    this.badge,
+    required this.onTap,
   });
 }
 

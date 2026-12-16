@@ -28,8 +28,12 @@ class MenuShowHelper {
   static String fitnessLevelBackendValue(String display) =>
       display.trim().toLowerCase();
 
-  static String genderBackendValue(String display) =>
-      display.trim().toLowerCase();
+  static String genderBackendValue(String display) {
+    final key = display.trim().toLowerCase();
+    if (key == 'prefer not to say') return 'not_prefer_to_say';
+    if (key == 'non-binary') return 'non_binary';
+    return key;
+  }
 
   static String? goalDisplayValue(String? backend) {
     if (backend == null || backend.isEmpty) return null;
@@ -65,6 +69,10 @@ class MenuShowHelper {
     final normalized = value.trim().toLowerCase();
     if (normalized == 'male') return 'Male';
     if (normalized == 'female') return 'Female';
+    if (normalized == 'not_prefer_to_say' || normalized == 'prefer_not_to_say')
+      return 'Prefer not to say';
+    if (normalized == 'non_binary' || normalized == 'non-binary')
+      return 'Non-binary';
     return value;
   }
 

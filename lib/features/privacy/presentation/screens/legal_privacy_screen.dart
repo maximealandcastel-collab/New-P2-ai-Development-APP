@@ -1,3 +1,4 @@
+import 'package:pler_to_pler_app/features/settings/presentation/account_surface.dart';
 import 'package:pler_to_pler_app/core/themes/app_typography.dart';
 import 'package:pler_to_pler_app/core/themes/brand_colors.dart';
 import 'package:flutter/material.dart';
@@ -7,10 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:pler_to_pler_app/core/routes/app_routes.dart';
 
 /// The two documents shown in the Legal & Privacy center.
-enum LegalDocument {
-  privacy,
-  terms,
-}
+enum LegalDocument { privacy, terms }
 
 class LegalPrivacyScreen extends StatefulWidget {
   final LegalDocument initialDocument;
@@ -27,7 +25,6 @@ class LegalPrivacyScreen extends StatefulWidget {
 }
 
 class _LegalPrivacyScreenState extends State<LegalPrivacyScreen> {
-
   late LegalDocument _selectedDocument;
   int? _expandedIndex;
   bool _agreed = false;
@@ -45,57 +42,59 @@ class _LegalPrivacyScreenState extends State<LegalPrivacyScreen> {
         ? _privacyPolicy
         : _termsOfService;
 
-    return Scaffold(
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      body: SafeArea(
-        child: Column(
-          children: [
-            if (widget.consentMode) _buildConsentHeader() else _buildAppBar(),
-            if (widget.consentMode)
-              Padding(
-                padding: EdgeInsets.symmetric(horizontal: 16.w),
-                child: _buildDocumentSwitcher(),
-              ),
-            Expanded(
-              child: SingleChildScrollView(
-                physics: const BouncingScrollPhysics(),
-                padding: EdgeInsets.fromLTRB(16.w, 2.h, 16.w, 22.h),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (!widget.consentMode) _buildDocumentSwitcher(),
-                    SizedBox(height: widget.consentMode ? 18.h : 25.h),
-                    if (!widget.consentMode) _buildDocumentHeader(document),
-                    if (!widget.consentMode) SizedBox(height: 20.h),
-                    ...document.sections.asMap().entries.map(
-                          (entry) => Padding(
-                            padding: EdgeInsets.only(bottom: 9.h),
-                            child: _LegalSectionCard(
-                              section: entry.value,
-                              number: entry.key + 1,
-                              isExpanded: _expandedIndex == entry.key,
-                              accent: BrandColors.of(context).primary,
-                              onTap: () => setState(() {
-                                _expandedIndex = _expandedIndex == entry.key
-                                    ? null
-                                    : entry.key;
-                              }),
-                            ),
+    return AccountInset(
+      child: Scaffold(
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+        body: SafeArea(
+          child: Column(
+            children: [
+              if (widget.consentMode) _buildConsentHeader() else _buildAppBar(),
+              if (widget.consentMode)
+                Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 16.w),
+                  child: _buildDocumentSwitcher(),
+                ),
+              Expanded(
+                child: SingleChildScrollView(
+                  key: ValueKey(_selectedDocument),
+                  physics: const BouncingScrollPhysics(),
+                  padding: EdgeInsets.fromLTRB(16.w, 2.h, 16.w, 22.h),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (!widget.consentMode) _buildDocumentSwitcher(),
+                      SizedBox(height: widget.consentMode ? 18.h : 25.h),
+                      if (!widget.consentMode) _buildDocumentHeader(document),
+                      if (!widget.consentMode) SizedBox(height: 20.h),
+                      ...document.sections.asMap().entries.map(
+                        (entry) => Padding(
+                          padding: EdgeInsets.only(bottom: 9.h),
+                          child: _LegalSectionCard(
+                            section: entry.value,
+                            number: entry.key + 1,
+                            isExpanded: _expandedIndex == entry.key,
+                            accent: BrandColors.of(context).primary,
+                            onTap: () => setState(() {
+                              _expandedIndex = _expandedIndex == entry.key
+                                  ? null
+                                  : entry.key;
+                            }),
                           ),
                         ),
-                    SizedBox(height: 10.h),
-                    _buildFooter(),
-                  ],
+                      ),
+                      SizedBox(height: 10.h),
+                      _buildFooter(),
+                    ],
+                  ),
                 ),
               ),
-            ),
-            if (widget.consentMode) _buildConsentFooter(),
-          ],
+              if (widget.consentMode) _buildConsentFooter(),
+            ],
+          ),
         ),
       ),
     );
   }
-
 
   Widget _buildConsentHeader() {
     return Padding(
@@ -110,18 +109,28 @@ class _LegalPrivacyScreenState extends State<LegalPrivacyScreen> {
                 height: 42.r,
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
-                    colors: [BrandColors.of(context).primary, BrandColors.of(context).primary],
+                    colors: [
+                      BrandColors.of(context).primary,
+                      BrandColors.of(context).primary,
+                    ],
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                   ),
                   borderRadius: BorderRadius.circular(12.r),
                 ),
-                child: Icon(Icons.monitor_heart_outlined, color: Colors.white, size: 22.sp),
+                child: Icon(
+                  Icons.monitor_heart_outlined,
+                  color: Colors.white,
+                  size: 22.sp,
+                ),
               ),
               SizedBox(width: 12.w),
               Text(
                 'Before you get started',
-                style: TextStyle(color: const Color(0xFF76777C), fontSize: 14.sp),
+                style: TextStyle(
+                  color: const Color(0xFF76777C),
+                  fontSize: 14.sp,
+                ),
               ),
             ],
           ),
@@ -173,8 +182,11 @@ class _LegalPrivacyScreenState extends State<LegalPrivacyScreen> {
                     Checkbox(
                       value: _agreed,
                       activeColor: BrandColors.of(context).primary,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5.r)),
-                      onChanged: (value) => setState(() => _agreed = value ?? false),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(5.r),
+                      ),
+                      onChanged: (value) =>
+                          setState(() => _agreed = value ?? false),
                     ),
                     SizedBox(width: 4.w),
                     Expanded(
@@ -182,12 +194,26 @@ class _LegalPrivacyScreenState extends State<LegalPrivacyScreen> {
                         padding: EdgeInsets.only(top: 10.h),
                         child: Text.rich(
                           TextSpan(
-                            style: TextStyle(color: const Color(0xFF3C3D42), fontSize: 13.sp, height: 1.35),
+                            style: TextStyle(
+                              color: const Color(0xFF3C3D42),
+                              fontSize: 13.sp,
+                              height: 1.35,
+                            ),
                             children: const [
                               TextSpan(text: "I've read and agree to the "),
-                              TextSpan(text: 'Privacy Policy', style: TextStyle(fontWeight: AppFontWeight.section)),
+                              TextSpan(
+                                text: 'Privacy Policy',
+                                style: TextStyle(
+                                  fontWeight: AppFontWeight.section,
+                                ),
+                              ),
                               TextSpan(text: ' and '),
-                              TextSpan(text: 'Terms of Service', style: TextStyle(fontWeight: AppFontWeight.section)),
+                              TextSpan(
+                                text: 'Terms of Service',
+                                style: TextStyle(
+                                  fontWeight: AppFontWeight.section,
+                                ),
+                              ),
                               TextSpan(text: ' above.'),
                             ],
                           ),
@@ -211,7 +237,9 @@ class _LegalPrivacyScreenState extends State<LegalPrivacyScreen> {
                 foregroundColor: Colors.white,
                 disabledForegroundColor: const Color(0xFF98999E),
                 padding: EdgeInsets.symmetric(vertical: 16.h),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18.r)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(18.r),
+                ),
               ),
               child: Text(
                 'Accept & continue',
@@ -221,7 +249,10 @@ class _LegalPrivacyScreenState extends State<LegalPrivacyScreen> {
           ),
           TextButton(
             onPressed: () => Get.back(),
-            child: Text('Not right now', style: TextStyle(color: const Color(0xFF77787D), fontSize: 13.sp)),
+            child: Text(
+              'Not right now',
+              style: TextStyle(color: const Color(0xFF77787D), fontSize: 13.sp),
+            ),
           ),
         ],
       ),
@@ -361,7 +392,11 @@ class _LegalPrivacyScreenState extends State<LegalPrivacyScreen> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(Icons.mail_outline_rounded, color: BrandColors.of(context).primary, size: 18.sp),
+          Icon(
+            Icons.mail_outline_rounded,
+            color: BrandColors.of(context).primary,
+            size: 18.sp,
+          ),
           SizedBox(width: 9.w),
           Expanded(
             child: Text(
@@ -482,7 +517,7 @@ class _LegalSectionCard extends StatelessWidget {
                               '$number. ${section.title}',
                               style: TextStyle(
                                 color: const Color(0xFF191A1F),
-                                fontSize: 14.sp,
+                                fontSize: 16.sp,
                                 fontWeight: FontWeight.w600,
                                 height: 1.25,
                               ),
@@ -496,7 +531,7 @@ class _LegalSectionCard extends StatelessWidget {
                                   : TextOverflow.ellipsis,
                               style: TextStyle(
                                 color: const Color(0xFF64656A),
-                                fontSize: 11.5.sp,
+                                fontSize: 13.sp,
                                 fontWeight: FontWeight.w400,
                                 height: 1.35,
                               ),
@@ -527,7 +562,7 @@ class _LegalSectionCard extends StatelessWidget {
                           paragraph,
                           style: TextStyle(
                             color: const Color(0xFF404146),
-                            fontSize: 12.5.sp,
+                            fontSize: 15.sp,
                             fontWeight: FontWeight.w400,
                             height: 1.55,
                           ),
@@ -549,10 +584,7 @@ class _SectionIcon extends StatelessWidget {
   final IconData icon;
   final Color accent;
 
-  const _SectionIcon({
-    required this.icon,
-    required this.accent,
-  });
+  const _SectionIcon({required this.icon, required this.accent});
 
   @override
   Widget build(BuildContext context) {
