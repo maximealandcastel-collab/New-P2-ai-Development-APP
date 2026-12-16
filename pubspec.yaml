@@ -116,5 +116,15 @@ flutter:
     - assets/icons/
     - assets/lotties/
     - shorebird.yaml
+    - assets/fonts/intro/LICENSE.txt
 
-  # fonts: (removed — app uses system SF Pro on iOS, Roboto on Android)
+  # Scoped to the Fitness / Clinical chooser. Other screens use system fonts.
+  fonts:
+    - family: P2PIntro
+      fonts:
+        - asset: assets/fonts/intro/DJ-Light.ttf
+          weight: 300
+        - asset: assets/fonts/intro/DJ-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/intro/DJ-Bold.ttf
+          weight: 700

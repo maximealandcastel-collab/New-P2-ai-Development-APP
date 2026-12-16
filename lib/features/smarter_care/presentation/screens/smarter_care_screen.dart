@@ -24,6 +24,15 @@ class SmarterCareScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Keep the authored light/bold contrast on the chooser only. Larger
+    // text still reflows, and the separate clinical sheet uses system settings.
+    return MediaQuery(
+      data: MediaQuery.of(context).copyWith(boldText: false),
+      child: _buildChooser(context),
+    );
+  }
+
+  Widget _buildChooser(BuildContext context) {
     final accent = BrandColors.of(context).primary;
     const paper = Color(0xFFFFFCFB);
     final largeText = MediaQuery.textScalerOf(context).scale(16) > 18;
@@ -43,6 +52,7 @@ class SmarterCareScreen extends StatelessWidget {
       softWrap: largeText,
       style: TextStyle(
         inherit: false,
+        fontFamily: 'P2PIntro',
         color: const Color(0xFF090A10),
         fontSize: 28.5.w,
         fontWeight: FontWeight.w300,
@@ -55,6 +65,7 @@ class SmarterCareScreen extends StatelessWidget {
       softWrap: largeText,
       style: TextStyle(
         inherit: false,
+        fontFamily: 'P2PIntro',
         color: const Color(0xFF63646C),
         fontSize: 13.5.w,
         letterSpacing: 0.1.w,
@@ -216,6 +227,7 @@ class _ChoiceCard extends StatelessWidget {
               title,
               style: TextStyle(
                 inherit: false,
+                fontFamily: 'P2PIntro',
                 color: const Color(0xFF090A10),
                 fontSize: 16.w,
                 letterSpacing: -0.45.w,
@@ -228,6 +240,7 @@ class _ChoiceCard extends StatelessWidget {
               subtitle,
               style: TextStyle(
                 inherit: false,
+                fontFamily: 'P2PIntro',
                 color: const Color(0xFF595A62),
                 fontSize: 12.w,
                 height: 1.27,
@@ -247,10 +260,11 @@ class _ChoiceCard extends StatelessWidget {
                   'Coming Soon',
                   style: TextStyle(
                     inherit: false,
+                    fontFamily: 'P2PIntro',
                     color: BrandColors.of(context).dark,
                     fontSize: 11.w,
                     height: 1.2,
-                    fontWeight: FontWeight.w500,
+                    fontWeight: FontWeight.w400,
                   ),
                 ),
               )

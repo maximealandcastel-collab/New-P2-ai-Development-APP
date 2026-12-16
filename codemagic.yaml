@@ -392,6 +392,12 @@ workflows:
             --dart-define=API_ORIGIN="$API_ORIGIN" \
             --dart-define=GIT_COMMIT="$(git rev-parse HEAD)"
 
+      - name: Verify intro fonts and logo in the signed IPA
+        script: |
+          set -euo pipefail
+          echo "Intro build source $(git rev-parse HEAD)"
+          python3 scripts/verify_intro_assets.py
+
     artifacts:
       - build/ios/ipa/*.ipa
       - build/release-manifest.json

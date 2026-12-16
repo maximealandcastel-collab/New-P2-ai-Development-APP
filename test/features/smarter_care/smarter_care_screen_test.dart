@@ -79,6 +79,10 @@ void main() {
           widget.textSpan?.toPlainText() == 'Smarter Care.\nEffortless Workflow',
     ));
     expect(headline.style?.inherit, isFalse);
+    expect(headline.style?.fontFamily, 'P2PIntro');
+    for (final title in ['Fitness', 'Clinical', 'Coming Soon']) {
+      expect(tester.widget<Text>(find.text(title)).style?.fontFamily, 'P2PIntro');
+    }
     expect(headline.style?.fontWeight, FontWeight.w300);
     final runs = (headline.textSpan! as TextSpan).children!.whereType<TextSpan>();
     expect(runs.singleWhere((run) => run.text == '\nEffortless').style?.fontWeight,
