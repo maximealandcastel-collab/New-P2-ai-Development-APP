@@ -74,6 +74,22 @@ void main() {
     expect(find.text('Clinical'), findsOneWidget);
     expect(find.text('Coming Soon'), findsOneWidget);
 
+    final headline = tester.widget<Text>(find.byWidgetPredicate(
+      (widget) => widget is Text &&
+          widget.textSpan?.toPlainText() == 'Smarter Care.\nEffortless Workflow',
+    ));
+    expect(headline.style?.inherit, isFalse);
+    expect(headline.style?.fontWeight, FontWeight.w300);
+    final runs = (headline.textSpan! as TextSpan).children!.whereType<TextSpan>();
+    expect(runs.singleWhere((run) => run.text == '\nEffortless').style?.fontWeight,
+        FontWeight.w700);
+    expect(tester.widget<Text>(find.text('Fitness')).style?.fontWeight,
+        FontWeight.w400);
+    expect(find.byWidgetPredicate((widget) => widget is Image &&
+        widget.image is AssetImage &&
+        (widget.image as AssetImage).assetName == 'assets/images/logo.png'),
+        findsNWidgets(2));
+
     // Both cards share a height — the misalignment this layout was fixing.
     final fitness = tester.getRect(
       find.ancestor(of: find.text('Fitness'), matching: find.byType(Container)).first,
