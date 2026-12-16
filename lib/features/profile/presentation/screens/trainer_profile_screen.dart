@@ -270,15 +270,15 @@ class _AccessCodeCard extends StatelessWidget {
                         fontSize: 11,
                         letterSpacing: 1.3,
                         color: b.dark,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w500,
                       ),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       code,
                       style: const TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w600,
+                        fontSize: 17,
+                        fontWeight: FontWeight.w500,
                         letterSpacing: 1,
                       ),
                     ),
@@ -289,7 +289,7 @@ class _AccessCodeCard extends StatelessWidget {
               const SizedBox(width: 6),
               Text(
                 'Copy',
-                style: TextStyle(color: b.dark, fontWeight: FontWeight.w600),
+                style: TextStyle(color: b.dark, fontWeight: FontWeight.w500),
               ),
             ],
           ),
@@ -310,8 +310,8 @@ class _SectionHeader extends StatelessWidget {
       child: Text(
         title,
         style: TextStyle(
-          fontSize: 18.sp,
-          fontWeight: FontWeight.w600,
+          fontSize: 16.sp,
+          fontWeight: FontWeight.w500,
           color: const Color(0xFF20232B),
         ),
       ),
@@ -358,7 +358,7 @@ class _MenuTile extends StatelessWidget {
         child: Column(
           children: [
             ConstrainedBox(
-              constraints: BoxConstraints(minHeight: 66),
+              constraints: BoxConstraints(minHeight: 60),
               child: Padding(
                 padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 9.h),
                 child: Row(
@@ -502,8 +502,8 @@ class _BodyEditorState extends State<_BodyEditor> {
                     const Text(
                       'Your Physical Profile',
                       style: TextStyle(
-                        fontSize: 28,
-                        fontWeight: FontWeight.w800,
+                        fontSize: 22,
+                        fontWeight: FontWeight.w500,
                         color: Color(0xff111827),
                       ),
                     ),

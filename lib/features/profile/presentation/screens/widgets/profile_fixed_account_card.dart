@@ -35,8 +35,8 @@ class ProfileFixedAccountCard extends StatelessWidget {
                 child: Text(
                   'Account',
                   style: const TextStyle(
-                    fontWeight: FontWeight.w600,
-                    fontSize: 18,
+                    fontWeight: FontWeight.w500,
+                    fontSize: 16,
                     letterSpacing: -.4,
                   ),
                 ),

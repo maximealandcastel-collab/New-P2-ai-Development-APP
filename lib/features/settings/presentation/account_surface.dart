@@ -33,7 +33,7 @@ class AccountPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     width: double.infinity,
-    padding: const EdgeInsets.fromLTRB(18, 12, 18, 12),
+    padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
     decoration: BoxDecoration(
       color: Colors.white,
       borderRadius: BorderRadius.circular(20),
@@ -67,23 +67,23 @@ class LedgerNotice extends StatelessWidget {
     final brand = BrandColors.of(context);
     return AccountPanel(
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 20),
+        padding: const EdgeInsets.symmetric(vertical: 8),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             CircleAvatar(
-              radius: 26,
+              radius: 18,
               backgroundColor: brand.soft,
-              child: Icon(icon, color: brand.dark),
+              child: Icon(icon, size: 18, color: brand.dark),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 9),
             Text(
               message,
               textAlign: TextAlign.center,
               style: const TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w600,
-                letterSpacing: -.4,
+                fontSize: 15,
+                fontWeight: FontWeight.w500,
+                letterSpacing: -.2,
               ),
             ),
             if (hint != null)
@@ -93,23 +93,23 @@ class LedgerNotice extends StatelessWidget {
                   hint!,
                   textAlign: TextAlign.center,
                   style: const TextStyle(
-                    fontSize: 14,
+                    fontSize: 13,
                     height: 1.45,
                     color: Color(0xff606571),
                     fontWeight: FontWeight.w400,
                   ),
                 ),
               ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 5),
             TextButton.icon(
               onPressed: onRefresh,
               style: TextButton.styleFrom(
                 foregroundColor: brand.dark,
                 backgroundColor: brand.soft,
-                padding: const EdgeInsets.symmetric(horizontal: 20),
+                padding: const EdgeInsets.symmetric(horizontal: 14),
               ),
               icon: const Icon(Icons.refresh_rounded, size: 18),
-              label: const Text('Refresh'),
+              label: const Text('Refresh', style: TextStyle(fontSize: 13)),
             ),
           ],
         ),

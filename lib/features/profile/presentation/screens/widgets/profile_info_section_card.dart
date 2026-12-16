@@ -36,8 +36,8 @@ class ProfileInfoSectionCard extends StatelessWidget {
                 child: Text(
                   title,
                   style: const TextStyle(
-                    fontWeight: FontWeight.w600,
-                    fontSize: 18,
+                    fontWeight: FontWeight.w500,
+                    fontSize: 16,
                     letterSpacing: -.4,
                   ),
                 ),

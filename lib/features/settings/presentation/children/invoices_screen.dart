@@ -24,6 +24,7 @@ class InvoicesScreen extends StatelessWidget {
         paginationList: controller.invoicesList,
         appBar: CustomSliverAppBar(
           title: 'Invoices',
+          titleSize: 17,
           pinned: true,
           bottom: PreferredSize(
             preferredSize: Size.fromHeight(60.0),
@@ -90,7 +91,7 @@ class InvoicesScreen extends StatelessWidget {
                 child: Text(
                   label,
                   style: TextStyle(
-                    fontSize: 14.sp,
+                    fontSize: 13.sp,
                     fontWeight: AppFontWeight.label,
                     color: isSelected ? Colors.white : AppColors.textSecondary,
                   ),
@@ -119,7 +120,7 @@ class InvoicesScreen extends StatelessWidget {
       case LoadingState.offline:
       case LoadingState.error:
         return SliverPadding(
-          padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 24.h),
+          padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 16.h),
           sliver: SliverToBoxAdapter(
             child: LedgerNotice(
               icon: Icons.cloud_off_outlined,
@@ -131,7 +132,7 @@ class InvoicesScreen extends StatelessWidget {
       case LoadingState.loaded:
         if (controller.invoices.isEmpty) {
           return SliverPadding(
-            padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 24.h),
+            padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 16.h),
             sliver: SliverToBoxAdapter(
               child: LedgerNotice(
                 icon: Icons.receipt_long_outlined,

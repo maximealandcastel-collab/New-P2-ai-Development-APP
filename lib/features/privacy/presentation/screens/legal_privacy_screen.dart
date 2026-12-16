@@ -139,7 +139,7 @@ class _LegalPrivacyScreenState extends State<LegalPrivacyScreen> {
             'Privacy & Terms',
             style: TextStyle(
               color: const Color(0xFF15161A),
-              fontSize: 24.sp,
+              fontSize: 22.sp,
               fontWeight: AppFontWeight.section,
               letterSpacing: -0.35,
             ),
@@ -243,7 +243,7 @@ class _LegalPrivacyScreenState extends State<LegalPrivacyScreen> {
               ),
               child: Text(
                 'Accept & continue',
-                style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w600),
+                style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.w500),
               ),
             ),
           ),
@@ -306,7 +306,7 @@ class _LegalPrivacyScreenState extends State<LegalPrivacyScreen> {
               style: TextStyle(
                 color: const Color(0xFF111111),
                 fontSize: 17.sp,
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w500,
                 letterSpacing: -0.2,
               ),
             ),
@@ -357,7 +357,7 @@ class _LegalPrivacyScreenState extends State<LegalPrivacyScreen> {
           document.title,
           style: TextStyle(
             color: const Color(0xFF12131A),
-            fontSize: 28.sp,
+            fontSize: 23.sp,
             fontWeight: AppFontWeight.section,
             height: 1.1,
             letterSpacing: -0.45,
@@ -460,7 +460,7 @@ class _DocumentTab extends StatelessWidget {
             style: TextStyle(
               color: selected ? accent : const Color(0xFF67686D),
               fontSize: 12.5.sp,
-              fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+              fontWeight: selected ? FontWeight.w500 : FontWeight.w400,
             ),
           ),
         ),
@@ -517,8 +517,8 @@ class _LegalSectionCard extends StatelessWidget {
                               '$number. ${section.title}',
                               style: TextStyle(
                                 color: const Color(0xFF191A1F),
-                                fontSize: 16.sp,
-                                fontWeight: FontWeight.w600,
+                                fontSize: 15.sp,
+                                fontWeight: FontWeight.w500,
                                 height: 1.25,
                               ),
                             ),

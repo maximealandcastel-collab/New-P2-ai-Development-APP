@@ -24,7 +24,7 @@ class EarningsScreen extends StatelessWidget {
         refreshEdgeOffset: MediaQuery.heightOf(context) * 0.15,
         onRefresh: controller.refresh,
         paginationList: controller.paymentsList,
-        appBar: CustomSliverAppBar(title: 'Earnings'),
+        appBar: CustomSliverAppBar(title: 'Earnings', titleSize: 17),
         bodyList: _buildSlivers(context, controller),
         bottomNavigationBar: Padding(
           padding: EdgeInsets.zero,
@@ -32,14 +32,14 @@ class EarningsScreen extends StatelessWidget {
             style: FilledButton.styleFrom(
               backgroundColor: BrandColors.of(context).primary,
               foregroundColor: BrandColors.of(context).onPrimary,
-              minimumSize: const Size.fromHeight(54),
+              minimumSize: const Size.fromHeight(48),
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(18),
+                borderRadius: BorderRadius.circular(15),
               ),
             ),
             onPressed: () => Get.toNamed(AppRoute.paymentRequestScreen),
             icon: const Icon(Icons.north_east_rounded, size: 18),
-            label: const Text('Withdraw'),
+            label: const Text('Payout details'),
           ),
         ),
       ),
@@ -67,7 +67,7 @@ class EarningsScreen extends StatelessWidget {
       textAlign: TextAlign.start,
       text: 'Transaction history',
       fontWeight: AppFontWeight.label,
-      fontSize: 18.sp,
+      fontSize: 15.sp,
     ).asSliver,
     Obx(() {
       final payments = controller.payments;
@@ -105,7 +105,7 @@ class EarningsScreen extends StatelessWidget {
         case LoadingState.error:
           if (payments.isEmpty) {
             return SliverPadding(
-              padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 24.h),
+              padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 16.h),
               sliver: SliverToBoxAdapter(
                 child: LedgerNotice(
                   icon: Icons.cloud_off_outlined,
@@ -119,7 +119,7 @@ class EarningsScreen extends StatelessWidget {
         case LoadingState.loaded:
           if (payments.isEmpty) {
             return SliverPadding(
-              padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 24.h),
+              padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 16.h),
               sliver: SliverToBoxAdapter(
                 child: LedgerNotice(
                   icon: Icons.account_balance_wallet_outlined,
@@ -163,8 +163,8 @@ class TransactionHistoryShimmer extends StatelessWidget {
         paddingHorizontal: 12.w,
         child: ListTile(
           leading: Container(
-            width: 40.w,
-            height: 40.h,
+            width: 32.w,
+            height: 32.h,
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(16.r),
@@ -215,10 +215,10 @@ class BalancePanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final b = BrandColors.of(context);
     return Container(
-      margin: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-      padding: const EdgeInsets.all(22),
+      margin: const EdgeInsets.fromLTRB(16, 4, 16, 18),
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(18),
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
@@ -232,7 +232,7 @@ class BalancePanel extends StatelessWidget {
       child: DefaultTextStyle(
         style: const TextStyle(
           color: Colors.white,
-          fontSize: 14,
+          fontSize: 13,
           fontWeight: FontWeight.w400,
         ),
         child: Column(
@@ -241,26 +241,30 @@ class BalancePanel extends StatelessWidget {
             Row(
               children: [
                 const Expanded(child: Text('Available balance')),
-                Icon(Icons.account_balance_wallet_outlined, color: b.light),
+                Icon(
+                  Icons.account_balance_wallet_outlined,
+                  size: 18,
+                  color: b.light,
+                ),
               ],
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 5),
             FittedBox(
               fit: BoxFit.scaleDown,
               child: Text.rich(
                 TextSpan(
                   text: available,
                   style: const TextStyle(
-                    fontSize: 38,
-                    fontWeight: FontWeight.w500,
-                    letterSpacing: -1,
+                    fontSize: 28,
+                    fontWeight: FontWeight.w400,
+                    letterSpacing: -.6,
                   ),
                   children: const [
                     TextSpan(
                       text: '  USD',
                       style: TextStyle(
-                        fontSize: 14,
-                        letterSpacing: 1,
+                        fontSize: 13,
+                        letterSpacing: .4,
                         color: Colors.white70,
                       ),
                     ),
@@ -268,7 +272,7 @@ class BalancePanel extends StatelessWidget {
                 ),
               ),
             ),
-            const Divider(height: 36, color: Colors.white24),
+            const Divider(height: 20, color: Colors.white24),
             Wrap(
               spacing: 12,
               runSpacing: 6,

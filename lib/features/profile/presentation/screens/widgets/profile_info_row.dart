@@ -16,7 +16,7 @@ class ProfileInfoRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(vertical: 12),
+      padding: const EdgeInsets.symmetric(vertical: 9),
       decoration: BoxDecoration(
         border: isLast
             ? null
@@ -37,9 +37,9 @@ class ProfileInfoRow extends StatelessWidget {
           Text(
             value,
             style: const TextStyle(
-              fontSize: 16,
+              fontSize: 14,
               color: Color(0xff181b24),
-              fontWeight: FontWeight.w500,
+              fontWeight: FontWeight.w400,
               height: 1.3,
             ),
           ),

@@ -7,11 +7,7 @@ import 'package:pler_to_pler_app/features/trainer/clients/data/models/client_inv
 import 'package:pler_to_pler_app/widgets/widgets.dart';
 
 class InvoiceCardWidget extends StatelessWidget {
-  const InvoiceCardWidget({
-    super.key,
-    required this.invoice,
-    this.onTap,
-  });
+  const InvoiceCardWidget({super.key, required this.invoice, this.onTap});
 
   final ClientInvoiceModel invoice;
   final VoidCallback? onTap;
@@ -39,7 +35,7 @@ class InvoiceCardWidget extends StatelessWidget {
                   child: CustomText(
                     textAlign: TextAlign.start,
                     fontWeight: AppFontWeight.label,
-                    fontSize: 16.sp,
+                    fontSize: 14.sp,
                     text: invoice.clientName,
                     maxline: 1,
                     textOverflow: TextOverflow.ellipsis,
@@ -49,12 +45,20 @@ class InvoiceCardWidget extends StatelessWidget {
                   radiusAll: 99.r,
                   paddingVertical: 2.h,
                   paddingHorizontal: 10.w,
-                  color: isReceived ? AppColors.success : Theme.of(context).colorScheme.primary,
+                  color: isReceived
+                      ? AppColors.success
+                      : Theme.of(context).colorScheme.primary,
                   child: Row(
                     children: [
                       isReceived
                           ? Assets.icons.recieved.svg()
-                          : Assets.icons.panding.svg(colorFilter: ColorFilter.mode(Colors.white, BlendMode.srcIn,),height: 14.r),
+                          : Assets.icons.panding.svg(
+                              colorFilter: ColorFilter.mode(
+                                Colors.white,
+                                BlendMode.srcIn,
+                              ),
+                              height: 14.r,
+                            ),
                       CustomText(
                         text: isReceived ? ' Received' : ' Pending',
                         fontSize: 12.sp,
@@ -78,9 +82,14 @@ class InvoiceCardWidget extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              CustomText(text: 'Total billed', fontWeight: AppFontWeight.label),
+              CustomText(
+                text: 'Total billed',
+                fontSize: 13.sp,
+                fontWeight: AppFontWeight.body,
+              ),
               CustomText(
                 text: invoice.formattedAmount,
+                fontSize: 14.sp,
                 fontWeight: AppFontWeight.section,
                 color: AppColors.info,
               ),

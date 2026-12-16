@@ -23,7 +23,10 @@ class ProfileInformationScreen extends StatelessWidget {
 
       return AccountInset(
         child: SliverScaffold(
-          appBar: CustomSliverAppBar(title: 'Profile Information'),
+          appBar: CustomSliverAppBar(
+            title: 'Profile Information',
+            titleSize: 17,
+          ),
           bodyList: [
             SizedBox(height: 16.h).asSliver,
             if (hasAccountInfo) ...[

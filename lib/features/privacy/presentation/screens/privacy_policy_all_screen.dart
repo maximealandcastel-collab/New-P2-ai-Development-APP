@@ -159,9 +159,9 @@ class _PrivacyContent extends StatelessWidget {
                         fontSize: date
                             ? 13
                             : header
-                            ? (i == 0 ? 24 : 17)
+                            ? (i == 0 ? 22 : 16)
                             : 16,
-                        fontWeight: header ? FontWeight.w600 : FontWeight.w400,
+                        fontWeight: header ? FontWeight.w500 : FontWeight.w400,
                         height: header ? 1.25 : 1.55,
                       ),
                     ),

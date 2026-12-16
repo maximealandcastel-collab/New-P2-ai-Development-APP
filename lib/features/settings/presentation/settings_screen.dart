@@ -278,8 +278,8 @@ class _SettingsSection extends StatelessWidget {
                   Text(
                     title,
                     style: TextStyle(
-                      fontSize: 17.sp,
-                      fontWeight: FontWeight.w600,
+                      fontSize: 16.sp,
+                      fontWeight: FontWeight.w500,
                       color: const Color(0xFF20232B),
                     ),
                   ),
@@ -331,7 +331,7 @@ class _SettingsRow extends StatelessWidget {
       onTap: onTap,
       borderRadius: BorderRadius.circular(12.r),
       child: ConstrainedBox(
-        constraints: BoxConstraints(minHeight: 64),
+        constraints: BoxConstraints(minHeight: 58),
         child: Padding(
           padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 8.h),
           child: Row(
