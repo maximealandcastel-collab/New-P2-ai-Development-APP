@@ -44,7 +44,7 @@ class SmarterCareScreen extends StatelessWidget {
       style: TextStyle(
         inherit: false,
         color: const Color(0xFF090A10),
-        fontSize: 30.w,
+        fontSize: 28.5.w,
         fontWeight: FontWeight.w300,
         height: 1.13,
         letterSpacing: -0.95.w,
@@ -105,7 +105,7 @@ class SmarterCareScreen extends StatelessWidget {
                           headline
                         else
                           SizedBox(
-                            width: 261.w,
+                            width: 248.w,
                             child: FittedBox(
                               fit: BoxFit.fitWidth,
                               alignment: Alignment.centerLeft,
@@ -217,7 +217,7 @@ class _ChoiceCard extends StatelessWidget {
               style: TextStyle(
                 inherit: false,
                 color: const Color(0xFF090A10),
-                fontSize: 17.w,
+                fontSize: 16.w,
                 letterSpacing: -0.45.w,
                 height: 1.2,
                 fontWeight: FontWeight.w400,
