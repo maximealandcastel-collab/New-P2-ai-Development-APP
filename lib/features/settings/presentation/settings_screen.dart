@@ -81,8 +81,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
         profile,
         heading: true,
         leading: Container(
-          width: 58,
-          height: 58,
+          width: 62,
+          height: 62,
           clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
@@ -94,8 +94,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ? const Icon(Icons.person_outline, color: orange)
               : CustomNetworkImage(
                   imageUrl: photo,
-                  width: 55,
-                  height: 55,
+                  width: 59,
+                  height: 59,
                   boxShape: BoxShape.circle,
                   fit: BoxFit.cover,
                 ),
@@ -151,7 +151,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
               Expanded(
                 child: ListView(
-                  padding: const EdgeInsets.fromLTRB(11, 3, 11, 20),
+                  padding: const EdgeInsets.fromLTRB(9, 3, 9, 20),
                   children: [
                     if (hasProfile) Obx(identity),
                     panel([
@@ -444,7 +444,7 @@ Widget line(
 }) => InkWell(
   onTap: tap,
   child: Container(
-    constraints: const BoxConstraints(minHeight: 52),
+    constraints: const BoxConstraints(minHeight: 54),
     padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
     child: Row(
       children: [
@@ -456,7 +456,7 @@ Widget line(
                 color: heading ? Colors.transparent : peach,
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: Icon(icon, size: heading ? 26 : 22, color: orange),
+              child: Icon(icon, size: heading ? 27 : 23, color: orange),
             ),
         const SizedBox(width: 10),
         Expanded(
@@ -467,16 +467,16 @@ Widget line(
                 title,
                 style: style(
                   leading != null
-                      ? 17
+                      ? 18
                       : heading
-                      ? 15
-                      : 13.5,
+                      ? 16
+                      : 14.5,
                   true,
                 ),
               ),
               if (detail.isNotEmpty) ...[
                 const SizedBox(height: 2),
-                Text(detail, style: style(12, false, muted)),
+                Text(detail, style: style(12.5, false, muted)),
               ],
             ],
           ),
