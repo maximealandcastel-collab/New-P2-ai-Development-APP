@@ -115,7 +115,7 @@ class InvoicesScreen extends StatelessWidget {
 }
 
 const _ink = Color(0xff141621),
-    _orange = Color(0xffff7800),
+    _orange = Color(0xffff893d),
     _muted = Color(0xff535763);
 TextStyle _type(double size, {bool bold = false, Color color = _ink}) =>
     TextStyle(
@@ -127,151 +127,156 @@ TextStyle _type(double size, {bool bold = false, Color color = _ink}) =>
       fontWeight: bold ? FontWeight.w700 : FontWeight.w400,
       color: color,
     );
-Widget _title() => Text('Invoices', style: _type(21, bold: true));
+
+Widget _title() => Text('Invoices', style: _type(20, bold: true));
 Widget _back() => IconButton(
   tooltip: 'Back',
   onPressed: () => Get.back(),
-  icon: Container(
-    width: 34,
-    height: 34,
-    decoration: BoxDecoration(
-      shape: BoxShape.circle,
-      border: Border.all(color: _ink),
-    ),
-    child: const Icon(
-      Icons.arrow_back_ios_new_rounded,
-      size: 19,
-      color: _orange,
-    ),
-  ),
-);
-Widget _outline(Widget child, double radius) => Container(
-  padding: const EdgeInsets.all(1),
-  decoration: BoxDecoration(
-    gradient: const LinearGradient(colors: [_ink, _orange]),
-    borderRadius: BorderRadius.circular(radius),
-    boxShadow: const [
-      BoxShadow(color: Color(0x09000000), blurRadius: 12, offset: Offset(0, 4)),
-    ],
-  ),
-  child: Material(
-    color: Colors.white,
-    borderRadius: BorderRadius.circular(radius - 1),
-    clipBehavior: Clip.antiAlias,
-    child: child,
-  ),
+  icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20, color: _ink),
 );
 const _labels = ['All', 'Received', 'Pending'];
 Widget _filters(int selected, ValueChanged<int> select) => Padding(
-  padding: const EdgeInsets.fromLTRB(10, 4, 10, 8),
-  child: _outline(
-    Padding(
-      padding: const EdgeInsets.all(3),
-      child: SizedBox(
-        height: 44,
-        child: Stack(
-          children: [
-            AnimatedAlign(
-              alignment: AlignmentDirectional(selected - 1.0, 0),
-              duration: const Duration(milliseconds: 190),
-              curve: Curves.easeOutCubic,
-              child: FractionallySizedBox(
-                widthFactor: 1 / 3,
-                heightFactor: 1,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: _orange,
-                    borderRadius: BorderRadius.circular(24),
-                  ),
-                ),
+  padding: const EdgeInsets.fromLTRB(14, 4, 14, 8),
+  child: SizedBox(
+    height: 52,
+    child: Stack(
+      children: [
+        const Positioned(
+          left: 0,
+          right: 0,
+          bottom: 0,
+          child: Divider(height: 1, color: Color(0xffe6e6e6)),
+        ),
+        AnimatedAlign(
+          alignment: AlignmentDirectional(selected - 1.0, 1),
+          duration: const Duration(milliseconds: 200),
+          curve: Curves.easeOutCubic,
+          child: const FractionallySizedBox(
+            widthFactor: 1 / 3,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(colors: [_ink, Color(0xfff47216)]),
               ),
+              child: SizedBox(height: 2.5),
             ),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (int i = 0; i < 3; i++)
-                  Expanded(
-                    child: Semantics(
-                      selected: selected == i,
-                      button: true,
-                      child: GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onTap: () => select(i),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 6),
-                          child: Center(
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: Text(
-                                _labels[i],
-                                style: _type(
-                                  14,
-                                  bold: selected == i,
-                                  color: selected == i ? _ink : _muted,
-                                ),
-                              ),
-                            ),
+          ),
+        ),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (int i = 0; i < 3; i++)
+              Expanded(
+                child: Semantics(
+                  selected: selected == i,
+                  button: true,
+                  child: InkWell(
+                    onTap: () => select(i),
+                    child: Center(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          _labels[i],
+                          style: _type(
+                            14,
+                            bold: i == selected,
+                            color: i == selected ? _ink : _muted,
                           ),
                         ),
                       ),
                     ),
                   ),
-              ],
-            ),
+                ),
+              ),
           ],
         ),
-      ),
+      ],
     ),
-    28,
   ),
 );
+
+class _InvoiceMesh extends CustomPainter {
+  const _InvoiceMesh();
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width, h = size.height;
+    final rect = Offset.zero & size;
+    canvas.drawRect(rect, Paint()..color = const Color(0xff141416));
+    canvas.drawRect(
+      rect,
+      Paint()
+        ..shader = const RadialGradient(
+          center: Alignment(1.03, -.65),
+          radius: 1.12,
+          colors: [Color(0xffff852b), Color(0xffa7420e), Color(0x0055210b)],
+          stops: [0, .32, 1],
+        ).createShader(rect),
+    );
+    final pen = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = .65
+      ..shader = const LinearGradient(
+        colors: [Color(0x00ff8b3a), Color(0x99ff934a), Color(0x55ffdcad)],
+      ).createShader(Rect.fromLTWH(w * .38, 0, w * .62, h));
+    for (int i = 0; i <= 30; i++) {
+      final t = i / 30;
+      canvas.drawPath(
+        Path()
+          ..moveTo(w * .35, h * (1.14 + t * .24))
+          ..cubicTo(
+            w * (.81 + t * .25),
+            h * (1.15 - t * .58),
+            w * (.60 + t * .32),
+            h * (.13 + t * .38),
+            w * 1.12,
+            h * (-.1 + t * .92),
+          ),
+        pen,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_InvoiceMesh oldDelegate) => false;
+}
+
 Widget _notice({
   required IconData icon,
   required String message,
   required String hint,
   required VoidCallback onRefresh,
-}) => _outline(
-  Padding(
-    padding: const EdgeInsets.symmetric(vertical: 26, horizontal: 16),
-    child: Column(
-      children: [
-        Container(
-          width: 64,
-          height: 64,
-          decoration: BoxDecoration(
-            color: const Color(0xfffff2e6),
-            borderRadius: BorderRadius.circular(20),
-          ),
-          child: Icon(icon, color: _orange, size: 34),
+}) => Padding(
+  padding: const EdgeInsets.symmetric(horizontal: 4),
+  child: ClipRRect(
+    borderRadius: BorderRadius.circular(18),
+    child: CustomPaint(
+      painter: const _InvoiceMesh(),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(22, 24, 22, 20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(icon, size: 28, color: _orange),
+            const SizedBox(height: 24),
+            Text(message, style: _type(20, bold: true, color: Colors.white)),
+            const SizedBox(height: 6),
+            Text(hint, style: _type(13.5, color: const Color(0xffede9e5))),
+            const SizedBox(height: 20),
+            TextButton.icon(
+              style: TextButton.styleFrom(
+                backgroundColor: const Color(0x20ffffff),
+                foregroundColor: Colors.white,
+                minimumSize: const Size(114, 44),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(11),
+                ),
+              ),
+              onPressed: onRefresh,
+              icon: const Icon(Icons.refresh_rounded, size: 18),
+              label: Text('Refresh', style: _type(13.5, color: Colors.white)),
+            ),
+          ],
         ),
-        const SizedBox(height: 16),
-        Text(
-          message,
-          textAlign: TextAlign.center,
-          style: _type(18, bold: true),
-        ),
-        const SizedBox(height: 6),
-        Text(
-          hint,
-          textAlign: TextAlign.center,
-          style: _type(14, color: _muted),
-        ),
-        const SizedBox(height: 16),
-        OutlinedButton.icon(
-          style: OutlinedButton.styleFrom(
-            minimumSize: const Size(136, 44),
-            side: const BorderSide(color: _orange),
-            foregroundColor: const Color(0xffb64900),
-          ),
-          onPressed: onRefresh,
-          icon: const Icon(Icons.refresh_rounded, size: 20),
-          label: Text(
-            'Refresh',
-            style: _type(14, bold: true, color: const Color(0xffb64900)),
-          ),
-        ),
-      ],
+      ),
     ),
   ),
-  18,
 );
