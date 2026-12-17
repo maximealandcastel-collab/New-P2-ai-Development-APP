@@ -1,3 +1,4 @@
+import { NotificationModel as inbox } from "../../notifications/notification.model";
 import mongoose from "mongoose";
 import { bookingReceipt, buildQuote, changeBookingStatus, createBooking, rescheduleBooking } from "../marketplace.booking";
 import * as catalog from "../marketplace.catalog";
@@ -21,6 +22,7 @@ const query = (value: any): any => ({
   then(resolve: any) { resolve(value); },
 });
 beforeEach(() => {
+  jest.spyOn(inbox, "create").mockResolvedValue([] as any);
   row = null;
   offer = { enabled: true, venueAddress: "Main", venueName: "Club", slots: [{ ...slot }],
     services: [{ mode: "gym", durationMinutes: 60, priceCents: 0, currency: "USD" }] };

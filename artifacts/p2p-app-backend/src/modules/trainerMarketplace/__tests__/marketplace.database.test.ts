@@ -1,3 +1,9 @@
+import { getMyNotification } from "../../notifications/notification.controller";
+jest.mock("../../notifications/pushNotification/pushNotification.controller", () => ({}));
+jest.mock("../../user/user.utils", () => ({
+  findUserById: (id: string) => UserModel.findById(id).lean(),
+}));
+import { NotificationModel as inbox } from "../../notifications/notification.model";
 import { randomUUID } from "crypto";
 import mongoose, { Types } from "mongoose";
 import { UserModel } from "../../user/user.model";
@@ -21,13 +27,13 @@ suite("booking transactions on a local replica set", () => {
     trainerId: String(trainer), slotId, venueCategory: "my_facility", idempotencyKey: randomUUID(),
   });
   const time = (minutes: number) => new Date(Date.now() + minutes * 60000);
-  const slots = [60, 180, 300, 420, 540, 570, 660, 720, 960, 1080].map(start => ({
+  const slots = [60, 180, 300, 420, 540, 570, 660, 720, 960, 1080, 1200, 1320].map(start => ({
     id: randomUUID(), mode: "gym", startsAt: time(start), endsAt: time(start + 60),
   }));
   beforeAll(async () => {
     if (!port || !/^\d{4,5}$/.test(port) || mongoose.connection.readyState !== 0) throw Error("Invalid test database");
     await mongoose.connect(`mongodb://127.0.0.1:${port}/${name}?replicaSet=fittechTest`, {serverSelectionTimeoutMS: 8000});
-    await Promise.all([bookings.init(), offerings.init(), UserModel.init(), TrainerModel.init(), SubscriptionModel.init()]);
+    await Promise.all([inbox.init(), bookings.init(), offerings.init(), UserModel.init(), TrainerModel.init(), SubscriptionModel.init()]);
     await UserModel.collection.insertMany([a, b, coach].map(v => ({ ...v.user, email: String(v.user._id) + "@example.test" })));
     await TrainerModel.collection.insertOne({ _id: trainer, userId: coach.user._id, name: "Test Coach", isActive: true, isVerified: true });
     for (const v of [a, b]) await SubscriptionModel.collection.insertOne({
@@ -50,6 +56,7 @@ suite("booking transactions on a local replica set", () => {
     expect(results.find(r => r.status === "rejected")).toMatchObject({ reason: { status: 409 } });
     const rows = await bookings.find({slotId}).lean();
     expect(rows).toHaveLength(1);
+    expect(await inbox.countDocuments({bookingId: String(rows[0]._id)})).toBe(1);
     const saved = await offerings.findOne({trainerId: trainer}).lean();
     expect(String(saved?.slots[0].reservedBy)).toBe(String(rows[0]._id));
   });
@@ -58,6 +65,7 @@ suite("booking transactions on a local replica set", () => {
     const input = request(slots[1].id);
     const both = await Promise.all([createBooking(a, input), createBooking(a, input)]);
     expect(both[0].id).toBe(both[1].id);
+    expect(await inbox.countDocuments({bookingId: both[0].id})).toBe(1);
     expect(await bookings.countDocuments({slotId: input.slotId})).toBe(1);
     await expect(createBooking(a, {...input, shareFitnessContext: true})).rejects.toMatchObject({status: 409});
   });
@@ -76,6 +84,10 @@ suite("booking transactions on a local replica set", () => {
     await expect(bookingReceipt(b, id)).rejects.toMatchObject({status: 404});
     await changeBookingStatus(a, id, "cancelled");
     expect((await bookings.findById(id).lean())?.status).toBe("cancelled");
+    const messages = await inbox.find({bookingId: id}).sort({_id: 1}).lean();
+    expect(messages.map(n => n.status)).toEqual(["requested", "confirmed", "rescheduled", "confirmed", "cancelled"]);
+    expect(messages.map(n => String(n.userId))).toEqual([coach, a, coach, a, coach].map(v => String(v.user._id)));
+    expect(messages.every(n => n.isUserRead === false && !n.userMsg.includes("Test venue"))).toBe(true);
     await createBooking(b, request(slots[2].id));
     await createBooking(b, request(slots[3].id));
   });
@@ -131,5 +143,34 @@ suite("booking transactions on a local replica set", () => {
     await expect(changeBookingStatus(coach, id, "confirmed")).rejects.toMatchObject({status: 409});
     const saved = await offerings.findOne({trainerId: trainer}).lean();
     expect(String(saved?.slots[9].reservedBy)).toBe(replacement.id);
+    expect(await inbox.countDocuments({bookingId: id, userId: a.user._id, status: "rejected"})).toBe(1);
+  });
+  test("inbox failure rolls back both booking and reservation so retry succeeds", async () => {
+    const input = request(slots[10].id);
+    const failWrite = jest.spyOn(inbox, "create").mockRejectedValueOnce(new Error("Inbox unavailable"));
+    try {
+      await expect(createBooking(a, input)).rejects.toThrow("Inbox unavailable");
+    } finally {
+      failWrite.mockRestore();
+    }
+    expect(await bookings.countDocuments({slotId: input.slotId})).toBe(0);
+    expect((await offerings.findOne({trainerId: trainer}).lean())?.slots[10].reservedBy).toBeNull();
+    const {id} = await createBooking(a, input);
+    expect(await inbox.countDocuments({bookingId: id, userId: coach.user._id})).toBe(1);
+  });
+  test("inbox API includes the booking ID for each participant and excludes outsiders", async () => {
+    const {id} = await createBooking(a, request(slots[11].id));
+    await changeBookingStatus(coach, id, "confirmed");
+    const messages = (v: typeof a) => new Promise<any[]>((resolve, reject) => {
+      const response = {
+        status: () => response,
+        json: (body: any) => resolve(body.data.notifications.filter((n: any) => n.bookingId === id)),
+      };
+      getMyNotification({ user: {id: String(v.user._id)}, query: {limit: "50"} } as any,
+        response as any, reject);
+    });
+    expect(await messages(coach)).toEqual([expect.objectContaining({status: "requested", isRead: false})]);
+    expect(await messages(a)).toEqual([expect.objectContaining({status: "confirmed", isRead: false})]);
+    expect(await messages(b)).toEqual([]);
   });
 });
