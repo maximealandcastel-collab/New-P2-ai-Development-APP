@@ -1,8 +1,11 @@
+import 'package:pler_to_pler_app/widgets/custom_network_image.dart';
+import 'package:pler_to_pler_app/features/settings/presentation/account_surface.dart';
 import 'package:pler_to_pler_app/widgets/logout_dialog.dart';
-import 'package:pler_to_pler_app/core/themes/app_typography.dart';
-import 'package:pler_to_pler_app/core/services/admin_mode_service.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:pler_to_pler_app/core/themes/brand_colors.dart';
+import 'package:pler_to_pler_app/core/themes/app_typography.dart';
 import 'package:get/get.dart';
 import 'package:pler_to_pler_app/core/routes/app_routes.dart';
 import 'package:pler_to_pler_app/features/settings/presentation/children/account_details_screen.dart';
@@ -13,7 +16,6 @@ import 'package:pler_to_pler_app/features/authentication/presentation/controller
 import 'package:pler_to_pler_app/features/profile/presentation/controllers/profile_controller.dart';
 import 'package:pler_to_pler_app/features/privacy/presentation/screens/legal_privacy_screen.dart';
 import 'package:pler_to_pler_app/features/settings/presentation/widgets/confirmation_dialog.dart';
-import 'package:pler_to_pler_app/widgets/widgets.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -23,15 +25,15 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
-
   void _showLogoutDialog() => showLogoutDialog(context);
 
   void _showDeleteAccountDialog() {
     Get.dialog(
       ConfirmationDialog(
         icon: Icons.person_off,
-        title: "You really want to delete your account",
-        description: "Your account will be closed and sign-in disabled. Data is removed or retained according to our Privacy Policy. Deleting your account does not cancel Apple or Google subscriptions; cancel them in your device subscription settings.",
+        title: "Delete your account?",
+        description:
+            "Your account will be closed and sign-in disabled. Data is removed or retained according to our Privacy Policy. Deleting your account does not cancel Apple or Google subscriptions; cancel them in your device subscription settings.",
         confirmLabel: "Delete account",
         isDeleteAction: true,
         showCancel: true,
@@ -59,213 +61,439 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
+  void profile() => Get.toNamed(AppRoute.profileInformationScreen);
+  void alerts() => Get.toNamed(AppRoute.notificationsScreen);
+
+  Widget identity() {
+    final u = ProfileController.to.userData;
+    final name = [u?.firstName, u?.lastName]
+        .whereType<String>()
+        .map((v) => v.trim())
+        .where((v) => v.isNotEmpty)
+        .join(' ');
+    final preferred = u?.preferredName?.trim() ?? '';
+    final photo = u?.profilePicture;
+    return panel([
+      line(
+        preferred.isEmpty ? (name.isEmpty ? 'My profile' : name) : preferred,
+        u?.email ?? '',
+        Icons.person_outline,
+        profile,
+        heading: true,
+        leading: Container(
+          width: 50,
+          height: 50,
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: peach,
+            border: Border.all(color: orange, width: 1.5),
+          ),
+          padding: const EdgeInsets.all(1.5),
+          child: photo == null || photo.trim().isEmpty
+              ? const Icon(Icons.person_outline, color: orange)
+              : CustomNetworkImage(
+                  imageUrl: photo,
+                  width: 47,
+                  height: 47,
+                  boxShape: BoxShape.circle,
+                  fit: BoxFit.cover,
+                ),
+        ),
+      ),
+    ]);
+  }
+
   @override
   Widget build(BuildContext context) {
-    final orange = Theme.of(context).colorScheme.primary;
-    final adminHasSwitch = Get.isRegistered<AdminModeService>() &&
-        AdminModeService.to.isAdmin;
-    return CustomScaffold(
-      paddingSide: 18.w,
-      appBar: CustomAppBar(title: adminHasSwitch ? '' : 'Settings', toolbarHeight: 56.h),
-      body: SingleChildScrollView(
-        physics: const BouncingScrollPhysics(),
-        padding: EdgeInsets.only(top: 10.h, bottom: 24.h),
-        child: Column(
-          children: [
-            _SettingsSection(
-              title: 'Account',
-              icon: Icons.person_outline_rounded,
-              color: orange,
-              trailing: TextButton.icon(
-                onPressed: () => Get.toNamed(AppRoute.profileInformationScreen),
-                icon: Icon(Icons.edit_outlined, size: 14.sp),
-                label: Text('Edit', style: TextStyle(fontSize: 11.sp)),
-                style: TextButton.styleFrom(
-                  foregroundColor: orange,
-                  backgroundColor: orange.withValues(alpha: 0.07),
-                  minimumSize: Size(58.w, 34.h),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20.r)),
+    final locale = View.of(context).platformDispatcher.locale;
+    final region = locale.countryCode;
+    final hasProfile = Get.isRegistered<ProfileController>();
+    void device() => showModalBottomSheet<void>(
+      context: context,
+      builder: (_) => const SafeArea(
+        child: Padding(
+          padding: EdgeInsets.all(24),
+          child: Text(
+            'Language and region follow your device settings. Open Settings on your device to change them.',
+            style: TextStyle(fontSize: 16, height: 1.5),
+          ),
+        ),
+      ),
+    );
+    return AccountInset(
+      child: Scaffold(
+        backgroundColor: Colors.white,
+        body: SafeArea(
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 4, 12, 6),
+                child: Row(
+                  children: [
+                    circle(
+                      Icons.arrow_back_ios_new_rounded,
+                      'Back',
+                      () => Get.back(),
+                    ),
+                    Expanded(
+                      child: Center(
+                        child: Text('Settings', style: style(21, true)),
+                      ),
+                    ),
+                    circle(
+                      Icons.notifications_none_rounded,
+                      'Notifications',
+                      alerts,
+                    ),
+                  ],
                 ),
               ),
-              children: [
-                if (Get.isRegistered<ProfileController>())
-                  Obx(() {
-                    final email = ProfileController.to.userData?.email?.trim();
-                    return _SettingsRow(
-                      title: 'Email',
-                      subtitle: email?.isNotEmpty == true ? email! : 'Email unavailable',
-                      icon: Icons.mail_outline_rounded,
-                      color: orange,
-                      onTap: () => Get.toNamed(AppRoute.profileInformationScreen),
-                      emphasizedSubtitle: true,
-                    );
-                  }),
-              ],
-            ),
-            SizedBox(height: 10.h),
-            _SettingsSection(
-              title: 'App',
-              subtitle: 'Manage your app experience',
-              icon: Icons.settings_outlined,
-              color: orange,
-              children: [
-                _SettingsRow(
-                  title: 'App Preferences',
-                  subtitle: 'Account details and password',
-                  icon: Icons.phone_iphone_outlined,
-                  color: const Color(0xFF3684CC),
-                  onTap: () => Get.to(() => const AccountDetailsScreen()),
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(14, 3, 14, 20),
+                  children: [
+                    if (hasProfile) Obx(identity),
+                    panel([
+                      line(
+                        'Account',
+                        'Manage your personal information',
+                        Icons.person_outline,
+                        profile,
+                        heading: true,
+                        trailing: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 5,
+                          ),
+                          decoration: BoxDecoration(
+                            border: Border.all(color: orange),
+                            borderRadius: BorderRadius.circular(24),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.edit_outlined,
+                                size: 14,
+                                color: orange,
+                              ),
+                              Text(' Edit', style: style(11, true, accent)),
+                            ],
+                          ),
+                        ),
+                      ),
+                      if (hasProfile)
+                        Obx(
+                          () => line(
+                            'Email',
+                            ProfileController.to.userData?.email ??
+                                'Account email',
+                            Icons.mail_outline,
+                            profile,
+                          ),
+                        ),
+                      line(
+                        'Password',
+                        'Update your password',
+                        Icons.lock_outline,
+                        () => Get.toNamed(AppRoute.changePasswordScreen),
+                      ),
+                      line(
+                        'Personal Details',
+                        'Name, phone, and profile information',
+                        Icons.badge_outlined,
+                        profile,
+                      ),
+                    ]),
+                    panel([
+                      line(
+                        'App',
+                        'Preferences and app experience',
+                        Icons.settings_outlined,
+                        null,
+                        heading: true,
+                      ),
+                      line(
+                        'App Preferences',
+                        'Account details and access',
+                        Icons.phone_iphone_outlined,
+                        () => Get.to(() => const AccountDetailsScreen()),
+                      ),
+                      line(
+                        'Workout & Health Preferences',
+                        'Fitness goals and body measurements',
+                        Icons.tune_rounded,
+                        profile,
+                      ),
+                    ]),
+                    panel([
+                      line(
+                        'Language & Region',
+                        'Based on your device settings',
+                        Icons.language,
+                        null,
+                        heading: true,
+                      ),
+                      line(
+                        'Language',
+                        locale.languageCode == 'en'
+                            ? 'English'
+                            : locale.toLanguageTag(),
+                        Icons.language,
+                        device,
+                      ),
+                      line(
+                        'Region',
+                        region == 'US'
+                            ? 'United States'
+                            : region ?? 'Device default',
+                        Icons.location_on_outlined,
+                        device,
+                      ),
+                      line(
+                        'Units',
+                        'View height and weight in your profile',
+                        Icons.straighten,
+                        profile,
+                      ),
+                    ]),
+                    panel([
+                      line(
+                        'Notifications',
+                        'View your alerts',
+                        Icons.notifications_none_rounded,
+                        alerts,
+                        heading: true,
+                      ),
+                    ]),
+                    panel([
+                      line(
+                        'Payments & Security',
+                        'Earnings, payouts, and account security',
+                        Icons.account_balance_wallet_outlined,
+                        null,
+                        heading: true,
+                      ),
+                      line(
+                        'Earnings',
+                        'Balance, payouts, and transfer history',
+                        Icons.attach_money,
+                        () => Get.to(() => const EarningsScreen()),
+                      ),
+                      line(
+                        'Connect Watch',
+                        'Pair a device and sync your activity',
+                        Icons.watch_outlined,
+                        () => Get.toNamed(AppRoute.manageDevicesScreen),
+                      ),
+                      line(
+                        'Invoices',
+                        'View your received and pending invoices',
+                        Icons.receipt_long_outlined,
+                        () => Get.to(() => const InvoicesScreen()),
+                      ),
+                      line(
+                        'Privacy & Security',
+                        'Policies, terms, and account access',
+                        Icons.shield_outlined,
+                        () => setState(() => expanded = !expanded),
+                        trailing: Icon(
+                          expanded ? Icons.expand_less : Icons.expand_more,
+                          color: orange,
+                        ),
+                      ),
+                      if (expanded) ...[
+                        line(
+                          'Privacy Policy',
+                          'How we use your data',
+                          Icons.description_outlined,
+                          () => Get.toNamed(
+                            AppRoute.privacyPolicyScreen,
+                            arguments: const {
+                              'title': 'Privacy Policy',
+                              'key': 'privacy',
+                            },
+                          ),
+                        ),
+                        line(
+                          'Terms of Service',
+                          'Rules for using P2P',
+                          Icons.article_outlined,
+                          () => Get.to(
+                            () => const LegalPrivacyScreen(
+                              initialDocument: LegalDocument.terms,
+                            ),
+                          ),
+                        ),
+                        _SettingsRow(
+                          title: 'Delete my account',
+                          subtitle: 'Permanently delete your account',
+                          icon: Icons.delete_outline_rounded,
+                          color: const Color(0xFFE45252),
+                          onTap: _showDeleteAccountDialog,
+                        ),
+                      ],
+                    ]),
+                    Row(
+                      children: [
+                        Expanded(
+                          flex: 3,
+                          child: OutlinedButton.icon(
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: accent,
+                              side: const BorderSide(color: orange),
+                            ),
+                            onPressed: _showLogoutDialog,
+                            icon: const Icon(Icons.logout, size: 18),
+                            label: Text(
+                              'Log Out',
+                              style: style(12, true, accent),
+                            ),
+                          ),
+                        ),
+                        Expanded(
+                          flex: 2,
+                          child: Text(
+                            'App Version 5.1.0',
+                            textAlign: TextAlign.end,
+                            style: style(10.5, false, muted),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
-                _SettingsRow(
-                  title: 'Language & Region',
-                  subtitle: 'Language, country and units',
-                  icon: Icons.language_rounded,
-                  color: orange,
-                  onTap: () => Get.snackbar(
-                    'Language & Region',
-                    'Language and region settings are not available yet.',
-                    snackPosition: SnackPosition.BOTTOM,
-                  ),
-                ),
-                _SettingsRow(
-                  title: 'Notifications',
-                  subtitle: 'Push, email and in-app alerts',
-                  icon: Icons.notifications_none_rounded,
-                  color: const Color(0xFF8065C9),
-                  onTap: () => Get.toNamed(AppRoute.notificationsScreen),
-                ),
-              ],
-            ),
-            SizedBox(height: 10.h),
-            _SettingsSection(
-              title: 'Options',
-              subtitle: 'Manage your account and payments',
-              icon: Icons.account_balance_wallet_outlined,
-              color: orange,
-              children: [
-                _SettingsRow(
-                  title: 'Earnings',
-                  subtitle: 'View your earnings and payout details',
-                  icon: Icons.attach_money_rounded,
-                  color: const Color(0xFF20A963),
-                  onTap: () => Get.to(() => const EarningsScreen()),
-                ),
-                _SettingsRow(
-                  title: 'Connect Watch',
-                  subtitle: 'Pair a watch and manage synced activity',
-                  icon: Icons.watch_outlined,
-                  color: orange,
-                  onTap: () => Get.toNamed(AppRoute.manageDevicesScreen),
-                ),
-                _SettingsRow(
-                  title: 'Invoice',
-                  subtitle: 'View and manage your invoices',
-                  icon: Icons.receipt_long_outlined,
-                  color: orange,
-                  onTap: () => Get.to(() => const InvoicesScreen()),
-                ),
-                _SettingsRow(
-                  title: 'Privacy & Security',
-                  subtitle: 'Manage your security settings',
-                  icon: Icons.shield_outlined,
-                  color: const Color(0xFF8065C9),
-                  onTap: () => Get.toNamed(AppRoute.changePasswordScreen),
-                ),
-              ],
-            ),
-            SizedBox(height: 10.h),
-            _SettingsSection(
-              title: 'About',
-              trailing: Text('App version 5.1 (01)',
-                  style: TextStyle(fontSize: 10.sp, color: const Color(0xFF79808B))),
-              icon: Icons.info_outline_rounded,
-              color: orange,
-              children: [
-                _SettingsRow(
-                  title: 'Privacy Policy',
-                  subtitle: 'Read our privacy policy',
-                  icon: Icons.description_outlined,
-                  color: const Color(0xFF3684CC),
-                  onTap: () => Get.toNamed(AppRoute.privacyPolicyScreen),
-                ),
-                _SettingsRow(
-                  title: 'Terms of Service',
-                  subtitle: 'Read our terms of service',
-                  icon: Icons.article_outlined,
-                  color: orange,
-                  onTap: () => Get.to(() => const LegalPrivacyScreen(
-                    initialDocument: LegalDocument.terms,
-                  )),
-                ),
-                _SettingsRow(
-                  title: 'Logout',
-                  subtitle: 'Sign out from your account',
-                  icon: Icons.logout_rounded,
-                  color: const Color(0xFFE45252),
-                  onTap: _showLogoutDialog,
-                ),
-                _SettingsRow(
-                  title: 'Delete my account',
-                  subtitle: 'Permanently delete your account',
-                  icon: Icons.delete_outline_rounded,
-                  color: const Color(0xFFE45252),
-                  onTap: _showDeleteAccountDialog,
-                ),
-              ],
-            ),
-          ],
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
+
+  bool expanded = false;
 }
 
-class _SettingsSection extends StatelessWidget {
-  const _SettingsSection({
-    required this.title,
-    required this.icon,
-    required this.color,
-    required this.children,
-    this.subtitle,
-    this.trailing,
-  });
-
-  final String title;
-  final String? subtitle;
-  final IconData icon;
-  final Color color;
-  final Widget? trailing;
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    width: double.infinity,
-    padding: EdgeInsets.all(12.w),
+const orange = Color(0xffff7800),
+    accent = Color(0xffb64900),
+    peach = Color(0xfffff2e6),
+    ink = Color(0xff141621),
+    muted = Color(0xff454957);
+TextStyle style(double size, bool bold, [Color color = ink]) => TextStyle(
+  inherit: false,
+  fontFamily: 'P2PIntro',
+  fontSize: size,
+  fontWeight: bold ? FontWeight.w700 : FontWeight.w400,
+  letterSpacing: -.25,
+  height: 1.22,
+  color: color,
+);
+Widget circle(IconData icon, String label, VoidCallback tap) => IconButton(
+  tooltip: label,
+  onPressed: tap,
+  icon: Container(
+    width: 34,
+    height: 34,
     decoration: BoxDecoration(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(17.r),
-      border: Border.all(color: const Color(0xFFEDEEF1)),
+      shape: BoxShape.circle,
+      border: Border.all(color: ink),
     ),
-    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Row(children: [
-        Icon(icon, color: color, size: 18.sp),
-        SizedBox(width: 10.w),
-        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(title, style: TextStyle(fontSize: 14.sp,
-              fontWeight: AppFontWeight.section, color: const Color(0xFF20232B))),
-          if (subtitle != null)
-            Text(subtitle!, style: TextStyle(fontSize: 10.sp, color: const Color(0xFF777D89))),
-        ])),
-        if (trailing != null) trailing!,
-      ]),
-      SizedBox(height: 11.h),
-      for (var i = 0; i < children.length; i++) ...[
-        if (i > 0) SizedBox(height: 7.h),
-        children[i],
+    child: Icon(icon, color: orange, size: 20),
+  ),
+);
+Widget panel(List<Widget> items) => Container(
+  margin: const EdgeInsets.only(bottom: 9),
+  padding: const EdgeInsets.all(1),
+  decoration: BoxDecoration(
+    borderRadius: BorderRadius.circular(16),
+    gradient: const LinearGradient(colors: [ink, orange]),
+    boxShadow: const [
+      BoxShadow(color: Color(0x09000000), offset: Offset(0, 3), blurRadius: 9),
+    ],
+  ),
+  child: Material(
+    color: Colors.white,
+    borderRadius: BorderRadius.circular(15),
+    clipBehavior: Clip.antiAlias,
+    child: Column(
+      children: [
+        for (int i = 0; i < items.length; i++) ...[
+          if (i > 0)
+            Divider(
+              height: 1,
+              thickness: .6,
+              indent: i == 1 ? 14 : 63,
+              endIndent: 14,
+              color: const Color(0xffdadbe0),
+            ),
+          items[i],
+        ],
       ],
-    ]),
-  );
-}
+    ),
+  ),
+);
+Widget line(
+  String title,
+  String detail,
+  IconData icon,
+  VoidCallback? tap, {
+  bool heading = false,
+  Widget? leading,
+  Widget? trailing,
+}) => InkWell(
+  onTap: tap,
+  child: Container(
+    constraints: const BoxConstraints(minHeight: 48),
+    padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 6),
+    child: Row(
+      children: [
+        leading ??
+            Container(
+              width: 36,
+              height: 29,
+              decoration: BoxDecoration(
+                color: heading ? Colors.transparent : peach,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(icon, size: heading ? 23 : 19, color: orange),
+            ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: style(
+                  leading != null
+                      ? 15
+                      : heading
+                      ? 13
+                      : 12,
+                  true,
+                ),
+              ),
+              if (detail.isNotEmpty) ...[
+                const SizedBox(height: 2),
+                Text(detail, style: style(11, false, muted)),
+              ],
+            ],
+          ),
+        ),
+        if (tap != null) ...[
+          const SizedBox(width: 5),
+          trailing ??
+              Icon(
+                Icons.arrow_forward_ios_rounded,
+                size: 13,
+                color: leading == null ? orange : ink,
+              ),
+        ],
+      ],
+    ),
+  ),
+);
 
 class _SettingsRow extends StatelessWidget {
   const _SettingsRow({
@@ -280,42 +508,82 @@ class _SettingsRow extends StatelessWidget {
   final String title, subtitle;
   final IconData icon;
   final Color color;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
   final bool emphasizedSubtitle;
 
   @override
   Widget build(BuildContext context) => Material(
-    color: const Color(0xFFF8F9FB),
+    color: Colors.white,
     borderRadius: BorderRadius.circular(12.r),
     child: InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(12.r),
       child: ConstrainedBox(
-        constraints: BoxConstraints(minHeight: 52.h),
+        constraints: BoxConstraints(minHeight: 58),
         child: Padding(
           padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 8.h),
-          child: Row(children: [
-            Container(
-              width: 30.r, height: 30.r,
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: .09),
-                borderRadius: BorderRadius.circular(9.r),
+          child: Row(
+            children: [
+              Container(
+                width: 30.r,
+                height: 30.r,
+                decoration: BoxDecoration(
+                  color: BrandColors.of(context).soft,
+                  borderRadius: BorderRadius.circular(9.r),
+                ),
+                child: Icon(
+                  icon,
+                  size: 19.sp,
+                  color: color == const Color(0xFFE45252)
+                      ? color
+                      : BrandColors.of(context).dark,
+                ),
               ),
-              child: Icon(icon, size: 18.sp, color: color),
-            ),
-            SizedBox(width: 11.w),
-            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(title, maxLines: 1, overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 11.sp, fontWeight: AppFontWeight.label,
-                      color: const Color(0xFF20232B))),
-              Text(subtitle, maxLines: 2, overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 10.sp,
-                      fontWeight: emphasizedSubtitle ? AppFontWeight.label : AppFontWeight.body,
-                      color: emphasizedSubtitle ? const Color(0xFF20232B) : const Color(0xFF777D89))),
-            ])),
-            SizedBox(width: 6.w),
-            Icon(Icons.chevron_right_rounded, size: 18.sp, color: const Color(0xFF8B919C)),
-          ]),
+              SizedBox(width: 11.w),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+
+                      style: TextStyle(
+                        fontSize: 14.sp,
+                        fontWeight: AppFontWeight.label,
+                        color: const Color(0xFF20232B),
+                      ),
+                    ),
+                    Text(
+                      subtitle,
+
+                      style: TextStyle(
+                        fontSize: 12.sp,
+                        fontWeight: emphasizedSubtitle
+                            ? AppFontWeight.label
+                            : AppFontWeight.body,
+                        color: emphasizedSubtitle
+                            ? const Color(0xFF20232B)
+                            : const Color(0xFF626875),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              SizedBox(width: 6.w),
+              if (onTap == null)
+                const Icon(
+                  Icons.schedule_rounded,
+                  size: 18,
+                  color: Color(0xff737783),
+                )
+              else
+                Icon(
+                  Icons.chevron_right_rounded,
+                  size: 18.sp,
+                  color: const Color(0xFF8B919C),
+                ),
+            ],
+          ),
         ),
       ),
     ),

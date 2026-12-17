@@ -27,7 +27,8 @@ class ProfileFlexibleBackground extends StatelessWidget {
         final user = controller.userData;
         final trainer = controller.trainerData;
         final displayName = trainer?.name ?? user?.fullName ?? '';
-        final coverPhoto = trainer?.userId?.coverPhoto ??
+        final coverPhoto =
+            trainer?.userId?.coverPhoto ??
             trainer?.userId?.coverPicture ??
             user?.coverPhoto;
         final profilePicture =
@@ -38,11 +39,28 @@ class ProfileFlexibleBackground extends StatelessWidget {
             Stack(
               children: [
                 CustomNetworkImage(
-                  height: 210.h,
+                  height: 158.h,
                   fit: BoxFit.cover,
                   width: double.infinity,
                   imageFile: controller.selectedCoverPhoto,
                   imageUrl: coverPhoto,
+                ),
+                const Positioned.fill(
+                  child: IgnorePointer(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            Color(0x55000000),
+                            Colors.transparent,
+                            Color(0x66000000),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
                 Positioned(
                   bottom: 12.h,
@@ -54,7 +72,7 @@ class ProfileFlexibleBackground extends StatelessWidget {
                         context: context,
                         cropConfig: ImageCropHelper.coverPhoto(
                           width: screenWidth,
-                          height: 210.h,
+                          height: 158.h,
                         ),
                         onCropped: controller.uploadCoverPhoto,
                       );
@@ -65,9 +83,13 @@ class ProfileFlexibleBackground extends StatelessWidget {
                     color: AppColors.textWhite.withValues(alpha: 0.8),
                     child: Row(
                       children: [
-                        Icon(Icons.edit, size: 14.r, color: Colors.black),
+                        Icon(
+                          Icons.camera_alt_outlined,
+                          size: 16.r,
+                          color: Colors.black,
+                        ),
                         CustomText(
-                          text: 'Change Cover',
+                          text: 'Edit cover',
                           color: Colors.black,
                           fontSize: 12.sp,
                           fontWeight: AppFontWeight.label,
@@ -80,8 +102,9 @@ class ProfileFlexibleBackground extends StatelessWidget {
               ],
             ),
             Positioned(
-              top: 132.h,
-              left: 16.w,
+              top: 109.h,
+              left: 18.w,
+              right: 18.w,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
@@ -90,18 +113,19 @@ class ProfileFlexibleBackground extends StatelessWidget {
                     children: [
                       CustomContainer(
                         shape: BoxShape.circle,
-                        paddingAll: 6.r,
+                        color: Colors.white,
+                        paddingAll: 4.h,
                         bordersColor: Theme.of(context).colorScheme.primary,
                         child: CustomNetworkImage(
-                          height: 124.r,
-                          width: 124.r,
+                          height: 88.h,
+                          width: 88.h,
                           boxShape: BoxShape.circle,
                           imageFile: controller.selectedProfilePicture,
                           imageUrl: profilePicture,
                         ),
                       ),
                       Positioned(
-                        bottom: 12,
+                        bottom: 0,
                         right: 2,
                         child: CustomContainer(
                           onTap: () {
@@ -113,7 +137,9 @@ class ProfileFlexibleBackground extends StatelessWidget {
                           },
                           shape: BoxShape.circle,
                           paddingAll: 8.r,
-                          color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.8),
+                          color: Theme.of(
+                            context,
+                          ).colorScheme.primary.withValues(alpha: 0.8),
                           child: Icon(
                             Icons.edit,
                             size: 14.r,
@@ -126,15 +152,16 @@ class ProfileFlexibleBackground extends StatelessWidget {
                   CustomText(
                     top: 6.h,
                     text: displayName,
-                    fontSize: 24.sp,
-                    fontWeight: AppFontWeight.display,
+                    maxline: 1,
+                    fontSize: 21.sp,
+                    fontWeight: FontWeight.w500,
                   ),
                 ],
               ),
             ),
             if (showEditProfileButton)
               Positioned(
-                bottom: 44.h,
+                bottom: 57.h,
                 right: 16.w,
                 child: CustomContainer(
                   onTap: onEditProfileTap,
@@ -144,7 +171,11 @@ class ProfileFlexibleBackground extends StatelessWidget {
                   color: AppColors.textWhite.withValues(alpha: 0.8),
                   child: Row(
                     children: [
-                      Icon(Icons.edit, size: 14.r, color: Colors.black),
+                      Icon(
+                        Icons.camera_alt_outlined,
+                        size: 16.r,
+                        color: Colors.black,
+                      ),
                       CustomText(
                         text: 'Edit Profile',
                         color: Colors.black,

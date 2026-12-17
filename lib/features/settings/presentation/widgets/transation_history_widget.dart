@@ -6,10 +6,7 @@ import 'package:pler_to_pler_app/features/settings/data/models/payment_transacti
 import 'package:pler_to_pler_app/widgets/widgets.dart';
 
 class TransationHistoryWidget extends StatelessWidget {
-  const TransationHistoryWidget({
-    super.key,
-    this.transaction,
-  });
+  const TransationHistoryWidget({super.key, this.transaction});
 
   final PaymentTransactionModel? transaction;
 
@@ -21,27 +18,32 @@ class TransationHistoryWidget extends StatelessWidget {
     final isWithdrawal = transaction?.status?.toLowerCase() == 'withdrawn';
 
     return CustomContainer(
-      marginTop: 8.h,
-      radiusAll: 16.r,
+      marginTop: 6.h,
+      radiusAll: 12.r,
       color: Colors.white,
       paddingHorizontal: 12.w,
       child: ListTile(
+        dense: true,
+        minVerticalPadding: 8,
+        horizontalTitleGap: 10,
+        minLeadingWidth: 32.w,
         leading: CustomContainer(
           bordersColor: Colors.black.withValues(alpha: 0.16),
           color: Colors.black.withValues(alpha: 0.04),
-          radiusAll: 16.r,
-          width: 40.w,
-          height: 40.h,
+          radiusAll: 12.r,
+          width: 32.w,
+          height: 32.h,
           child: Icon(
             isWithdrawal ? Icons.arrow_upward : Icons.arrow_downward,
             color: AppColors.textPrimary,
-            size: 20.r,
+            size: 16.r,
           ),
         ),
         contentPadding: EdgeInsets.zero,
         title: CustomText(
           textAlign: TextAlign.start,
-          fontWeight: AppFontWeight.label,
+          fontSize: 14.sp,
+          fontWeight: AppFontWeight.body,
           text: titleText,
           maxline: 1,
           textOverflow: TextOverflow.ellipsis,
@@ -54,6 +56,7 @@ class TransationHistoryWidget extends StatelessWidget {
         ),
         trailing: CustomText(
           text: amountText,
+          fontSize: 14.sp,
           fontWeight: AppFontWeight.label,
           color: isWithdrawal ? AppColors.textPrimary : AppColors.success,
         ),

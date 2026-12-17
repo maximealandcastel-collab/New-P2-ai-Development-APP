@@ -24,6 +24,15 @@ class SmarterCareScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Keep the authored light/bold contrast on the chooser only. Larger
+    // text still reflows, and the separate clinical sheet uses system settings.
+    return MediaQuery(
+      data: MediaQuery.of(context).copyWith(boldText: false),
+      child: _buildChooser(context),
+    );
+  }
+
+  Widget _buildChooser(BuildContext context) {
     final accent = BrandColors.of(context).primary;
     const paper = Color(0xFFFFFCFB);
     final largeText = MediaQuery.textScalerOf(context).scale(16) > 18;
@@ -42,11 +51,26 @@ class SmarterCareScreen extends StatelessWidget {
       ]),
       softWrap: largeText,
       style: TextStyle(
+        inherit: false,
+        fontFamily: 'P2PIntro',
         color: const Color(0xFF090A10),
-        fontSize: 37.w,
+        fontSize: 28.5.w,
         fontWeight: FontWeight.w300,
-        height: 1.065,
+        height: 1.13,
         letterSpacing: -0.95.w,
+      ),
+    );
+    final description = Text(
+      'Get AI-guided plans, track progress, and\nstay connected to experts all in one platform.',
+      softWrap: largeText,
+      style: TextStyle(
+        inherit: false,
+        fontFamily: 'P2PIntro',
+        color: const Color(0xFF63646C),
+        fontSize: 13.5.w,
+        letterSpacing: 0.1.w,
+        fontWeight: FontWeight.w400,
+        height: 1.45,
       ),
     );
     final topInset = MediaQuery.paddingOf(context).top;
@@ -64,14 +88,14 @@ class SmarterCareScreen extends StatelessWidget {
               decoration: BoxDecoration(
                 gradient: RadialGradient(
                   center: const Alignment(0, -0.54),
-                  radius: 0.68,
+                  radius: 0.75,
                   colors: [
                     accent,
                     Color.lerp(accent, paper, 0.32)!,
                     Color.lerp(accent, paper, 0.66)!,
                     paper,
                   ],
-                  stops: const [0, 0.24, 0.64, 1],
+                  stops: const [0, 0.22, 0.6, 1],
                 ),
               ),
             ),
@@ -92,29 +116,26 @@ class SmarterCareScreen extends StatelessWidget {
                           headline
                         else
                           SizedBox(
-                            width: 313.w,
+                            width: 248.w,
                             child: FittedBox(
                               fit: BoxFit.fitWidth,
                               alignment: Alignment.centerLeft,
                               child: headline,
                             ),
                           ),
-                        SizedBox(height: 16.h),
-                        Text(
-                          'Get AI-guided plans, track progress, and\nstay connected '
-                          'to experts all in one platform.',
-                          style: TextStyle(
-                            color: const Color(0xFF63646C),
-                            fontSize: 15.3.w,
-                            letterSpacing: 0.25.w,
-                            fontWeight: AppFontWeight.body,
-                            height: 1.51,
+                        SizedBox(height: 15.h),
+                        if (largeText)
+                          description
+                        else
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: description,
                           ),
-                        ),
                       ],
                     ),
                   ),
-                  SizedBox(height: 56.h),
+                  SizedBox(height: 49.h),
                   IntrinsicHeight(
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -122,7 +143,7 @@ class SmarterCareScreen extends StatelessWidget {
                         Expanded(
                           child: _ChoiceCard(
                             title: 'Fitness',
-                            subtitle: 'Personal workouts, trainer sessions, plans & more',
+                            subtitle: 'Personal workouts,\ntrainer sessions,\nplans & more',
                             onTap: () => Get.offAllNamed(AppRoute.loginScreen),
                           ),
                         ),
@@ -130,7 +151,7 @@ class SmarterCareScreen extends StatelessWidget {
                         Expanded(
                           child: _ChoiceCard(
                             title: 'Clinical',
-                            subtitle: 'Patient intake, scanning, AI rehab plans, clinician tools',
+                            subtitle: 'Patient intake,\nscanning, AI rehab\nplans, clinician tools',
                             isComingSoon: true,
                             onTap: () => _showClinicalPreview(context),
                           ),
@@ -176,7 +197,7 @@ class _ChoiceCard extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        constraints: BoxConstraints(minHeight: 214.w),
+        constraints: BoxConstraints(minHeight: 196.w),
         padding: EdgeInsets.all(16.w),
         decoration: BoxDecoration(
           color: const Color(0xFFFFFEFD),
@@ -198,27 +219,32 @@ class _ChoiceCard extends StatelessWidget {
               width: 55.w,
               height: 55.w,
               fit: BoxFit.contain,
+              filterQuality: FilterQuality.high,
               excludeFromSemantics: true,
             ),
             SizedBox(height: 9.w),
             Text(
               title,
               style: TextStyle(
+                inherit: false,
+                fontFamily: 'P2PIntro',
                 color: const Color(0xFF090A10),
-                fontSize: 22.w,
-                letterSpacing: -0.65.w,
+                fontSize: 16.w,
+                letterSpacing: -0.45.w,
                 height: 1.2,
                 fontWeight: FontWeight.w400,
               ),
             ),
-            SizedBox(height: 8.w),
+            SizedBox(height: 6.w),
             Text(
               subtitle,
               style: TextStyle(
+                inherit: false,
+                fontFamily: 'P2PIntro',
                 color: const Color(0xFF595A62),
-                fontSize: 12.6.w,
+                fontSize: 12.w,
                 height: 1.27,
-                fontWeight: AppFontWeight.body,
+                fontWeight: FontWeight.w400,
               ),
             ),
             const Spacer(),
@@ -233,10 +259,12 @@ class _ChoiceCard extends StatelessWidget {
                 child: Text(
                   'Coming Soon',
                   style: TextStyle(
+                    inherit: false,
+                    fontFamily: 'P2PIntro',
                     color: BrandColors.of(context).dark,
-                    fontSize: 11.8.w,
+                    fontSize: 11.w,
                     height: 1.2,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w400,
                   ),
                 ),
               )

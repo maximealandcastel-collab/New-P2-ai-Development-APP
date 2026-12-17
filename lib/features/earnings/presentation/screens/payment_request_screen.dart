@@ -1,3 +1,4 @@
+import 'package:pler_to_pler_app/features/settings/presentation/account_surface.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:pler_to_pler_app/core/themes/app_typography.dart';
@@ -41,138 +42,125 @@ class _PaymentRequestScreenState extends State<PaymentRequestScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return SliverScaffold(
-      appBar: const CustomSliverAppBar(title: 'Payout Information'),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(16.w, 10.h, 16.w, 16.h),
-          child: CustomButton(
-            onPressed: _saveDraft,
-            label: 'Save & Secure',
-            backgroundColor: Theme.of(context).colorScheme.primary,
-            radius: 30.r,
-          ),
+    return AccountInset(
+      child: SliverScaffold(
+        appBar: const CustomSliverAppBar(
+          title: 'Payout details',
+          titleSize: 17,
         ),
-      ),
-      bodyList: [
-        Padding(
-          padding: EdgeInsets.fromLTRB(16.w, 18.h, 16.w, 28.h),
-          child: Form(
-            key: _formKey,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                CustomText(
-                  text: 'Enter your bank details to receive payouts through Clover.',
-                  fontSize: 14.sp,
-                  color: AppColors.textSecondary,
-                  bottom: 16.h,
-                ),
-                _buildSecurityCard(),
-                SizedBox(height: 24.h),
-                _buildField(
-                  label: 'Account Holder Name (Full Name)',
-                  hint: 'Eg: John Doe',
-                  controller: _holderController,
-                  icon: Icons.person_outline_rounded,
-                  validator: (value) => value == null || value.trim().isEmpty
-                      ? 'Enter the account holder name'
-                      : null,
-                ),
-                SizedBox(height: 18.h),
-                _buildField(
-                  label: 'Routing Number',
-                  hint: 'Eg: 123456789',
-                  controller: _routingController,
-                  icon: Icons.account_balance_outlined,
-                  keyboardType: TextInputType.number,
-                  helper: '9-digit routing number for your bank.',
-                  validator: (value) {
-                    final routing = value?.trim() ?? '';
-                    if (routing.isEmpty) return 'Enter the routing number';
-                    if (!RegExp(r'^\d{9}$').hasMatch(routing)) return 'Routing number must be 9 digits';
-                    return null;
-                  },
-                ),
-                SizedBox(height: 18.h),
-                _buildField(
-                  label: 'Account Number',
-                  hint: 'Eg: 000123456789',
-                  controller: _accountController,
-                  icon: Icons.credit_card_outlined,
-                  keyboardType: TextInputType.number,
-                  helper: 'Your bank account number.',
-                  validator: (value) => value == null || value.trim().isEmpty
-                      ? 'Enter the account number'
-                      : null,
-                ),
-                SizedBox(height: 18.h),
-                _buildField(
-                  label: 'Confirm Account Number',
-                  hint: 'Re-enter account number',
-                  controller: _confirmController,
-                  icon: Icons.verified_user_outlined,
-                  keyboardType: TextInputType.number,
-                  helper: 'Please re-enter to confirm.',
-                  validator: (value) {
-                    if (value == null || value.trim().isEmpty) return 'Confirm the account number';
-                    if (value.trim() != _accountController.text.trim()) return 'Account numbers do not match';
-                    return null;
-                  },
-                ),
-                SizedBox(height: 22.h),
-                _buildCloverBrandCard(),
-                SizedBox(height: 14.h),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(Icons.verified_user_outlined, size: 14.r, color: AppColors.textSecondary),
-                    SizedBox(width: 6.w),
-                    CustomText(
-                      text: 'Your information is safe and encrypted',
-                      fontSize: 11.sp,
-                      color: AppColors.textSecondary,
+        bottomNavigationBar: FilledButton(
+          onPressed: _saveDraft,
+          style: FilledButton.styleFrom(
+            minimumSize: const Size.fromHeight(48),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(15),
+            ),
+          ),
+          child: const Text('Check details'),
+        ),
+        bodyList: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 100),
+            child: Form(
+              key: _formKey,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  AccountPanel(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(
+                          Icons.schedule_rounded,
+                          size: 18,
+                          color: Theme.of(context).colorScheme.primary,
+                        ),
+                        const SizedBox(width: 10),
+                        const Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Clover approval pending',
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                              SizedBox(height: 4),
+                              Text(
+                                'You can check the format of your details. Nothing is saved or sent.',
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  height: 1.4,
+                                  color: Color(0xff606571),
+                                  fontWeight: FontWeight.w400,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ).asSliver,
-      ],
-    );
-  }
+                  ),
+                  const SizedBox(height: 16),
+                  _buildField(
+                    label: 'Account holder’s full name',
+                    hint: 'John Doe',
+                    controller: _holderController,
+                    icon: Icons.person_outline_rounded,
+                    validator: (value) => value == null || value.trim().isEmpty
+                        ? 'Enter the account holder name'
+                        : null,
+                  ),
+                  SizedBox(height: 13.h),
+                  _buildField(
+                    label: 'Routing number',
+                    hint: '123456789',
+                    controller: _routingController,
+                    icon: Icons.account_balance_outlined,
+                    keyboardType: TextInputType.number,
+                    helper: '9-digit routing number for your bank.',
+                    validator: (value) {
+                      final routing = value?.trim() ?? '';
+                      if (routing.isEmpty) return 'Enter the routing number';
+                      if (!RegExp(r'^\d{9}$').hasMatch(routing))
+                        return 'Routing number must be 9 digits';
+                      return null;
+                    },
+                  ),
+                  SizedBox(height: 13.h),
+                  _buildField(
+                    label: 'Account number',
+                    hint: '000123456789',
+                    controller: _accountController,
+                    icon: Icons.credit_card_outlined,
+                    keyboardType: TextInputType.number,
 
-  Widget _buildSecurityCard() {
-    return CustomContainer(
-      paddingAll: 14.r,
-      radiusAll: 14.r,
-      color: const Color(0xFFF5FAF3),
-      bordersColor: const Color(0xFFD3E2CF),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: 42.r,
-            height: 42.r,
-            decoration: BoxDecoration(
-              color: const Color(0xFF249447),
-              borderRadius: BorderRadius.circular(12.r),
+                    validator: (value) => value == null || value.trim().isEmpty
+                        ? 'Enter the account number'
+                        : null,
+                  ),
+                  SizedBox(height: 13.h),
+                  _buildField(
+                    label: 'Confirm account number',
+                    hint: 'Re-enter account number',
+                    controller: _confirmController,
+                    icon: Icons.verified_user_outlined,
+                    keyboardType: TextInputType.number,
+
+                    validator: (value) {
+                      if (value == null || value.trim().isEmpty)
+                        return 'Confirm the account number';
+                      if (value.trim() != _accountController.text.trim())
+                        return 'Account numbers do not match';
+                      return null;
+                    },
+                  ),
+                ],
+              ),
             ),
-            child: Icon(Icons.lock_rounded, color: Colors.white, size: 23.r),
-          ),
-          SizedBox(width: 12.w),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                CustomText(text: 'Secure Payouts with Clover', fontWeight: AppFontWeight.section, fontSize: 15.sp),
-                SizedBox(height: 4.h),
-                CustomText(text: 'Your information is encrypted and secure.', fontSize: 12.sp, color: AppColors.textSecondary),
-                CustomText(text: 'Payouts will be sent once your sub-merchant account is approved.', fontSize: 12.sp, color: AppColors.textSecondary),
-              ],
-            ),
-          ),
+          ).asSliver,
         ],
       ),
     );
@@ -190,51 +178,28 @@ class _PaymentRequestScreenState extends State<PaymentRequestScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        CustomText(text: label, fontWeight: AppFontWeight.label, fontSize: 14.sp, bottom: 8.h),
+        CustomText(
+          text: label,
+          fontWeight: AppFontWeight.label,
+          fontSize: 13.sp,
+          bottom: 5.h,
+        ),
         CustomTextField(
           controller: controller,
           hintText: hint,
-          prefixIcon: Icon(icon, size: 21.r, color: AppColors.textSecondary),
+          prefixIcon: Icon(icon, size: 18.r, color: AppColors.textSecondary),
           keyboardType: keyboardType,
           validator: validator,
         ),
         if (helper != null) ...[
           SizedBox(height: 5.h),
-          CustomText(text: helper, fontSize: 11.sp, color: AppColors.textSecondary),
+          CustomText(
+            text: helper,
+            fontSize: 11.sp,
+            color: AppColors.textSecondary,
+          ),
         ],
       ],
-    );
-  }
-
-  Widget _buildCloverBrandCard() {
-    return CustomContainer(
-      paddingAll: 14.r,
-      radiusAll: 14.r,
-      color: const Color(0xFFF9F9F9),
-      bordersColor: const Color(0xFFE3E3E3),
-      child: Row(
-        children: [
-          Column(
-            children: [
-              Icon(Icons.grid_view_rounded, color: const Color(0xFF249447), size: 30.r),
-              CustomText(text: 'clover', fontSize: 13.sp, fontWeight: AppFontWeight.section, color: const Color(0xFF4A4A4A)),
-            ],
-          ),
-          SizedBox(width: 14.w),
-          Container(width: 1.w, height: 46.h, color: const Color(0xFFE0E0E0)),
-          SizedBox(width: 14.w),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                CustomText(text: 'Payouts powered by Clover', fontSize: 13.sp, fontWeight: AppFontWeight.section),
-                SizedBox(height: 3.h),
-                CustomText(text: 'Fast, secure, and reliable payouts once your account is approved.', fontSize: 11.sp, color: AppColors.textSecondary),
-              ],
-            ),
-          ),
-        ],
-      ),
     );
   }
 }

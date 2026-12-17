@@ -1,3 +1,4 @@
+import 'package:pler_to_pler_app/features/settings/presentation/account_surface.dart';
 import 'package:pler_to_pler_app/core/themes/app_typography.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -16,51 +17,54 @@ class InvoicesScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final controller = InvoicesController.to;
 
-    return SliverScaffold(
-      refreshEdgeOffset: MediaQuery.sizeOf(context).height * 0.16,
-      onRefresh: controller.refresh,
-      paginationList: controller.invoicesList,
-      appBar: CustomSliverAppBar(
-        title: 'Invoices',
-        pinned: true,
-        bottom: PreferredSize(
-          preferredSize: Size.fromHeight(56.h),
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(16.w, 0, 16.w, 8.h),
-            child: Obx(
-              () => CustomContainer(
-                color: Colors.white,
-                radiusAll: 16.r,
-                paddingAll: 4.r,
-                child: Row(
-                  children: [
-                    _buildTabItem(
-                      controller: controller,
-                      label: 'All',
-                      index: 0,
-                    ),
-                    _buildTabItem(
-                      controller: controller,
-                      label: 'Received',
-                      index: 1,
-                    ),
-                    _buildTabItem(
-                      controller: controller,
-                      label: 'Pending',
-                      index: 2,
-                    ),
-                  ],
+    return AccountInset(
+      child: SliverScaffold(
+        refreshEdgeOffset: MediaQuery.sizeOf(context).height * 0.16,
+        onRefresh: controller.refresh,
+        paginationList: controller.invoicesList,
+        appBar: CustomSliverAppBar(
+          title: 'Invoices',
+          titleSize: 17,
+          pinned: true,
+          bottom: PreferredSize(
+            preferredSize: Size.fromHeight(60.0),
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(16.w, 0, 16.w, 8.h),
+              child: Obx(
+                () => CustomContainer(
+                  color: Colors.white,
+                  radiusAll: 16.r,
+                  paddingAll: 4.r,
+                  child: Row(
+                    children: [
+                      _buildTabItem(
+                        controller: controller,
+                        label: 'All',
+                        index: 0,
+                      ),
+                      _buildTabItem(
+                        controller: controller,
+                        label: 'Received',
+                        index: 1,
+                      ),
+                      _buildTabItem(
+                        controller: controller,
+                        label: 'Pending',
+                        index: 2,
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
           ),
         ),
+        bodyList: [
+          Obx(() => _buildInvoiceList(controller)),
+          PaginationLoaderSliver(controller: controller),
+          SizedBox(height: 120.h).asSliver,
+        ],
       ),
-      bodyList: [
-        Obx(() => _buildInvoiceList(controller)),
-        PaginationLoaderSliver(controller: controller),
-        SizedBox(height: 120.h).asSliver,
-      ],
     );
   }
 
@@ -76,14 +80,24 @@ class InvoicesScreen extends StatelessWidget {
         onTap: () => controller.onTabSelected(index),
         child: CustomContainer(
           radiusAll: 12.r,
-          paddingVertical: 12.h,
+          paddingVertical: 0,
           color: isSelected ? AppColors.textPrimary : Colors.transparent,
           alignment: Alignment.center,
-          child: CustomText(
-            text: label,
-            fontSize: 14.sp,
-            fontWeight: AppFontWeight.label,
-            color: isSelected ? Colors.white : AppColors.textSecondary,
+          child: SizedBox(
+            height: 44,
+            child: Center(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 13.sp,
+                    fontWeight: AppFontWeight.label,
+                    color: isSelected ? Colors.white : AppColors.textSecondary,
+                  ),
+                ),
+              ),
+            ),
           ),
         ),
       ),
@@ -106,10 +120,10 @@ class InvoicesScreen extends StatelessWidget {
       case LoadingState.offline:
       case LoadingState.error:
         return SliverPadding(
-          padding: EdgeInsets.fromLTRB(16.w, 40.h, 16.w, 120.h),
-          sliver: SliverFillRemaining(
-            hasScrollBody: false,
-            child: EmptyDataWidget(
+          padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 16.h),
+          sliver: SliverToBoxAdapter(
+            child: LedgerNotice(
+              icon: Icons.cloud_off_outlined,
               message: 'Failed to load invoices. Please try again.',
               onRefresh: controller.refresh,
             ),
@@ -118,10 +132,13 @@ class InvoicesScreen extends StatelessWidget {
       case LoadingState.loaded:
         if (controller.invoices.isEmpty) {
           return SliverPadding(
-            padding: EdgeInsets.fromLTRB(16.w, 40.h, 16.w, 120.h),
-            sliver: SliverFillRemaining(
-              hasScrollBody: false,
-              child: EmptyDataWidget(
+            padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 16.h),
+            sliver: SliverToBoxAdapter(
+              child: LedgerNotice(
+                icon: Icons.receipt_long_outlined,
+                hint: controller.selectedTab == 0
+                    ? 'Your invoices will appear here.'
+                    : 'Select All to see every invoice.',
                 message: _emptyMessage(controller.selectedTab),
                 onRefresh: controller.refresh,
               ),
@@ -148,11 +165,11 @@ class InvoicesScreen extends StatelessWidget {
   String _emptyMessage(int selectedTab) {
     switch (selectedTab) {
       case 1:
-        return 'No received invoices found';
+        return 'No invoices received';
       case 2:
-        return 'No pending invoices found';
+        return 'No pending invoices';
       default:
-        return 'No invoices found';
+        return 'No invoices yet';
     }
   }
 }

@@ -1,9 +1,8 @@
-import 'package:pler_to_pler_app/core/themes/app_typography.dart';
+import 'package:pler_to_pler_app/features/settings/presentation/account_surface.dart';
+import 'package:pler_to_pler_app/core/themes/brand_colors.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'profile_info_row.dart';
 import 'package:pler_to_pler_app/core/helpers/string_format.dart';
-import 'package:pler_to_pler_app/features/profile/presentation/screens/widgets/profile_info_row.dart';
-import 'package:pler_to_pler_app/widgets/widgets.dart';
 
 class ProfileInfoSectionCard extends StatelessWidget {
   const ProfileInfoSectionCard({
@@ -19,56 +18,43 @@ class ProfileInfoSectionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return CustomContainer(
-      radiusAll: 20.r,
-      paddingAll: 16.r,
-      color: Colors.white,
-      width: double.infinity,
+    final b = BrandColors.of(context);
+    return AccountPanel(
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              CustomText(
-                text: title,
-                fontWeight: AppFontWeight.section,
-                fontSize: 16.sp,
+              Icon(
+                title.startsWith('Fitness')
+                    ? Icons.fitness_center_rounded
+                    : Icons.person_outline_rounded,
+                color: b.dark,
+                size: 21,
               ),
-              GestureDetector(
-                onTap: onEdit,
-                behavior: HitTestBehavior.opaque,
-                child: CustomContainer(
-                  paddingHorizontal: 12.w,
-                  paddingVertical: 6.h,
-                  radiusAll: 10.r,
-                  color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.12),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.edit, size: 14.r, color: Theme.of(context).colorScheme.primary),
-                      SizedBox(width: 4.w),
-                      CustomText(
-                        text: 'Edit',
-                        fontSize: 13.sp,
-                        fontWeight: AppFontWeight.label,
-                        color: Theme.of(context).colorScheme.primary,
-                      ),
-                    ],
+              const SizedBox(width: 9),
+              Expanded(
+                child: Text(
+                  title,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w500,
+                    fontSize: 16,
+                    letterSpacing: -.4,
                   ),
                 ),
               ),
+              TextButton(
+                onPressed: onEdit,
+                style: TextButton.styleFrom(foregroundColor: b.dark),
+                child: const Text('Edit'),
+              ),
             ],
           ),
-          SizedBox(height: 12.h),
-          ...List.generate(rows.length, (index) {
-            final row = rows[index];
-            return ProfileInfoRow(
-              label: row.label,
-              value: row.value,
-              isLast: index == rows.length - 1,
-            );
-          }),
+          for (var i = 0; i < rows.length; i++)
+            ProfileInfoRow(
+              label: rows[i].label,
+              value: rows[i].value,
+              isLast: i == rows.length - 1,
+            ),
         ],
       ),
     );

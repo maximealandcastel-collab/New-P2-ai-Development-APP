@@ -1,3 +1,4 @@
+import 'package:pler_to_pler_app/features/settings/presentation/account_surface.dart';
 import 'package:pler_to_pler_app/core/themes/app_typography.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -5,7 +6,8 @@ import 'package:get/get.dart';
 import 'package:pler_to_pler_app/features/settings/presentation/widgets/transation_history_widget.dart';
 import 'package:shimmer/shimmer.dart';
 import 'package:pler_to_pler_app/core/enums/loading_state.dart';
-import 'package:pler_to_pler_app/core/utils/app_colors.dart';
+import 'package:pler_to_pler_app/core/themes/brand_colors.dart';
+
 import 'package:pler_to_pler_app/core/routes/app_routes.dart';
 import 'package:pler_to_pler_app/features/settings/presentation/controllers/earnings_controller.dart';
 import 'package:pler_to_pler_app/widgets/widgets.dart';
@@ -17,101 +19,29 @@ class EarningsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final controller = EarningsController.to;
 
-    return SliverScaffold(
-      refreshEdgeOffset: MediaQuery.heightOf(context) * 0.15,
-      onRefresh: controller.refresh,
-      paginationList: controller.paymentsList,
-      appBar: CustomSliverAppBar(
-        title: 'Earnings',
-        expandedHeight: 240.h,
-        flexibleChild: Obx(() {
-          final earningsData = controller.earnings?.data;
-
-          final availableRaw =
-              earningsData?.formatted?.availableBalance ?? '\$0.00';
-          final availableStr = availableRaw.replaceAll('\$', '').trim();
-
-          final pendingRaw =
-              earningsData?.formatted?.pendingWithdrawal ?? '\$0.00';
-          final pendingStr = pendingRaw.replaceAll('\$', '').trim();
-
-          return Padding(
-            padding: EdgeInsets.symmetric(horizontal: 5.w),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Center(
-                  child: CustomText(
-                    text: 'Available balance',
-                    fontWeight: AppFontWeight.emphasis,
-                    fontSize: 16.sp,
-                    color: AppColors.textSecondary,
-                    bottom: 8.h,
-                    top: 8.h,
-                  ),
-                ),
-                Center(
-                  child: RichText(
-                    text: TextSpan(
-                      style: TextStyle(
-                        color: AppColors.textPrimary,
-                        fontWeight: AppFontWeight.section,
-                        fontSize: 40.sp,
-                      ),
-                      text: availableStr,
-                      children: [
-                        TextSpan(
-                          style: TextStyle(
-                            color: AppColors.textSecondary,
-                            fontWeight: AppFontWeight.emphasis,
-                            fontSize: 20.sp,
-                          ),
-                          text: ' USD',
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                SizedBox(height: 24.h),
-                CustomContainer(
-                  width: double.infinity,
-                  radiusAll: 16.r,
-                  color: Colors.white,
-                  paddingAll: 18.r,
-                  child: RichText(
-                    text: TextSpan(
-                      style: TextStyle(
-                        color: AppColors.textSecondary,
-                        fontWeight: AppFontWeight.emphasis,
-                        fontSize: 16.sp,
-                      ),
-                      text: 'Pending balance ',
-                      children: [
-                        TextSpan(
-                          style: TextStyle(
-                            color: AppColors.textPrimary,
-                            fontWeight: AppFontWeight.section,
-                          ),
-                          text: ' $pendingStr',
-                        ),
-                        TextSpan(text: ' USD'),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
+    return AccountInset(
+      child: SliverScaffold(
+        refreshEdgeOffset: MediaQuery.heightOf(context) * 0.15,
+        onRefresh: controller.refresh,
+        paginationList: controller.paymentsList,
+        appBar: CustomSliverAppBar(title: 'Earnings', titleSize: 17),
+        bodyList: _buildSlivers(context, controller),
+        bottomNavigationBar: Padding(
+          padding: EdgeInsets.zero,
+          child: FilledButton.icon(
+            style: FilledButton.styleFrom(
+              backgroundColor: BrandColors.of(context).primary,
+              foregroundColor: BrandColors.of(context).onPrimary,
+              minimumSize: const Size.fromHeight(48),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(15),
+              ),
             ),
-          );
-        }),
-      ),
-      bodyList: _buildSlivers(context, controller),
-      bottomNavigationBar: CustomButton(
-        onPressed: () {
-          Get.toNamed(AppRoute.paymentRequestScreen);
-        },
-        label: 'Withdraw',
-        width: double.infinity,
+            onPressed: () => Get.toNamed(AppRoute.paymentRequestScreen),
+            icon: const Icon(Icons.north_east_rounded, size: 18),
+            label: const Text('Payout details'),
+          ),
+        ),
       ),
     );
   }
@@ -120,13 +50,24 @@ class EarningsScreen extends StatelessWidget {
     BuildContext context,
     EarningsController controller,
   ) => [
+    Obx(() {
+      final earningsData = controller.earnings?.data;
+
+      final availableRaw = earningsData?.formatted?.availableBalance ?? '—';
+      final availableStr = availableRaw.replaceAll('\$', '').trim();
+
+      final pendingRaw = earningsData?.formatted?.pendingWithdrawal ?? '—';
+      final pendingStr = pendingRaw.replaceAll('\$', '').trim();
+
+      return BalancePanel(available: availableStr, pending: pendingStr);
+    }).asSliver,
     CustomText(
       left: 16.w,
       bottom: 4.h,
       textAlign: TextAlign.start,
       text: 'Transaction history',
       fontWeight: AppFontWeight.label,
-      fontSize: 18.sp,
+      fontSize: 15.sp,
     ).asSliver,
     Obx(() {
       final payments = controller.payments;
@@ -164,10 +105,10 @@ class EarningsScreen extends StatelessWidget {
         case LoadingState.error:
           if (payments.isEmpty) {
             return SliverPadding(
-              padding: EdgeInsets.fromLTRB(16.w, 40.h, 16.w, 120.h),
-              sliver: SliverFillRemaining(
-                hasScrollBody: false,
-                child: EmptyDataWidget(
+              padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 16.h),
+              sliver: SliverToBoxAdapter(
+                child: LedgerNotice(
+                  icon: Icons.cloud_off_outlined,
                   message: 'Failed to load transaction history.',
                   onRefresh: () => controller.refresh(),
                 ),
@@ -178,11 +119,12 @@ class EarningsScreen extends StatelessWidget {
         case LoadingState.loaded:
           if (payments.isEmpty) {
             return SliverPadding(
-              padding: EdgeInsets.fromLTRB(16.w, 40.h, 16.w, 120.h),
-              sliver: SliverFillRemaining(
-                hasScrollBody: false,
-                child: EmptyDataWidget(
-                  message: 'No transaction history found.',
+              padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 16.h),
+              sliver: SliverToBoxAdapter(
+                child: LedgerNotice(
+                  icon: Icons.account_balance_wallet_outlined,
+                  message: 'No transactions yet',
+                  hint: 'Payments and withdrawals will appear here.',
                   onRefresh: () => controller.refresh(),
                 ),
               ),
@@ -221,8 +163,8 @@ class TransactionHistoryShimmer extends StatelessWidget {
         paddingHorizontal: 12.w,
         child: ListTile(
           leading: Container(
-            width: 40.w,
-            height: 40.h,
+            width: 32.w,
+            height: 32.h,
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(16.r),
@@ -256,6 +198,90 @@ class TransactionHistoryShimmer extends StatelessWidget {
               borderRadius: BorderRadius.circular(4.r),
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class BalancePanel extends StatelessWidget {
+  const BalancePanel({
+    super.key,
+    required this.available,
+    required this.pending,
+  });
+  final String available, pending;
+  @override
+  Widget build(BuildContext context) {
+    final b = BrandColors.of(context);
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 4, 16, 18),
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(18),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            const Color(0xff151720),
+            const Color(0xff21222a),
+            b.headerStart,
+          ],
+        ),
+      ),
+      child: DefaultTextStyle(
+        style: const TextStyle(
+          color: Colors.white,
+          fontSize: 13,
+          fontWeight: FontWeight.w400,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Expanded(child: Text('Available balance')),
+                Icon(
+                  Icons.account_balance_wallet_outlined,
+                  size: 18,
+                  color: b.light,
+                ),
+              ],
+            ),
+            const SizedBox(height: 5),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text.rich(
+                TextSpan(
+                  text: available,
+                  style: const TextStyle(
+                    fontSize: 28,
+                    fontWeight: FontWeight.w400,
+                    letterSpacing: -.6,
+                  ),
+                  children: const [
+                    TextSpan(
+                      text: '  USD',
+                      style: TextStyle(
+                        fontSize: 13,
+                        letterSpacing: .4,
+                        color: Colors.white70,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const Divider(height: 20, color: Colors.white24),
+            Wrap(
+              spacing: 12,
+              runSpacing: 6,
+              children: [
+                const Text('Pending', style: TextStyle(color: Colors.white70)),
+                Text('$pending USD'),
+              ],
+            ),
+          ],
         ),
       ),
     );
