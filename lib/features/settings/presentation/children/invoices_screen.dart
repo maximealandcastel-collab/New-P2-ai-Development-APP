@@ -115,7 +115,7 @@ class InvoicesScreen extends StatelessWidget {
 }
 
 const _ink = Color(0xff141621),
-    _orange = Color(0xffff893d),
+    _orange = Color(0xffee6700),
     _muted = Color(0xff535763);
 TextStyle _type(double size, {bool bold = false, Color color = _ink}) =>
     TextStyle(
@@ -155,7 +155,9 @@ Widget _filters(int selected, ValueChanged<int> select) => Padding(
             widthFactor: 1 / 3,
             child: DecoratedBox(
               decoration: BoxDecoration(
-                gradient: LinearGradient(colors: [_ink, Color(0xfff47216)]),
+                gradient: LinearGradient(
+                  colors: [Color(0xffffb76a), Color(0xfff47216)],
+                ),
               ),
               child: SizedBox(height: 2.5),
             ),
@@ -200,14 +202,14 @@ class _InvoiceMesh extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final w = size.width, h = size.height;
     final rect = Offset.zero & size;
-    canvas.drawRect(rect, Paint()..color = const Color(0xff141416));
+    canvas.drawRect(rect, Paint()..color = const Color(0xfffffaf5));
     canvas.drawRect(
       rect,
       Paint()
         ..shader = const RadialGradient(
           center: Alignment(1.03, -.65),
           radius: 1.12,
-          colors: [Color(0xffff852b), Color(0xffa7420e), Color(0x0055210b)],
+          colors: [Color(0xffff7800), Color(0xffffba70), Color(0x00ffffff)],
           stops: [0, .32, 1],
         ).createShader(rect),
     );
@@ -215,7 +217,7 @@ class _InvoiceMesh extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = .65
       ..shader = const LinearGradient(
-        colors: [Color(0x00ff8b3a), Color(0x99ff934a), Color(0x55ffdcad)],
+        colors: [Color(0x00ff8b3a), Color(0xeefa7500), Color(0xcaffffff)],
       ).createShader(Rect.fromLTWH(w * .38, 0, w * .62, h));
     for (int i = 0; i <= 30; i++) {
       final t = i / 30;
@@ -233,6 +235,12 @@ class _InvoiceMesh extends CustomPainter {
         pen,
       );
     }
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(rect.deflate(.5), const Radius.circular(17.5)),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..color = const Color(0x40ff8b3a),
+    );
   }
 
   @override
@@ -257,13 +265,13 @@ Widget _notice({
           children: [
             Icon(icon, size: 28, color: _orange),
             const SizedBox(height: 24),
-            Text(message, style: _type(20, bold: true, color: Colors.white)),
+            Text(message, style: _type(20, bold: true, color: _ink)),
             const SizedBox(height: 6),
-            Text(hint, style: _type(13.5, color: const Color(0xffede9e5))),
+            Text(hint, style: _type(13.5, color: const Color(0xff484348))),
             const SizedBox(height: 20),
             TextButton.icon(
               style: TextButton.styleFrom(
-                backgroundColor: const Color(0x20ffffff),
+                backgroundColor: const Color(0xffbe4900),
                 foregroundColor: Colors.white,
                 minimumSize: const Size(114, 44),
                 shape: RoundedRectangleBorder(
