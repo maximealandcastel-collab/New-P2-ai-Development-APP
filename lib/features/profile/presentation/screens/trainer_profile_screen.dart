@@ -2,7 +2,6 @@ import 'package:pler_to_pler_app/features/settings/presentation/account_surface.
 import 'package:pler_to_pler_app/features/profile/presentation/widgets/trainer_body_stats.dart';
 import 'package:pler_to_pler_app/widgets/logout_dialog.dart';
 import 'package:pler_to_pler_app/core/themes/brand_colors.dart';
-import 'package:pler_to_pler_app/core/themes/app_typography.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -36,22 +35,58 @@ class ProfileScreen extends StatelessWidget {
       final isLoading = controller.loadingState.isLoading;
       final trainer = controller.trainerData;
 
+      final name = trainer?.name?.trim() ?? '';
       return AccountInset(
-        child: SliverScaffold(
-          appBar: CustomSliverAppBar(
-            safeArea: false,
-            expandedHeight: 260.h,
-            collapsedTitle: isLoading
-                ? ''
-                : trainer?.name ?? controller.userData?.fullName ?? '',
-            foregroundColor: Colors.white,
-            flexibleBackground: isLoading
-                ? TrainerProfileShimmer.headerShimmer()
-                : const ProfileFlexibleBackground(),
+        child: Scaffold(
+          backgroundColor: Colors.white,
+          body: SafeArea(
+            child: CustomScrollView(
+              slivers: [
+                SliverLayoutBuilder(
+                  builder: (context, geometry) => SliverAppBar(
+                    primary: false,
+                    pinned: true,
+                    centerTitle: true,
+                    automaticallyImplyLeading: false,
+                    backgroundColor: Colors.white,
+                    surfaceTintColor: Colors.transparent,
+                    elevation: 0,
+                    scrolledUnderElevation: 0,
+                    leading: IconButton(
+                      tooltip: 'Back',
+                      onPressed: () => Navigator.maybePop(context),
+                      icon: const Icon(
+                        Icons.arrow_back_ios_new_rounded,
+                        size: 19,
+                        color: _ink,
+                      ),
+                    ),
+                    title: Text(
+                      geometry.scrollOffset < 235.h || name.isEmpty
+                          ? 'Trainer Profile'
+                          : name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: _type(19, bold: true),
+                    ),
+                  ),
+                ),
+                SliverToBoxAdapter(
+                  child: SizedBox(
+                    height:
+                        260.h + MediaQuery.textScalerOf(context).scale(21) - 21,
+                    child: isLoading
+                        ? TrainerProfileShimmer.headerShimmer()
+                        : const ProfileFlexibleBackground(),
+                  ),
+                ),
+                if (isLoading)
+                  ...TrainerProfileShimmer.contentSlivers()
+                else
+                  ..._buildSlivers(context, trainer, controller),
+              ],
+            ),
           ),
-          bodyList: isLoading
-              ? TrainerProfileShimmer.contentSlivers()
-              : _buildSlivers(context, trainer, controller),
         ),
       );
     });
@@ -72,11 +107,11 @@ class ProfileScreen extends StatelessWidget {
     const accessCode = 'MAXP210';
 
     return [
-      SizedBox(height: 14.h).asSliver,
+      SizedBox(height: 6).asSliver,
 
       // ── Access Code Card ───────────────────────────────────────────────
-      _AccessCodeCard(code: accessCode).asSliverWithPadding(horizontal: 18.w),
-      SizedBox(height: 22.h).asSliver,
+      _AccessCodeCard(code: accessCode).asSliverWithPadding(horizontal: 12),
+      SizedBox(height: 18).asSliver,
 
       // ── Business ─────────────────────────────────────────────
       _SectionHeader(title: 'Business').asSliver,
@@ -156,8 +191,8 @@ class ProfileScreen extends StatelessWidget {
             onTap: () => Get.toNamed(AppRoute.invoicesScreen),
           ),
         ],
-      ).asSliverWithPadding(horizontal: 18.w),
-      SizedBox(height: 22.h).asSliver,
+      ).asSliverWithPadding(horizontal: 12),
+      SizedBox(height: 18).asSliver,
 
       // ── Account & Support ──────────────────────────────────────────────
       _SectionHeader(title: 'Account & Support').asSliver,
@@ -170,7 +205,7 @@ class ProfileScreen extends StatelessWidget {
             iconColor: BrandColors.of(context).dark,
             title: 'Profile & Trainer Info',
             subtitle: 'Bio and specialties',
-            badge: 'Complete',
+
             onTap: () => Get.toNamed(AppRoute.profileInformationScreen),
           ),
           _MenuItem(
@@ -195,12 +230,12 @@ class ProfileScreen extends StatelessWidget {
             iconColor: BrandColors.of(context).primary,
             title: 'Admin Support',
             subtitle: 'Contact our team',
-            badge: 'Contact',
+
             onTap: () => Get.toNamed(AppRoute.adminSupportScreen),
           ),
         ],
-      ).asSliverWithPadding(horizontal: 18.w),
-      SizedBox(height: 22.h).asSliver,
+      ).asSliverWithPadding(horizontal: 12),
+      SizedBox(height: 18).asSliver,
 
       // ── Quick Actions ──────────────────────────────────────────────────
       _SectionHeader(title: 'Quick Actions').asSliver,
@@ -232,7 +267,7 @@ class ProfileScreen extends StatelessWidget {
             onTap: () => showLogoutDialog(context),
           ),
         ],
-      ).asSliverWithPadding(horizontal: 18.w),
+      ).asSliverWithPadding(horizontal: 12),
       SizedBox(height: 48.h).asSliver,
     ];
   }
@@ -240,219 +275,169 @@ class ProfileScreen extends StatelessWidget {
 
 // ── Access Code Card ───────────────────────────────────────────────────────
 
+const _ink = Color(0xff141621),
+    _muted = Color(0xff555865),
+    _orange = Color(0xffff7200);
+TextStyle _type(double size, {bool bold = false, Color color = _ink}) =>
+    TextStyle(
+      inherit: false,
+      fontFamily: 'P2PIntro',
+      fontSize: size,
+      fontWeight: bold ? FontWeight.w700 : FontWeight.w400,
+      letterSpacing: -.25,
+      height: 1.28,
+      color: color,
+    );
+
 class _AccessCodeCard extends StatelessWidget {
   final String code;
   const _AccessCodeCard({required this.code});
-
   @override
-  Widget build(BuildContext context) {
-    final b = BrandColors.of(context);
-    return Material(
-      color: b.soft,
-      borderRadius: BorderRadius.circular(18),
+  Widget build(BuildContext context) => Material(
+    borderRadius: BorderRadius.circular(16),
+    clipBehavior: Clip.antiAlias,
+    color: Colors.white,
+    child: Ink(
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [Color(0xfffffaf6), Color(0xffffe6cd)],
+        ),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xffffd6af)),
+      ),
       child: InkWell(
-        borderRadius: BorderRadius.circular(18),
         onTap: () async {
           await Clipboard.setData(ClipboardData(text: code));
           ToastMessageHelper.show('Code copied');
         },
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
           child: Row(
             children: [
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      'ACCESS CODE',
-                      style: TextStyle(
-                        fontSize: 11,
-                        letterSpacing: 1.3,
-                        color: b.dark,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      code,
-                      style: const TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w500,
-                        letterSpacing: 1,
-                      ),
-                    ),
+                    Text('Access code', style: _type(12, color: _muted)),
+                    const SizedBox(height: 3),
+                    Text(code, style: _type(17, bold: true)),
                   ],
                 ),
               ),
-              Icon(Icons.copy_rounded, size: 17, color: b.dark),
+              const Icon(
+                Icons.copy_rounded,
+                color: Color(0xffaf4500),
+                size: 17,
+              ),
               const SizedBox(width: 6),
               Text(
                 'Copy',
-                style: TextStyle(color: b.dark, fontWeight: FontWeight.w500),
+                style: _type(13, bold: true, color: const Color(0xffaf4500)),
               ),
             ],
           ),
         ),
       ),
-    );
-  }
+    ),
+  );
 }
 
 class _SectionHeader extends StatelessWidget {
   final String title;
   const _SectionHeader({required this.title});
-
   @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.symmetric(horizontal: 18.w),
-      child: Text(
-        title,
-        style: TextStyle(
-          fontSize: 16.sp,
-          fontWeight: FontWeight.w500,
-          color: const Color(0xFF20232B),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 17),
+    child: Text(title, style: _type(16, bold: true)),
+  );
 }
-
-// ── Menu Section ───────────────────────────────────────────────────────────
 
 class _MenuSection extends StatelessWidget {
   final List<_MenuItem> items;
   const _MenuSection({required this.items});
-
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(17.r),
-        border: Border.all(color: const Color(0xFFEDEEF1)),
-      ),
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(1),
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(16),
+      gradient: const LinearGradient(colors: [_ink, _orange]),
+    ),
+    child: Material(
+      color: Colors.white,
       clipBehavior: Clip.antiAlias,
+      borderRadius: BorderRadius.circular(15),
       child: Column(
-        children: items.asMap().entries.map((e) {
-          final isLast = e.key == items.length - 1;
-          return _MenuTile(item: e.value, isLast: isLast);
-        }).toList(),
-      ),
-    );
-  }
-}
-
-class _MenuTile extends StatelessWidget {
-  final _MenuItem item;
-  final bool isLast;
-  const _MenuTile({required this.item, required this.isLast});
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: item.onTap,
-        child: Column(
-          children: [
-            ConstrainedBox(
-              constraints: BoxConstraints(minHeight: 60),
+        children: [
+          for (final item in items) ...[
+            if (item != items.first)
+              const Divider(
+                height: 1,
+                indent: 59,
+                endIndent: 13,
+                color: Color(0xffe6e5e4),
+              ),
+            InkWell(
+              onTap: item.onTap,
               child: Padding(
-                padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 9.h),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 11,
+                  vertical: 9,
+                ),
                 child: Row(
                   children: [
                     Container(
-                      width: 34.r,
-                      height: 34.r,
+                      width: 38,
+                      height: 34,
                       decoration: BoxDecoration(
                         color: item.iconBg,
-                        borderRadius: BorderRadius.circular(10.r),
+                        borderRadius: BorderRadius.circular(10),
                       ),
-                      child: Icon(
-                        item.icon,
-                        color: item.iconColor,
-                        size: 18.sp,
-                      ),
+                      child: Icon(item.icon, color: item.iconColor, size: 21),
                     ),
-                    SizedBox(width: 11.w),
+                    const SizedBox(width: 10),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            item.title,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 14.sp,
-                              fontWeight: AppFontWeight.label,
-                              color: const Color(0xFF20232B),
-                              height: 1.2,
-                            ),
-                          ),
-                          SizedBox(height: 2.h),
-                          Text(
-                            item.subtitle,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 12.sp,
-                              fontWeight: AppFontWeight.body,
-                              color: const Color(0xFF646975),
-                              height: 1.3,
-                            ),
+                          Text(item.title, style: _type(14.5, bold: true)),
+                          const SizedBox(height: 2),
+                          Wrap(
+                            spacing: 7,
+                            runSpacing: 2,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              Text(
+                                item.subtitle,
+                                style: _type(12.5, color: _muted),
+                              ),
+                              if (item.badge != null)
+                                Text(
+                                  item.badge!,
+                                  style: _type(
+                                    11,
+                                    color: const Color(0xffaa4200),
+                                  ),
+                                ),
+                            ],
                           ),
                         ],
                       ),
                     ),
-                    if (item.badge != null &&
-                        MediaQuery.sizeOf(context).width >= 375 &&
-                        MediaQuery.textScalerOf(context).scale(10) <= 12) ...[
-                      SizedBox(width: 5.w),
-                      Container(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: 7.w,
-                          vertical: 3.h,
-                        ),
-                        decoration: BoxDecoration(
-                          color: BrandColors.of(context).soft,
-                          borderRadius: BorderRadius.circular(20.r),
-                        ),
-                        child: Text(
-                          item.badge!,
-                          maxLines: 1,
-                          style: TextStyle(
-                            fontSize: 9.sp,
-                            fontWeight: AppFontWeight.label,
-                            color: BrandColors.of(context).primary,
-                          ),
-                        ),
-                      ),
-                    ],
-                    SizedBox(width: 4.w),
-                    Icon(
-                      Icons.chevron_right_rounded,
-                      size: 18.sp,
-                      color: const Color(0xFFB7BBC4),
+                    const SizedBox(width: 5),
+                    const Icon(
+                      Icons.arrow_forward_ios_rounded,
+                      size: 14,
+                      color: _orange,
                     ),
                   ],
                 ),
               ),
             ),
-            if (!isLast)
-              Divider(
-                height: 1,
-                thickness: 1,
-                indent: 57.w,
-                color: const Color(0xFFF0F1F4),
-              ),
           ],
-        ),
+        ],
       ),
-    );
-  }
+    ),
+  );
 }
 
 class _MenuItem {
