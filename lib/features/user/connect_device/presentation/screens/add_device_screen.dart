@@ -39,7 +39,7 @@ class _AddDeviceScreenState extends State<AddDeviceScreen> {
           controller: _controller,
         );
       } else if (step == PairingStep.selectingWatch) {
-        content = SelectWatchView(
+        return SelectWatchView(
           key: const ValueKey('select_watch'),
           controller: _controller,
         );
