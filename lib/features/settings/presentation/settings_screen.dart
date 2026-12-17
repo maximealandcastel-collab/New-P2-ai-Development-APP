@@ -81,8 +81,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
         profile,
         heading: true,
         leading: Container(
-          width: 50,
-          height: 50,
+          width: 58,
+          height: 58,
           clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
@@ -94,8 +94,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ? const Icon(Icons.person_outline, color: orange)
               : CustomNetworkImage(
                   imageUrl: photo,
-                  width: 47,
-                  height: 47,
+                  width: 55,
+                  height: 55,
                   boxShape: BoxShape.circle,
                   fit: BoxFit.cover,
                 ),
@@ -151,7 +151,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
               Expanded(
                 child: ListView(
-                  padding: const EdgeInsets.fromLTRB(14, 3, 14, 20),
+                  padding: const EdgeInsets.fromLTRB(11, 3, 11, 20),
                   children: [
                     if (hasProfile) Obx(identity),
                     panel([
@@ -178,7 +178,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                 size: 14,
                                 color: orange,
                               ),
-                              Text(' Edit', style: style(11, true, accent)),
+                              Text(' Edit', style: style(12, true, accent)),
                             ],
                           ),
                         ),
@@ -444,19 +444,19 @@ Widget line(
 }) => InkWell(
   onTap: tap,
   child: Container(
-    constraints: const BoxConstraints(minHeight: 48),
-    padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 6),
+    constraints: const BoxConstraints(minHeight: 52),
+    padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
     child: Row(
       children: [
         leading ??
             Container(
-              width: 36,
-              height: 29,
+              width: 38,
+              height: 32,
               decoration: BoxDecoration(
                 color: heading ? Colors.transparent : peach,
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: Icon(icon, size: heading ? 23 : 19, color: orange),
+              child: Icon(icon, size: heading ? 26 : 22, color: orange),
             ),
         const SizedBox(width: 10),
         Expanded(
@@ -467,16 +467,16 @@ Widget line(
                 title,
                 style: style(
                   leading != null
-                      ? 15
+                      ? 17
                       : heading
-                      ? 13
-                      : 12,
+                      ? 15
+                      : 13.5,
                   true,
                 ),
               ),
               if (detail.isNotEmpty) ...[
                 const SizedBox(height: 2),
-                Text(detail, style: style(11, false, muted)),
+                Text(detail, style: style(12, false, muted)),
               ],
             ],
           ),
@@ -486,7 +486,7 @@ Widget line(
           trailing ??
               Icon(
                 Icons.arrow_forward_ios_rounded,
-                size: 13,
+                size: 15,
                 color: leading == null ? orange : ink,
               ),
         ],
