@@ -1,3 +1,4 @@
+import { NotificationModel } from "../notifications/notification.model";
 import { createHash } from "crypto";
 import mongoose, { ClientSession, Types } from "mongoose";
 import { TrainerBookingModel, TrainerOfferingModel } from "./marketplace.model";
@@ -8,6 +9,29 @@ import { TrainerModel } from "../trainer/trainer.model";
 import { IAPSubscriptionModel } from "../iap/iap.model";
 import { SubscriptionModel } from "../subscription/subscription.model";
 import { resolveStoreProduct } from "../iap/store-policy";
+
+const notices = {
+  requested: "A customer requested a training session.",
+  confirmed: "Your trainer confirmed your session.",
+  rejected: "Your trainer declined your session request.",
+  cancelled: "Your training session was cancelled.",
+  rescheduled: "Your training session has a new time and is waiting for confirmation.",
+  en_route: "Your trainer is on the way.",
+  in_progress: "Your training session has started.",
+  completed: "Your training session is complete.",
+};
+
+// Persist with the booking so transaction retries cannot duplicate inbox entries.
+// Do not include home addresses, health context or contact information.
+async function notifyParticipant(row: { _id: unknown; trainerUserId?: unknown; customerId?: unknown },
+  viewer: Viewer, event: keyof typeof notices, session: ClientSession) {
+  const trainerActed = String(row.trainerUserId) === String(viewer.user._id);
+  await NotificationModel.create([{
+    userId: trainerActed ? row.customerId : row.trainerUserId,
+    bookingId: String(row._id), status: event,
+    userMsgTittle: "Trainer booking", userMsg: notices[event],
+  }], { session });
+}
 
 async function withTransaction<T>(work: (session: ClientSession) => Promise<T>): Promise<T> {
   const session = await mongoose.startSession();
@@ -161,6 +185,7 @@ export async function createBooking(viewer: Viewer, raw: unknown) {
       tenantId: viewer.tenantId, status: "pending", paymentStatus: "not_required",
       shareFitnessContext: input.shareFitnessContext, idempotencyKey, requestHash,
     }], { session });
+    await notifyParticipant(row, viewer, "requested", session);
     return bookingView(row, viewer);
   });
 }
@@ -186,6 +211,7 @@ export async function changeBookingStatus(viewer: Viewer, id: string, status: st
       await TrainerOfferingModel.updateOne({ trainerId: row.trainerId,
         slots: { $elemMatch: { id: row.slotId, reservedBy: row._id } } },
       { $set: { "slots.$.reservedBy": null }, $inc: { __v: 1 } }, { session });
+    await notifyParticipant(changed, viewer, status as keyof typeof notices, session);
     return bookingView(changed, viewer);
   });
 }
@@ -217,6 +243,7 @@ export async function rescheduleBooking(viewer: Viewer, id: string, slotId: stri
     await offering.save({ session });
     Object.assign(row, quote, { status: "pending" });
     await row.save({ session });
+    await notifyParticipant(row, viewer, "rescheduled", session);
     return bookingView(row, viewer);
   });
 }
