@@ -1,4 +1,3 @@
-import 'package:pler_to_pler_app/widgets/workout_brand_header.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -35,7 +34,6 @@ class HistoryScreen extends StatelessWidget {
               parent: BouncingScrollPhysics(),
             ),
             slivers: [
-              const SliverToBoxAdapter(child: WorkoutBrandHeader()),
               FeedAppBarSliver(
                 pinned: true,
                 bottom: PreferredSize(

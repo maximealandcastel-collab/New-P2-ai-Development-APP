@@ -1,4 +1,3 @@
-import 'package:pler_to_pler_app/widgets/workout_brand_header.dart';
 import 'package:pler_to_pler_app/features/gyms/data/services/enterprise_service.dart';
 import 'package:pler_to_pler_app/features/user/workout/data/models/facility_workout_filter.dart';
 import 'package:pler_to_pler_app/core/themes/brand_colors.dart';
@@ -291,7 +290,7 @@ class _WorkoutFinderFlowState extends State<WorkoutFinderFlow> {
           child: Column(
             children: [
               if (_step == 7)
-                WorkoutBrandHeader(onBack: _back)
+                Align(alignment: Alignment.centerLeft, child: BackButton(onPressed: _back))
               else
                 _TopBar(
                 step: _step,

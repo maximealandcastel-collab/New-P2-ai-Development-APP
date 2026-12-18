@@ -4,9 +4,9 @@ import 'package:pler_to_pler_app/core/utils/constants/image_path.dart';
 import 'package:pler_to_pler_app/features/gyms/presentation/widgets/tenant_image.dart';
 import 'package:pler_to_pler_app/features/gyms/data/services/enterprise_service.dart';
 
-class WorkoutBrandHeader extends StatelessWidget {
-  const WorkoutBrandHeader({super.key, this.onBack});
-  final VoidCallback? onBack;
+class PlatformBrandHeader extends StatelessWidget {
+  const PlatformBrandHeader({super.key, this.compact = false});
+  final bool compact;
   @override
   Widget build(BuildContext context) => ValueListenableBuilder(
     valueListenable: EnterpriseService.instance.active,
@@ -14,58 +14,36 @@ class WorkoutBrandHeader extends StatelessWidget {
       final tenant = TenantBrandService.to;
       final logo = tenant.logoAssetPath ?? '';
       return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
         child: Row(
           children: [
-            SizedBox(
-              width: 48,
-              child: onBack == null
-                  ? null
-                  : IconButton(
-                      tooltip: MaterialLocalizations.of(
-                        context,
-                      ).backButtonTooltip,
-                      onPressed: onBack,
-                      icon: const Icon(
-                        Icons.arrow_back_ios_new_rounded,
-                        size: 19,
-                      ),
-                    ),
-            ),
-            Expanded(
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  SizedBox.square(
-                    dimension: 40,
-                    child: TenantImage(
-                      logo.isEmpty ? ImagePath.adminLogo : logo,
-                      fit: BoxFit.contain,
-                    ),
-                  ),
-                  Container(
-                    margin: const EdgeInsets.symmetric(horizontal: 10),
-                    width: 2,
-                    height: 23,
-                    color: tenant.primaryColor,
-                  ),
-                  Flexible(
-                    child: Text(
-                      tenant.displayName,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 18,
-                        letterSpacing: -.45,
-                        fontWeight: FontWeight.w700,
-                        color: Color(0xff161619),
-                      ),
-                    ),
-                  ),
-                ],
+            SizedBox.square(
+              dimension: compact ? 24 : 34,
+              child: TenantImage(
+                logo.isEmpty ? ImagePath.adminLogo : logo,
+                fit: BoxFit.contain,
               ),
             ),
-            const SizedBox(width: 48),
+            Container(
+              margin: EdgeInsets.symmetric(horizontal: compact ? 7 : 9),
+              width: 1.5,
+              height: compact ? 14 : 20,
+              color: tenant.primaryColor,
+            ),
+            Flexible(
+              child: Text(
+                tenant.displayName,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: compact ? 13 : 16,
+                  letterSpacing: -.3,
+                  height: 1.15,
+                  fontWeight: FontWeight.w600,
+                  color: const Color(0xff161619),
+                ),
+              ),
+            ),
           ],
         ),
       );
