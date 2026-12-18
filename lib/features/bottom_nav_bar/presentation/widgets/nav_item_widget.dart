@@ -107,6 +107,11 @@ class _BottomNavItemState extends State<BottomNavItem>
                   duration: const Duration(milliseconds: 200),
                   curve: Curves.easeOut,
                   builder: (context, color, child) {
+                    if (widget.navItem.id == NavItemId.admin) {
+                      return SvgPicture.string(
+                        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="none" stroke="black" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" d="M2 7l5 4 5-8 5 8 5-4-3 11H5L2 7zm4 14h12"/><circle cx="12" cy="3" r="2"/><circle cx="2" cy="7" r="2"/><circle cx="22" cy="7" r="2"/></svg>',
+                        width:20,height:20,colorFilter:ColorFilter.mode(color??iconColor, BlendMode.srcIn));
+                    }
                     return SvgPicture.asset(
                       widget.navItem.icon,
                       width: 20,
@@ -143,3 +148,4 @@ class _BottomNavItemState extends State<BottomNavItem>
     });
   }
 }
+
