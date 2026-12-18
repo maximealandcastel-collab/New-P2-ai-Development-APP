@@ -1,3 +1,4 @@
+import 'package:pler_to_pler_app/widgets/workout_brand_header.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -19,222 +20,245 @@ class HistoryScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final controller = HistoryController.to;
 
-    return RefreshIndicator(
-      color: Theme.of(context).colorScheme.primary,
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      onRefresh: controller.refresh,
-      edgeOffset: MediaQuery.heightOf(context) * 0.2,
-      child: CustomScrollView(
-        controller: controller.scrollController,
-        physics: const AlwaysScrollableScrollPhysics(
-          parent: BouncingScrollPhysics(),
-        ),
-        slivers: [
-          FeedAppBarSliver(
-            pinned: true,
-            bottom: PreferredSize(
-              preferredSize: Size.fromHeight(66.h),
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(16.w, 0, 16.w, 8.h),
-                child: Obx(
-                  () => Container(
-                    height: 56.h,
-                    padding: EdgeInsets.all(4.r),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(17.r),
-                      border: Border.all(color: const Color(0xFFF0F0F2)),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.04),
-                          blurRadius: 18,
-                          offset: const Offset(0, 6),
-                        ),
-                      ],
-                    ),
-                    child: Row(
-                      children: [
-                        _buildTabItem(
-                          context,
-                          controller,
-                          'All',
-                          'All workouts',
-                          Icons.grid_view_rounded,
-                          0,
-                        ),
-                        _buildTabItem(
-                          context,
-                          controller,
-                          'Pending',
-                          'Need review',
-                          Icons.schedule_rounded,
-                          1,
-                        ),
-                        _buildTabItem(
-                          context,
-                          controller,
-                          'Complete',
-                          'Finished',
-                          Icons.check_circle_outline_rounded,
-                          2,
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
+    return ColoredBox(
+      color: Colors.white,
+      child: SafeArea(
+        bottom: false,
+        child: RefreshIndicator(
+          color: Theme.of(context).colorScheme.primary,
+          backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+          onRefresh: controller.refresh,
+          edgeOffset: MediaQuery.heightOf(context) * 0.2,
+          child: CustomScrollView(
+            controller: controller.scrollController,
+            physics: const AlwaysScrollableScrollPhysics(
+              parent: BouncingScrollPhysics(),
             ),
-          ),
-          SliverPadding(
-            padding: EdgeInsets.fromLTRB(16.w, 18.h, 16.w, 8.h),
-            sliver: SliverToBoxAdapter(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Recent Workouts',
-                          style: TextStyle(
-                            fontSize: 20.sp,
-                            height: 1.1,
-                            fontWeight: AppFontWeight.section,
-                            color: const Color(0xFF17181C),
-                          ),
-                        ),
-                        SizedBox(height: 4.h),
-                        Text(
-                          'Track and manage your workout plans',
-                          style: TextStyle(
-                            fontSize: 12.5.sp,
-                            height: 1.2,
-                            fontWeight: AppFontWeight.body,
-                            color: const Color(0xFF858791),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  SizedBox(width: 12.w),
-                  Obx(
-                    () => PopupMenuButton<bool>(
-                      tooltip: 'Sort workouts',
-                      initialValue: controller.latestFirst,
-                      onSelected: controller.setLatestFirst,
-                      itemBuilder: (_) => const [
-                        PopupMenuItem(value: true, child: Text('Latest first')),
-                        PopupMenuItem(value: false, child: Text('Oldest first')),
-                      ],
-                      child: Container(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: 12.w,
-                          vertical: 9.h,
-                        ),
+            slivers: [
+              const SliverToBoxAdapter(child: WorkoutBrandHeader()),
+              FeedAppBarSliver(
+                pinned: true,
+                bottom: PreferredSize(
+                  preferredSize: Size.fromHeight(66.h),
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(16.w, 0, 16.w, 8.h),
+                    child: Obx(
+                      () => Container(
+                        height: 56.h,
+                        padding: EdgeInsets.all(4.r),
                         decoration: BoxDecoration(
                           color: Colors.white,
-                          borderRadius: BorderRadius.circular(999.r),
+                          borderRadius: BorderRadius.circular(17.r),
                           border: Border.all(color: const Color(0xFFF0F0F2)),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.04),
+                              blurRadius: 18,
+                              offset: const Offset(0, 6),
+                            ),
+                          ],
                         ),
                         child: Row(
-                          mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(
-                              Icons.swap_vert_rounded,
-                              size: 17.sp,
-                              color: const Color(0xFF686B75),
+                            _buildTabItem(
+                              context,
+                              controller,
+                              'All',
+                              'Workouts',
+                              Icons.grid_view_rounded,
+                              0,
                             ),
-                            SizedBox(width: 4.w),
-                            Text(
-                              controller.latestFirst ? 'Latest' : 'Oldest',
-                              style: TextStyle(
-                                fontSize: 12.sp,
-                                fontWeight: AppFontWeight.label,
-                                color: const Color(0xFF545761),
-                              ),
+                            _buildTabItem(
+                              context,
+                              controller,
+                              'Pending',
+                              'Need review',
+                              Icons.schedule_rounded,
+                              1,
                             ),
-                            SizedBox(width: 2.w),
-                            Icon(
-                              Icons.keyboard_arrow_down_rounded,
-                              size: 17.sp,
-                              color: const Color(0xFF686B75),
+                            _buildTabItem(
+                              context,
+                              controller,
+                              'Complete',
+                              'Finished',
+                              Icons.check_circle_outline_rounded,
+                              2,
                             ),
                           ],
                         ),
                       ),
                     ),
                   ),
-                ],
+                ),
               ),
-            ),
-          ),
-          Obx(() {
-            switch (controller.loadingState) {
-              case LoadingState.initial:
-              case LoadingState.loading:
-                return const HistoryShimmer().asSliver;
-              case LoadingState.offline:
-              case LoadingState.error:
-                return _emptyState(
-                  controller,
-                  'Failed to load history. Please try again.',
-                );
-              case LoadingState.loaded:
-                if (controller.workouts.isEmpty) {
-                  return _emptyState(
-                    controller,
-                    'No workouts yet. Your generated plans will appear here.',
-                  );
-                }
-                return SliverPadding(
-                  padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 130.h),
-                  sliver: SliverList.builder(
-                    itemCount: controller.displayedWorkouts.length,
-                    itemBuilder: (context, index) {
-                      final workout = controller.displayedWorkouts[index];
-                      return HistoryCard(
-                        key: ValueKey(workout.id ?? 'workout-$index'),
-                        workout: workout,
-                        onViewDetails: () =>
-                            controller.openWorkoutDetails(workout),
-                        onDismiss: () =>
-                            controller.dismissWorkout(workout),
-                        onRetryGeneration: () =>
-                            controller.retryGeneration(workout),
-                        onAssignedClientsTap: workout.assignedClients.isEmpty
-                            ? null
-                            : () => _showAssignedClients(
-                                  context,
-                                  workout.assignedClients,
+              SliverPadding(
+                padding: EdgeInsets.fromLTRB(16.w, 15.h, 16.w, 6.h),
+                sliver: SliverToBoxAdapter(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Recent Workouts',
+                              style: TextStyle(
+                                fontSize: 21.sp,
+                                letterSpacing: -.55,
+                                height: 1.1,
+                                fontWeight: FontWeight.w600,
+                                color: const Color(0xFF17181C),
+                              ),
+                            ),
+                            SizedBox(height: 4.h),
+                            Text(
+                              'Track and manage your workout plans',
+                              style: TextStyle(
+                                fontSize: 12.5.sp,
+                                height: 1.2,
+                                fontWeight: AppFontWeight.body,
+                                color: const Color(0xFF858791),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      SizedBox(width: 12.w),
+                      Obx(
+                        () => PopupMenuButton<bool>(
+                          tooltip: 'Sort workouts',
+                          initialValue: controller.latestFirst,
+                          onSelected: controller.setLatestFirst,
+                          itemBuilder: (_) => const [
+                            PopupMenuItem(
+                              value: true,
+                              child: Text('Latest first'),
+                            ),
+                            PopupMenuItem(
+                              value: false,
+                              child: Text('Oldest first'),
+                            ),
+                          ],
+                          child: Container(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: 12.w,
+                              vertical: 9.h,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(999.r),
+                              border: Border.all(
+                                color: const Color(0xFFF0F0F2),
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.swap_vert_rounded,
+                                  size: 17.sp,
+                                  color: const Color(0xFF686B75),
                                 ),
-                        onClientTap: workout.assignedClients.isEmpty
-                            ? null
-                            : (_) => _showAssignedClients(
-                                  context,
-                                  workout.assignedClients,
+                                SizedBox(width: 4.w),
+                                Text(
+                                  controller.latestFirst ? 'Latest' : 'Oldest',
+                                  style: TextStyle(
+                                    fontSize: 12.sp,
+                                    fontWeight: AppFontWeight.label,
+                                    color: const Color(0xFF545761),
+                                  ),
                                 ),
-                      );
-                    },
+                                SizedBox(width: 2.w),
+                                Icon(
+                                  Icons.keyboard_arrow_down_rounded,
+                                  size: 17.sp,
+                                  color: const Color(0xFF686B75),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                );
-            }
-          }),
-          PaginationLoaderSliver(controller: controller),
-        ],
+                ),
+              ),
+              Obx(() {
+                switch (controller.loadingState) {
+                  case LoadingState.initial:
+                  case LoadingState.loading:
+                    return const HistoryShimmer().asSliver;
+                  case LoadingState.offline:
+                  case LoadingState.error:
+                    return _emptyState(
+                      controller,
+                      'Failed to load history. Please try again.',
+                    );
+                  case LoadingState.loaded:
+                    if (controller.workouts.isEmpty) {
+                      return _emptyState(
+                        controller,
+                        'No workouts yet. Your generated plans will appear here.',
+                      );
+                    }
+                    return SliverPadding(
+                      padding: EdgeInsets.fromLTRB(
+                        16.w,
+                        8.h,
+                        16.w,
+                        (140.h).clamp(126.0, 190.0).toDouble(),
+                      ),
+                      sliver: SliverList.builder(
+                        itemCount: controller.displayedWorkouts.length,
+                        itemBuilder: (context, index) {
+                          final workout = controller.displayedWorkouts[index];
+                          return HistoryCard(
+                            key: ValueKey(workout.id ?? 'workout-$index'),
+                            workout: workout,
+                            onViewDetails: () =>
+                                controller.openWorkoutDetails(workout),
+                            onDismiss: () => controller.dismissWorkout(workout),
+                            onRetryGeneration: () =>
+                                controller.retryGeneration(workout),
+                            onAssignedClientsTap:
+                                workout.assignedClients.isEmpty
+                                ? null
+                                : () => _showAssignedClients(
+                                    context,
+                                    workout.assignedClients,
+                                  ),
+                            onClientTap: workout.assignedClients.isEmpty
+                                ? null
+                                : (_) => _showAssignedClients(
+                                    context,
+                                    workout.assignedClients,
+                                  ),
+                          );
+                        },
+                      ),
+                    );
+                }
+              }),
+              PaginationLoaderSliver(controller: controller),
+            ],
+          ),
+        ),
       ),
     );
   }
 
   Widget _emptyState(HistoryController controller, String message) {
     return SliverPadding(
-      padding: EdgeInsets.fromLTRB(16.w, 0, 16.w, 130.h),
+      padding: EdgeInsets.fromLTRB(
+        16.w,
+        0,
+        16.w,
+        (140.h).clamp(126.0, 190.0).toDouble(),
+      ),
       sliver: SliverFillRemaining(
         hasScrollBody: false,
-        child: EmptyDataWidget(
-          message: message,
-          onRefresh: controller.refresh,
-        ),
+        child: EmptyDataWidget(message: message, onRefresh: controller.refresh),
       ),
     );
   }
@@ -299,7 +323,7 @@ class HistoryScreen extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 8.5.sp,
+                        fontSize: 9.5.sp,
                         height: 1,
                         fontWeight: AppFontWeight.body,
                         color: isSelected
@@ -340,7 +364,7 @@ class HistoryScreen extends StatelessWidget {
                 'Assigned clients',
                 style: TextStyle(
                   fontSize: 18.sp,
-                  fontWeight: AppFontWeight.section,
+                  fontWeight: FontWeight.w600,
                   color: const Color(0xFF17181C),
                 ),
               ),

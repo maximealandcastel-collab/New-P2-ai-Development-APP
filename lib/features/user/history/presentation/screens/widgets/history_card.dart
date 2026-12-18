@@ -47,11 +47,11 @@ class _HistoryCardState extends State<HistoryCard> {
 
     return Container(
       margin: EdgeInsets.only(bottom: 12.h),
-      padding: EdgeInsets.all(14.r),
+      padding: EdgeInsets.all(12.r),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(18.r),
-        border: Border.all(color: const Color(0xFFF1F1F3)),
+        border: Border.all(color: const Color(0xFFE8E8EA)),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.035),
@@ -86,8 +86,9 @@ class _HistoryCardState extends State<HistoryCard> {
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
                                   fontSize: 16.sp,
+                                  letterSpacing: -.3,
                                   height: 1.15,
-                                  fontWeight: AppFontWeight.section,
+                                  fontWeight: FontWeight.w600,
                                   color: AppColors.textPrimary,
                                 ),
                               ),
@@ -95,33 +96,26 @@ class _HistoryCardState extends State<HistoryCard> {
                           ),
                         ),
                         if (widget.onDismiss != null)
-                          PopupMenuButton<String>(
-                            enabled: !_isBusy,
-                            tooltip: 'Workout options',
-                            color: Colors.white,
-                            elevation: 6,
-                            padding: EdgeInsets.zero,
-                            constraints: BoxConstraints(minWidth: 160.w),
-                            icon: Icon(
-                              Icons.more_vert_rounded,
-                              size: 20.sp,
-                              color: const Color(0xFF858791),
+                          IconButton(
+                            tooltip: 'Remove workout',
+                            constraints: const BoxConstraints.tightFor(
+                              width: 44,
+                              height: 44,
                             ),
-                            onSelected: (value) {
-                              if (value == 'remove') _confirmDismiss();
-                            },
-                            itemBuilder: (_) => const [
-                              PopupMenuItem<String>(
-                                value: 'remove',
-                                child: Row(
-                                  children: [
-                                    Icon(Icons.delete_outline_rounded, size: 19),
-                                    SizedBox(width: 9),
-                                    Text('Remove workout'),
-                                  ],
-                                ),
+                            padding: EdgeInsets.zero,
+                            onPressed: _isBusy ? null : _confirmDismiss,
+                            icon: Container(
+                              padding: const EdgeInsets.all(5),
+                              decoration: const BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: Color(0xFFF5F5F7),
                               ),
-                            ],
+                              child: const Icon(
+                                Icons.close_rounded,
+                                size: 17,
+                                color: Color(0xFF303038),
+                              ),
+                            ),
                           ),
                       ],
                     ),
@@ -137,7 +131,7 @@ class _HistoryCardState extends State<HistoryCard> {
                               fontSize: 12.5.sp,
                               height: 1.2,
                               fontWeight: AppFontWeight.body,
-                              color: const Color(0xFF777982),
+                              color: const Color(0xFF60616B),
                             ),
                           ),
                         ),
@@ -145,28 +139,27 @@ class _HistoryCardState extends State<HistoryCard> {
                         _StatusPill(status: workout.status ?? ''),
                       ],
                     ),
-                    SizedBox(height: 14.h),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _Metric(
-                            icon: Icons.fitness_center_rounded,
-                            label: 'Main',
-                            value: '${mainProgress.$1}/${mainProgress.$2}',
-                          ),
-                        ),
-                        SizedBox(width: 12.w),
-                        Expanded(
-                          child: _Metric(
-                            icon: Icons.inventory_2_outlined,
-                            label: 'Accessories',
-                            value:
-                                '${accessoryProgress.$1}/${accessoryProgress.$2}',
-                          ),
-                        ),
-                      ],
-                    ),
                   ],
+                ),
+              ),
+            ],
+          ),
+          SizedBox(height: 10.h),
+          Row(
+            children: [
+              Expanded(
+                child: _Metric(
+                  icon: Icons.fitness_center_rounded,
+                  label: 'Main',
+                  value: '${mainProgress.$1}/${mainProgress.$2}',
+                ),
+              ),
+              Container(width: 1, height: 14, color: const Color(0xFFE1E1E5)),
+              Expanded(
+                child: _Metric(
+                  icon: Icons.inventory_2_outlined,
+                  label: 'Accessories',
+                  value: '${accessoryProgress.$1}/${accessoryProgress.$2}',
                 ),
               ),
             ],
@@ -182,14 +175,14 @@ class _HistoryCardState extends State<HistoryCard> {
           if (isEmptyStub && widget.onRetryGeneration != null) ...[
             SizedBox(height: 11.h),
             Align(
-              alignment: Alignment.centerLeft,
+              alignment: Alignment.center,
               child: Text(
                 "This workout didn't generate. Retry or remove it.",
                 style: TextStyle(
                   fontSize: 12.sp,
                   height: 1.3,
                   fontWeight: AppFontWeight.body,
-                  color: const Color(0xFF777982),
+                  color: const Color(0xFF60616B),
                 ),
               ),
             ),
@@ -324,12 +317,14 @@ class _DateBlock extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
-            date == null ? 'DATE' : DateFormat('MMM').format(date).toUpperCase(),
+            date == null
+                ? 'DATE'
+                : DateFormat('MMM').format(date).toUpperCase(),
             style: TextStyle(
               fontSize: 9.sp,
               height: 1,
               fontWeight: AppFontWeight.label,
-              color: AppColors.primary,
+              color: TenantBrandService.to.primaryColor,
             ),
           ),
           SizedBox(height: 2.h),
@@ -338,7 +333,7 @@ class _DateBlock extends StatelessWidget {
             style: TextStyle(
               fontSize: 20.sp,
               height: 1,
-              fontWeight: AppFontWeight.section,
+              fontWeight: FontWeight.w600,
               color: AppColors.textPrimary,
             ),
           ),
@@ -349,7 +344,7 @@ class _DateBlock extends StatelessWidget {
               fontSize: 8.5.sp,
               height: 1,
               fontWeight: AppFontWeight.body,
-              color: const Color(0xFF777982),
+              color: const Color(0xFF60616B),
             ),
           ),
           SizedBox(height: 3.h),
@@ -369,11 +364,7 @@ class _DateBlock extends StatelessWidget {
 }
 
 class _Metric extends StatelessWidget {
-  const _Metric({
-    required this.icon,
-    required this.label,
-    required this.value,
-  });
+  const _Metric({required this.icon, required this.label, required this.value});
 
   final IconData icon;
   final String label;
@@ -382,8 +373,9 @@ class _Metric extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        Icon(icon, size: 16.sp, color: AppColors.primary),
+        Icon(icon, size: 16.sp, color: TenantBrandService.to.primaryColor),
         SizedBox(width: 6.w),
         Flexible(
           child: Text.rich(
@@ -392,7 +384,7 @@ class _Metric extends StatelessWidget {
                 fontSize: 11.5.sp,
                 height: 1.15,
                 fontWeight: AppFontWeight.body,
-                color: const Color(0xFF777982),
+                color: const Color(0xFF60616B),
               ),
               children: [
                 TextSpan(text: '$label: '),
@@ -488,7 +480,7 @@ class _AssignedClientsRow extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 9.sp,
                       fontWeight: AppFontWeight.label,
-                      color: AppColors.primary,
+                      color: TenantBrandService.to.primaryColor,
                     ),
                   ),
                 ),
@@ -527,7 +519,7 @@ class _ClientAvatar extends StatelessWidget {
           style: TextStyle(
             fontSize: 8.5.sp,
             fontWeight: AppFontWeight.label,
-            color: AppColors.primary,
+            color: TenantBrandService.to.primaryColor,
           ),
         ),
       ),
@@ -548,25 +540,25 @@ class _StatusPill extends StatelessWidget {
     final color = isCompleted
         ? const Color(0xFF168A3B)
         : isInProgress
-            ? const Color(0xFF287DC1)
-            : AppColors.primary;
+        ? const Color(0xFF287DC1)
+        : TenantBrandService.to.primaryColor;
     final background = isCompleted
         ? const Color(0xFFEAF8EE)
         : isInProgress
-            ? const Color(0xFFEAF4FD)
-            : const Color(0xFFFFF2E7);
+        ? const Color(0xFFEAF4FD)
+        : const Color(0xFFFFF2E7);
     final icon = isCompleted
         ? Icons.check_circle_rounded
         : isInProgress
-            ? Icons.show_chart_rounded
-            : Icons.hourglass_empty_rounded;
+        ? Icons.show_chart_rounded
+        : Icons.hourglass_empty_rounded;
     final label = isCompleted
         ? 'Completed'
         : isInProgress
-            ? 'In Progress'
-            : normalized == 'pending'
-                ? 'Pending'
-                : StringFormat.formatLabel(status);
+        ? 'In Progress'
+        : normalized == 'pending'
+        ? 'Pending'
+        : StringFormat.formatLabel(status);
 
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 9.w, vertical: 6.h),
@@ -613,7 +605,7 @@ class _ActionButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final foreground = filled ? Colors.white : const Color(0xFF656873);
     return SizedBox(
-      height: 39.h,
+      height: 44,
       width: double.infinity,
       child: Material(
         color: Colors.transparent,
@@ -622,39 +614,41 @@ class _ActionButton extends StatelessWidget {
           decoration: filled && P2PAccentPill.appliesToCurrentBrand
               ? P2PAccentPill.decoration(radius: 999.r)
               : BoxDecoration(
-                  color: filled ? AppColors.primary : const Color(0xFFF5F5F8),
+                  color: filled
+                      ? TenantBrandService.to.primaryColor
+                      : const Color(0xFFF5F5F8),
                   borderRadius: BorderRadius.circular(999.r),
                 ),
           child: InkWell(
             borderRadius: BorderRadius.circular(999.r),
             onTap: onPressed,
             child: Opacity(
-            opacity: onPressed == null ? 0.55 : 1,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                if (icon != null) ...[
-                  Icon(icon, size: 17.sp, color: foreground),
-                  SizedBox(width: 6.w),
-                ],
-                Flexible(
-                  child: Text(
-                    label,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 12.5.sp,
-                      height: 1,
-                      fontWeight: AppFontWeight.label,
-                      color: foreground,
+              opacity: onPressed == null ? 0.55 : 1,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  if (icon != null) ...[
+                    Icon(icon, size: 17.sp, color: foreground),
+                    SizedBox(width: 6.w),
+                  ],
+                  Flexible(
+                    child: Text(
+                      label,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12.5.sp,
+                        height: 1,
+                        fontWeight: AppFontWeight.label,
+                        color: foreground,
+                      ),
                     ),
                   ),
-                ),
-                if (trailingIcon != null) ...[
-                  SizedBox(width: 8.w),
-                  Icon(trailingIcon, size: 16.sp, color: foreground),
+                  if (trailingIcon != null) ...[
+                    SizedBox(width: 8.w),
+                    Icon(trailingIcon, size: 16.sp, color: foreground),
+                  ],
                 ],
-              ],
-            ),
+              ),
             ),
           ),
         ),
