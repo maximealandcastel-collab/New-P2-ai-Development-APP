@@ -7,6 +7,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'widgets/home_gym_brand.dart';
+import 'widgets/member_home_avatar.dart';
+import 'package:pler_to_pler_app/features/profile/presentation/controllers/profile_controller.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:pler_to_pler_app/core/utils/constants/image_path.dart';
@@ -73,6 +75,7 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
 
   Future<void> _refreshHome() async {
     await Future.wait([
+      ProfileController.to.refresh(),
       _calendarKey.currentState?.refresh() ?? Future<void>.value(),
       _watchKey.currentState?.refresh() ?? Future<void>.value(),
     ]);
@@ -95,7 +98,7 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                FeedAppBar(),
+                const FeedAppBar(leadingAvatar: MemberHomeAvatar()),
                 const HomeGymBrand(),
                 Padding(
                   padding: EdgeInsets.fromLTRB(16.w, 14.h, 16.w, 0),

@@ -1,3 +1,5 @@
+import 'package:pler_to_pler_app/core/utils/constants/app_constants.dart' as legacy;
+import 'package:pler_to_pler_app/core/utils/helpers/prefs_helper.dart';
 import 'package:pler_to_pler_app/features/profile/data/profile_photo_upload.dart';
 import 'dart:io';
 import 'package:dio/dio.dart';
@@ -120,8 +122,13 @@ class ProfileRepository {
 
   Future<UserModel> updateUserProfile(Map<String, dynamic> updates) async {
     try {
+      // Removing a photo must never re-submit stale fitness or identity data.
+      final removingPhoto = updates.length == 1 &&
+          updates.containsKey('profilePicture') && updates['profilePicture'] == null;
       final current = getCachedUserData();
-      final body = _buildProfileUpdateBody(current, updates);
+      final body = removingPhoto
+          ? <String, dynamic>{'profilePicture': null}
+          : _buildProfileUpdateBody(current, updates);
 
       final response = await _apiService.put(
         ApiConstants.userProfile,
@@ -129,6 +136,11 @@ class ProfileRepository {
       );
 
       final updatedUser = _userFromResponseData(response.data?['data']);
+      if (removingPhoto && (updatedUser == null ||
+          (updatedUser.profilePicture ?? '').trim().isNotEmpty)) {
+        throw UnknownException('Could not confirm photo removal.');
+      }
+      if (removingPhoto) return await _savePhoto(null, current?.sId);
       if (updatedUser != null) {
         await _cacheService.put(
           AppConstants.cacheUserProfile,
@@ -214,10 +226,25 @@ class ProfileRepository {
     return body;
   }
 
+  Future<UserModel> _savePhoto(String? url, String? owner) async {
+    if (owner == null || owner.isEmpty) return fetchUserProfile();
+    final member = getCachedUserData();
+    if (member == null || member.sId != owner) {
+      throw UnknownException('Account changed. Refresh your profile.');
+    }
+    member.profilePicture = url;
+    await _cacheService.put(AppConstants.cacheUserProfile, member.toJson());
+    // Older headers still read the sign-in preferences.
+    await PrefsHelper.setString(legacy.AppConstants.profilePicture, url ?? '');
+    return member;
+  }
+
   Future<UserModel> uploadProfilePicture(File file) async {
     try {
-      await uploadProfilePhoto(file.path, _apiService.uploadFile);
-      return fetchUserProfile();
+      final owner = getCachedUserData()?.sId;
+      final url = await uploadProfilePhoto(file.path, _apiService.uploadFile);
+      // Use the confirmed upload URL even if a subsequent GET is offline.
+      return await _savePhoto(url, owner);
     } on AppException {
       rethrow;
     } catch (e) {
