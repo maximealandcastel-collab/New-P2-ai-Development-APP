@@ -1,3 +1,5 @@
+import 'package:pler_to_pler_app/widgets/account_summary.dart';
+import '../widgets/gym_options.dart';
 import 'package:pler_to_pler_app/widgets/logout_dialog.dart';
 import 'package:pler_to_pler_app/core/themes/app_typography.dart';
 import '../widgets/enterprise_theme.dart';
@@ -12,7 +14,6 @@ import '../../data/services/enterprise_service.dart';
 import 'enterprise_module_screen.dart';
 import 'enterprise_session_screen.dart';
 import '../widgets/tenant_image.dart';
-import '../widgets/gym_brand_mesh.dart';
 import 'package:pler_to_pler_app/core/themes/enterprise_gym_theme.dart';
 import 'package:pler_to_pler_app/core/themes/app_theme_data.dart';
 
@@ -128,7 +129,7 @@ class _EnterpriseGymAdminDashboardScreenState
     return Theme(
       data: widget.legacyKmf
           ? enterpriseTheme(context, legacyKmfTenant)
-          : active != null
+          : active != null && active.id == _gym.tenantId
               ? enterpriseTheme(context, active)
               : AppThemeData.forBrand(
                   primaryColor: tokens.primaryBrandColor,
@@ -333,102 +334,28 @@ class _DashboardBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final menu = AccountSummary.of(context);
+    void analytics() => onOpenModule('analytics');
     return SliverPadding(
-      padding: const EdgeInsets.fromLTRB(18, 18, 18, 36),
+      padding: const EdgeInsets.fromLTRB(9, 12, 9, 36),
       sliver: SliverList(
         delegate: SliverChildListDelegate([
           _LocationCard(gym: gym),
-          const SizedBox(height: 22),
-          Text(
-            '${gym.name} operations',
-            style: TextStyle(
-              color: _dashboardText(gym),
-              fontSize: 20,
-              fontWeight: AppFontWeight.section,
-            ),
-          ),
-          const SizedBox(height: 12),
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final width = (constraints.maxWidth - 12) / 2;
-              return Wrap(
-                spacing: 12,
-                runSpacing: 12,
-                children: [
-                  _MetricCard(
-                    width: width,
-                    label: 'Signups',
-                    count: dashboard.signups,
-                    icon: Icons.person_add_alt_1_rounded,
-                    accentColor: _dashboardAccent(gym),
-                    onTap: () => onOpenModule('analytics'),
-                  ),
-                  if (dashboard.members != null)
-                    _MetricCard(
-                      width: width,
-                      label: 'Members',
-                      count: dashboard.members!,
-                      icon: Icons.groups_rounded,
-                      accentColor: _dashboardAccent(gym),
-                    onTap: () => onOpenModule('analytics'),
-                      ),
-                  _MetricCard(
-                    width: width,
-                    label: 'Active plans',
-                    count: dashboard.activeSubscriptions,
-                    icon: Icons.card_membership_rounded,
-                    accentColor: _dashboardAccent(gym),
-                    onTap: () => onOpenModule('analytics'),
-                  ),
-                  _MetricCard(
-                    width: width,
-                    label: 'Trainers',
-                    count: dashboard.trainers,
-                    icon: Icons.fitness_center_rounded,
-                    accentColor: _dashboardAccent(gym),
-                    onTap: () => onOpenModule('analytics'),
-                  ),
-                ],
-              );
-            },
-          ),
-          const SizedBox(height: 16),
-          SizedBox(
-              width: double.infinity,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: _dashboardTheme(gym).ctaGradient,
-                  borderRadius: BorderRadius.circular(14),
-                  boxShadow: [GymBrandMesh.shadow(gym.accentColor)],
-                ),
-                child: FilledButton.icon(
-                key: const ValueKey('enterprise-analytics-button'),
-                onPressed: () => onOpenModule('analytics'),
-                style: FilledButton.styleFrom(
-                  backgroundColor: Colors.transparent,
-                  foregroundColor: _dashboardTheme(gym).textOnGradient,
-                  padding: const EdgeInsets.symmetric(vertical: 15),
-                  shadowColor: Colors.transparent,
-                ),
-                icon: const Icon(Icons.analytics_rounded),
-                label: const Text('Open Analytics'),
-                ),
-              ),
-            ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 9),
+          menu.panel([
+            menu.line('${gym.name} operations', 'Gym overview', Icons.business_outlined, null, heading:true),
+            menu.line('Signups', '${dashboard.signups}', Icons.person_add_alt_1_outlined, analytics),
+            if (dashboard.members != null)
+              menu.line('Members', '${dashboard.members}', Icons.groups_outlined, analytics),
+            menu.line('Active plans', '${dashboard.activeSubscriptions}', Icons.card_membership_outlined, analytics),
+            menu.line('Trainers', '${dashboard.trainers}', Icons.fitness_center_outlined, analytics),
+            KeyedSubtree(key:const ValueKey('enterprise-analytics-button'),
+              child:menu.line('Open Analytics','View gym performance', Icons.analytics_outlined, analytics)),
+          ]),
           if (!legacyKmf && !isSingleMode)
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: enterpriseModules.map(
-                    (module) => ActionChip(
-                      label: Text(module.title),
-                      onPressed: () => onOpenModule(module.resource),
-                    ),
-                  )
-                  .toList(),
-            ),
-          const SizedBox(height: 26),
+            GymOptions(menu:menu, modules: enterpriseModules, admin:true,
+              onOpen:(module)=>onOpenModule(module.resource)),
+          const SizedBox(height: 12),
           _GymGallery(gym: gym),
           const SizedBox(height: 28),
           _ActivitySection(

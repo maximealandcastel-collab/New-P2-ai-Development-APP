@@ -1,3 +1,5 @@
+import 'package:pler_to_pler_app/widgets/account_summary.dart';
+import '../widgets/gym_options.dart';
 import 'package:pler_to_pler_app/widgets/logout_dialog.dart';
 import 'dart:async';
 import 'package:pler_to_pler_app/features/bottom_nav_bar/presentation/bottom_nav_bar.dart';
@@ -365,7 +367,7 @@ class EnterpriseMemberHome extends StatelessWidget {
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.symmetric(horizontal:9,vertical:16),
         children: [
           TenantImage(tenant.logoUrl, height: 80, fit: BoxFit.contain),
           const SizedBox(height: 16),
@@ -378,19 +380,12 @@ class EnterpriseMemberHome extends StatelessWidget {
                 child: TenantImage(tenant.photos.first, height: 190),
               ),
             ),
-          for (final module in modules)
-            Card(
-              child: ListTile(
-                title: Text(module.title),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) =>
-                        EnterpriseModuleScreen(module: module, admin: false),
-                  ),
-                ),
-              ),
-            ),
+          const SizedBox(height:9),
+          GymOptions(menu: AccountSummary(EnterpriseGymTheme.fromColors(
+            primary:tenant.primary,secondary:tenant.secondary,accent:tenant.accent)),
+            modules: modules,admin:false,
+            onOpen:(module)=>Navigator.of(context).push(MaterialPageRoute(
+              builder:(_)=>EnterpriseModuleScreen(module:module,admin:false)))),
         ],
       ),
     );

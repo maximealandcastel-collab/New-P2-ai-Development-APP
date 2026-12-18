@@ -1,3 +1,4 @@
+import 'package:pler_to_pler_app/widgets/account_summary.dart';
 import 'package:pler_to_pler_app/widgets/custom_network_image.dart';
 import 'package:pler_to_pler_app/features/settings/presentation/account_surface.dart';
 import 'package:pler_to_pler_app/widgets/logout_dialog.dart';
@@ -64,7 +65,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   void profile() => Get.toNamed(AppRoute.profileInformationScreen);
   void alerts() => Get.toNamed(AppRoute.notificationsScreen);
 
-  Widget identity() {
+  Widget identity(AccountSummary menu) {
     final u = ProfileController.to.userData;
     final name = [u?.firstName, u?.lastName]
         .whereType<String>()
@@ -73,8 +74,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
         .join(' ');
     final preferred = u?.preferredName?.trim() ?? '';
     final photo = u?.profilePicture;
-    return panel([
-      line(
+    return menu.panel([
+      menu.line(
         preferred.isEmpty ? (name.isEmpty ? 'My profile' : name) : preferred,
         u?.email ?? '',
         Icons.person_outline,
@@ -86,12 +87,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
           clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: peach,
-            border: Border.all(color: orange, width: 1.5),
+            color: menu.tint,
+            border: Border.all(color: menu.brand, width: 1.5),
           ),
           padding: const EdgeInsets.all(1.5),
           child: photo == null || photo.trim().isEmpty
-              ? const Icon(Icons.person_outline, color: orange)
+              ? Icon(Icons.person_outline, color: menu.brand)
               : CustomNetworkImage(
                   imageUrl: photo,
                   width: 59,
@@ -106,6 +107,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final menu = AccountSummary.of(context);
     final locale = View.of(context).platformDispatcher.locale;
     final region = locale.countryCode;
     final hasProfile = Get.isRegistered<ProfileController>();
@@ -131,17 +133,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 padding: const EdgeInsets.fromLTRB(12, 4, 12, 6),
                 child: Row(
                   children: [
-                    circle(
+                    menu.circle(
                       Icons.arrow_back_ios_new_rounded,
                       'Back',
                       () => Get.back(),
                     ),
                     Expanded(
                       child: Center(
-                        child: Text('Settings', style: style(21, true)),
+                        child: Text('Settings', style: menu.style(21, true)),
                       ),
                     ),
-                    circle(
+                    menu.circle(
                       Icons.notifications_none_rounded,
                       'Notifications',
                       alerts,
@@ -153,9 +155,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 child: ListView(
                   padding: const EdgeInsets.fromLTRB(9, 3, 9, 20),
                   children: [
-                    if (hasProfile) Obx(identity),
-                    panel([
-                      line(
+                    if (hasProfile) Obx(() => identity(menu)),
+                    menu.panel([
+                      menu.line(
                         'Account',
                         'Manage your personal information',
                         Icons.person_outline,
@@ -167,25 +169,28 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             vertical: 5,
                           ),
                           decoration: BoxDecoration(
-                            border: Border.all(color: orange),
+                            border: Border.all(color: menu.brand),
                             borderRadius: BorderRadius.circular(24),
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              const Icon(
+                              Icon(
                                 Icons.edit_outlined,
                                 size: 14,
-                                color: orange,
+                                color: menu.brand,
                               ),
-                              Text(' Edit', style: style(12, true, accent)),
+                              Text(
+                                ' Edit',
+                                style: menu.style(12, true, menu.accent),
+                              ),
                             ],
                           ),
                         ),
                       ),
                       if (hasProfile)
                         Obx(
-                          () => line(
+                          () => menu.line(
                             'Email',
                             ProfileController.to.userData?.email ??
                                 'Account email',
@@ -193,49 +198,49 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             profile,
                           ),
                         ),
-                      line(
+                      menu.line(
                         'Password',
                         'Update your password',
                         Icons.lock_outline,
                         () => Get.toNamed(AppRoute.changePasswordScreen),
                       ),
-                      line(
+                      menu.line(
                         'Personal Details',
                         'Name, phone, and profile information',
                         Icons.badge_outlined,
                         profile,
                       ),
                     ]),
-                    panel([
-                      line(
+                    menu.panel([
+                      menu.line(
                         'App',
                         'Preferences and app experience',
                         Icons.settings_outlined,
                         null,
                         heading: true,
                       ),
-                      line(
+                      menu.line(
                         'App Preferences',
                         'Account details and access',
                         Icons.phone_iphone_outlined,
                         () => Get.to(() => const AccountDetailsScreen()),
                       ),
-                      line(
+                      menu.line(
                         'Workout & Health Preferences',
                         'Fitness goals and body measurements',
                         Icons.tune_rounded,
                         profile,
                       ),
                     ]),
-                    panel([
-                      line(
+                    menu.panel([
+                      menu.line(
                         'Language & Region',
                         'Based on your device settings',
                         Icons.language,
                         null,
                         heading: true,
                       ),
-                      line(
+                      menu.line(
                         'Language',
                         locale.languageCode == 'en'
                             ? 'English'
@@ -243,7 +248,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         Icons.language,
                         device,
                       ),
-                      line(
+                      menu.line(
                         'Region',
                         region == 'US'
                             ? 'United States'
@@ -251,15 +256,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         Icons.location_on_outlined,
                         device,
                       ),
-                      line(
+                      menu.line(
                         'Units',
                         'View height and weight in your profile',
                         Icons.straighten,
                         profile,
                       ),
                     ]),
-                    panel([
-                      line(
+                    menu.panel([
+                      menu.line(
                         'Notifications',
                         'View your alerts',
                         Icons.notifications_none_rounded,
@@ -267,44 +272,44 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         heading: true,
                       ),
                     ]),
-                    panel([
-                      line(
+                    menu.panel([
+                      menu.line(
                         'Payments & Security',
                         'Earnings, payouts, and account security',
                         Icons.account_balance_wallet_outlined,
                         null,
                         heading: true,
                       ),
-                      line(
+                      menu.line(
                         'Earnings',
                         'Balance, payouts, and transfer history',
                         Icons.attach_money,
                         () => Get.to(() => const EarningsScreen()),
                       ),
-                      line(
+                      menu.line(
                         'Connect Watch',
                         'Pair a device and sync your activity',
                         Icons.watch_outlined,
                         () => Get.toNamed(AppRoute.manageDevicesScreen),
                       ),
-                      line(
+                      menu.line(
                         'Invoices',
                         'View your received and pending invoices',
                         Icons.receipt_long_outlined,
                         () => Get.to(() => const InvoicesScreen()),
                       ),
-                      line(
+                      menu.line(
                         'Privacy & Security',
                         'Policies, terms, and account access',
                         Icons.shield_outlined,
                         () => setState(() => expanded = !expanded),
                         trailing: Icon(
                           expanded ? Icons.expand_less : Icons.expand_more,
-                          color: orange,
+                          color: menu.brand,
                         ),
                       ),
                       if (expanded) ...[
-                        line(
+                        menu.line(
                           'Privacy Policy',
                           'How we use your data',
                           Icons.description_outlined,
@@ -316,7 +321,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             },
                           ),
                         ),
-                        line(
+                        menu.line(
                           'Terms of Service',
                           'Rules for using P2P',
                           Icons.article_outlined,
@@ -341,14 +346,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           flex: 3,
                           child: OutlinedButton.icon(
                             style: OutlinedButton.styleFrom(
-                              foregroundColor: accent,
-                              side: const BorderSide(color: orange),
+                              foregroundColor: menu.accent,
+                              side: BorderSide(color: menu.brand),
                             ),
                             onPressed: _showLogoutDialog,
                             icon: const Icon(Icons.logout, size: 18),
                             label: Text(
                               'Log Out',
-                              style: style(12, true, accent),
+                              style: menu.style(12, true, menu.accent),
                             ),
                           ),
                         ),
@@ -357,7 +362,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           child: Text(
                             'App Version 5.1.0',
                             textAlign: TextAlign.end,
-                            style: style(10.5, false, muted),
+                            style: menu.style(
+                              10.5,
+                              false,
+                              AccountSummary.muted,
+                            ),
                           ),
                         ),
                       ],
@@ -374,126 +383,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   bool expanded = false;
 }
-
-const orange = Color(0xffff7800),
-    accent = Color(0xffb64900),
-    peach = Color(0xfffff2e6),
-    ink = Color(0xff141621),
-    muted = Color(0xff454957);
-TextStyle style(double size, bool bold, [Color color = ink]) => TextStyle(
-  inherit: false,
-  fontFamily: 'P2PIntro',
-  fontSize: size,
-  fontWeight: bold ? FontWeight.w700 : FontWeight.w400,
-  letterSpacing: -.25,
-  height: 1.22,
-  color: color,
-);
-Widget circle(IconData icon, String label, VoidCallback tap) => IconButton(
-  tooltip: label,
-  onPressed: tap,
-  icon: Container(
-    width: 34,
-    height: 34,
-    decoration: BoxDecoration(
-      shape: BoxShape.circle,
-      border: Border.all(color: ink),
-    ),
-    child: Icon(icon, color: orange, size: 20),
-  ),
-);
-Widget panel(List<Widget> items) => Container(
-  margin: const EdgeInsets.only(bottom: 9),
-  padding: const EdgeInsets.all(1),
-  decoration: BoxDecoration(
-    borderRadius: BorderRadius.circular(16),
-    gradient: const LinearGradient(colors: [ink, orange]),
-    boxShadow: const [
-      BoxShadow(color: Color(0x09000000), offset: Offset(0, 3), blurRadius: 9),
-    ],
-  ),
-  child: Material(
-    color: Colors.white,
-    borderRadius: BorderRadius.circular(15),
-    clipBehavior: Clip.antiAlias,
-    child: Column(
-      children: [
-        for (int i = 0; i < items.length; i++) ...[
-          if (i > 0)
-            Divider(
-              height: 1,
-              thickness: .6,
-              indent: i == 1 ? 14 : 63,
-              endIndent: 14,
-              color: const Color(0xffdadbe0),
-            ),
-          items[i],
-        ],
-      ],
-    ),
-  ),
-);
-Widget line(
-  String title,
-  String detail,
-  IconData icon,
-  VoidCallback? tap, {
-  bool heading = false,
-  Widget? leading,
-  Widget? trailing,
-}) => InkWell(
-  onTap: tap,
-  child: Container(
-    constraints: const BoxConstraints(minHeight: 54),
-    padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
-    child: Row(
-      children: [
-        leading ??
-            Container(
-              width: 38,
-              height: 32,
-              decoration: BoxDecoration(
-                color: heading ? Colors.transparent : peach,
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Icon(icon, size: heading ? 27 : 23, color: orange),
-            ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                title,
-                style: style(
-                  leading != null
-                      ? 18
-                      : heading
-                      ? 16
-                      : 14.5,
-                  true,
-                ),
-              ),
-              if (detail.isNotEmpty) ...[
-                const SizedBox(height: 2),
-                Text(detail, style: style(12.5, false, muted)),
-              ],
-            ],
-          ),
-        ),
-        if (tap != null) ...[
-          const SizedBox(width: 5),
-          trailing ??
-              Icon(
-                Icons.arrow_forward_ios_rounded,
-                size: 15,
-                color: leading == null ? orange : ink,
-              ),
-        ],
-      ],
-    ),
-  ),
-);
 
 class _SettingsRow extends StatelessWidget {
   const _SettingsRow({
