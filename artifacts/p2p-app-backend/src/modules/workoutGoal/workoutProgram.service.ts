@@ -395,7 +395,23 @@ const buildFallbackSplits = (
   const days = resolveDaysPerWeek(preferences.daysPerWeek);
   const styles = preferences.trainingStyles || [];
   if (styles.length) {
-    return buildStyleSchedules(styles, days).map((pattern, index) => ({
+    const patterns = buildStyleSchedules(styles, days);
+    const previous = splitSignature(
+      patterns.map(({ schedule }) => ({ weeklySchedule: schedule })),
+    );
+    if (blockedSignatures.includes(previous)) {
+      // Rotate whole days so every requested style remains represented.
+      // Alternate emphasis even when only one style was selected.
+      const emphasis = ["Technique", "Practice", "Consistency"];
+      for (const [index, pattern] of patterns.entries()) {
+        const rotated = [...pattern.schedule.slice(1), pattern.schedule[0]];
+        pattern.schedule = rotated.map((title, day) =>
+          title.replace(/ — [^—]+$/, ` — ${emphasis[(index + day) % 3]} ${day + 1}`),
+        );
+        pattern.name = pattern.name.split(" — ")[0] + " — " + emphasis[index] + " first";
+      }
+    }
+    return patterns.map((pattern, index) => ({
       id: `split_${index + 1}`,
       name: pattern.name,
       weeklySchedule: pattern.schedule,
@@ -500,6 +516,9 @@ const validateSplitOptions = (
   if (
     new Set(
       normalized.map((option: IWorkoutSplitOption) => option.name.toLowerCase()),
+    ).size !== 3 ||
+    new Set(
+      normalized.map((option: IWorkoutSplitOption) => splitSignature([option])),
     ).size !== 3
   ) {
     throw new Error("Workout split options are not materially different");
@@ -1061,6 +1080,25 @@ const validateWorkoutProgram = (
   };
 };
 
+const selectFallbackDay = (
+  rankedLibrary: LibraryExercise[],
+  styles: string[],
+  split: IWorkoutSplitOption,
+  day: number,
+  count: number,
+) => {
+  const variant = Math.max(0, ["split_1", "split_2", "split_3"].indexOf(split.id));
+  const offset = variant + (split.name.endsWith(" first") ? 1 : 0);
+  if (styles.length) {
+    return selectStyleDayExercises(
+      rankedLibrary, styles, split.weeklySchedule[day], day + offset, count,
+    );
+  }
+  if (!rankedLibrary.length) return [];
+  const start = (day * count + offset) % rankedLibrary.length;
+  return [...rankedLibrary.slice(start), ...rankedLibrary.slice(0, start)].slice(0, count);
+};
+
 const buildFallbackProgram = (
   preferences: IWorkoutPreferenceSnapshot,
   split: IWorkoutSplitOption,
@@ -1086,9 +1124,9 @@ const buildFallbackProgram = (
   });
   const exercisesPerDay = preferences.duration <= 30 ? 3 : preferences.duration <= 50 ? 4 : 5;
   const workouts = split.weeklySchedule.map((title, dayIndex) => {
-    const selected = preferences.trainingStyles?.length
-      ? selectStyleDayExercises(rankedLibrary, preferences.trainingStyles, title, dayIndex, exercisesPerDay)
-      : rankedLibrary.slice((dayIndex * exercisesPerDay) % rankedLibrary.length, ((dayIndex * exercisesPerDay) % rankedLibrary.length) + exercisesPerDay);
+    const selected = selectFallbackDay(
+      rankedLibrary, preferences.trainingStyles || [], split, dayIndex, exercisesPerDay,
+    );
     const beginner = preferences.experienceLevel === "beginner";
     const light = preferences.workout_intensity.some((value) => normalizedToken(value).includes("light"));
     const strength = preferences.goal.some((value) => normalizedToken(value).includes("strength"));
@@ -1528,6 +1566,8 @@ export const generateSelectedWorkoutProgram = async (
 // Focused planner tests use these pure helpers; generation endpoints remain the
 // only production entry points.
 export {
+  validateSplitOptions,
+  splitSignature,
   buildFallbackSplits,
   buildFallbackProgram,
   callStructuredWorkoutAI,
