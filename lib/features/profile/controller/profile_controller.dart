@@ -1,3 +1,5 @@
+import 'package:pler_to_pler_app/core/services/api_service.dart';
+import 'package:pler_to_pler_app/features/profile/data/profile_photo_upload.dart';
 import 'package:pler_to_pler_app/core/themes/app_typography.dart';
 import 'package:pler_to_pler_app/core/themes/brand_colors.dart';
 import 'package:flutter/material.dart';
@@ -161,22 +163,26 @@ class ProfileController extends GetxController {
 
   /// Upload profile picture
   Future<bool> uploadProfilePicture(XFile imageFile) async {
+    if (_isUploading.value) return false;
+    final user = _currentUser.value;
+    if (user == null) return false;
     _isUploading.value = true;
     _errorMessage.value = '';
 
     try {
-      // Upload file to server (implement based on your API)
-      // For now, we'll simulate with a local file path
-
-      // TODO: Implement actual file upload to your server
-      // Example: final uploadedUrl = await _uploadFileToServer(imageFile);
-
-      final updatedUser = await _remoteDataSource.updateProfile(
-        profilePicture: imageFile.path, // Replace with actual URL after upload
+      final photo = await uploadProfilePhoto(
+        imageFile.path,
+        Get.find<ApiService>().uploadFile,
       );
-
+      final current = _currentUser.value;
+      if (current == null || current.id != user.id || current.email != user.email) {
+        return false;
+      }
+      final updatedUser = UserModel.fromJson({
+        ...current.toJson(),
+        'profilePicture': photo,
+      });
       _currentUser.value = updatedUser;
-      _isUploading.value = false;
 
       // Save to local storage
       await _localDataSource.saveUserData(updatedUser.toJson());
@@ -185,9 +191,10 @@ class ProfileController extends GetxController {
       return true;
     } catch (e) {
       _errorMessage.value = e.toString();
-      _isUploading.value = false;
       _showErrorSnackbar('Failed to upload picture: ${e.toString()}');
       return false;
+    } finally {
+      _isUploading.value = false;
     }
   }
 

@@ -1,8 +1,6 @@
-import 'package:pler_to_pler_app/core/themes/brand_colors.dart';
 import 'package:pler_to_pler_app/core/helpers/toast_message_helper.dart';
 import 'package:pler_to_pler_app/core/themes/app_typography.dart';
 import 'package:flutter/material.dart';
-import 'package:pler_to_pler_app/core/themes/p2p_design_tokens.dart';
 import 'package:pler_to_pler_app/core/services/tenant_brand_service.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -11,234 +9,1070 @@ import 'package:pler_to_pler_app/features/admin/presentation/controllers/admin_d
 import 'package:pler_to_pler_app/features/gyms/data/models/enterprise_gym_model.dart';
 import 'package:pler_to_pler_app/features/gyms/presentation/widgets/gym_brand_logo.dart';
 import 'package:pler_to_pler_app/features/notification/presentation/controllers/notification_controller.dart';
+import 'dart:convert';
+import 'dart:typed_data';
+import 'package:share_plus/share_plus.dart';
+import 'package:intl/intl.dart';
+import 'package:pler_to_pler_app/widgets/account_summary.dart';
+import 'package:pler_to_pler_app/features/gyms/presentation/widgets/tenant_image.dart';
+import 'package:pler_to_pler_app/features/gyms/data/services/enterprise_service.dart';
 
-// ─── App theme (matches AppColors exactly) ────────────────────────────────────
+const _border = Color(0xffe6e6ea),
+    _tPrim = AccountSummary.ink,
+    _tSec = AccountSummary.muted;
+String _num(int? n) =>
+    n == null ? '—' : NumberFormat.decimalPattern('en_US').format(n);
 
-const _card       = Colors.white;
-const _border     = Color(0xFFEAECF0);
-
-const _green      = Color(0xFF22C55E);
-const _blue       = Color(0xFF3B82F6);
-const _purple     = Color(0xFFA855F7);
-const _pink       = Color(0xFFEC4899);
-const _yellow     = Color(0xFFEAB308);
-const _tPrim      = Color(0xFF20232B);
-const _tSec       = Color(0xFF747985);
-
-/// Lets the "Review Withdrawal Requests" quick action scroll down to the
-/// withdrawals section, which lives further down this same screen.
-final _withdrawalsKey = GlobalKey();
-
-void _scrollToWithdrawals() {
-  final ctx = _withdrawalsKey.currentContext;
-  // Null when the section is not built: _Withdrawals returns a shrunk box when
-  // there is nothing pending, and the sliver may not have been laid out yet.
-  if (ctx == null) {
-    ToastMessageHelper.show('No withdrawal requests right now.');
-    return;
-  }
-  Scrollable.ensureVisible(
-    ctx,
-    duration: const Duration(milliseconds: 400),
-    curve: Curves.easeInOut,
-    alignment: 0.1,
-  );
+List<(DateTime, int)> signupDays(
+  List<DailySignup> rows,
+  int days,
+  DateTime now,
+) {
+  final utc = now.toUtc();
+  final end = DateTime.utc(utc.year, utc.month, utc.day);
+  final counts = {for (final row in rows) row.date: row.count};
+  return List.generate(days, (i) {
+    final d = end.subtract(Duration(days: days - 1 - i));
+    return (d, counts[d.toIso8601String().substring(0, 10)] ?? 0);
+  });
 }
 
-void _notBuiltYet(String feature) =>
-    ToastMessageHelper.show('$feature is not available yet.');
-
-class AdminDashboardScreen extends StatelessWidget {
+class AdminDashboardScreen extends StatefulWidget {
   const AdminDashboardScreen({super.key});
-
   @override
-  Widget build(BuildContext context) {
-    final c = Get.isRegistered<AdminDashboardController>()
-        ? AdminDashboardController.to
-        : Get.put(AdminDashboardController());
+  State<AdminDashboardScreen> createState() => _Dashboard();
+}
 
-    return Scaffold(
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      body: SafeArea(
-        child: RefreshIndicator(
-          color: Theme.of(context).colorScheme.primary,
-          backgroundColor: _card,
-          onRefresh: c.loadAll,
-          child: CustomScrollView(
-            physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
-            // REACTIVITY NOTE — do not wrap these in Obx here.
-            //
-            // This list used to read:
-            //     Obx(() => SliverToBoxAdapter(child: _KpiGrid(c: c)))
-            // which looks reactive but is not. The closure only *constructs*
-            // widgets; _KpiGrid.build() — where c.metrics is actually read —
-            // runs later, in its own element, outside the window in which GetX
-            // records observable reads. GetX therefore saw zero observables and
-            // threw ObxError, whose ErrorWidget is a RenderBox. Sitting directly
-            // in slivers:, that produced the hard failure
-            //     "A RenderViewport expected a child of type RenderSliver but
-            //      received a child of type RenderErrorBox"
-            // and the whole Admin tab rendered as an error screen.
-            //
-            // Each section now owns its own Obx around a method that is CALLED
-            // inside the closure, so the reads land where GetX can see them.
-            slivers: [
-              // The parent shell reserves the Admin/User switch above SafeArea.
-              const SliverToBoxAdapter(child: SizedBox(height: 4)),
-              SliverToBoxAdapter(child: _DashHeader(c: c)),
-              SliverToBoxAdapter(child: _OnboardedGymsPill(c: c)),
-              SliverToBoxAdapter(child: _KpiGrid(c: c)),
-              SliverToBoxAdapter(child: _QuickActions(c: c)),
-              SliverToBoxAdapter(child: _ActivityFeed(c: c)),
-              SliverToBoxAdapter(child: _RevenueOverview(c: c)),
-              SliverToBoxAdapter(child: _TrainerManagement(c: c)),
-              SliverToBoxAdapter(child: _Withdrawals(key: _withdrawalsKey, c: c)),
-              const SliverToBoxAdapter(child: SizedBox(height: 64)),
-            ],
+class _Dashboard extends State<AdminDashboardScreen> {
+  late final c = Get.isRegistered<AdminDashboardController>()
+      ? AdminDashboardController.to
+      : Get.put(AdminDashboardController());
+  int days = 7;
+  String trainerFilter = 'all', plan = 'All plans';
+  late AccountSummary menu;
+  Color get brand => menu.brand;
+  TextStyle type(double size, [bool bold = false, Color color = _tPrim]) =>
+      menu.style(size, bold, color);
+
+  void users(
+    String filter,
+    String title, {
+    String sub = 'all',
+    String query = '',
+    bool search = false,
+  }) {
+    Get.toNamed(
+      AppRoute.adminUserListScreen,
+      arguments: <String, dynamic>{
+        'filter': filter,
+        'title': title,
+        'subFilter': sub,
+        'query': query,
+        'search': search,
+      },
+    );
+  }
+
+  void trainers([String sub = 'all']) => users('trainer', 'Trainers', sub: sub);
+  void sheet(String title, Widget child) {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: Colors.white,
+      showDragHandle: true,
+      builder: (ctx) => Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(ctx).bottom),
+        child: SafeArea(
+          top: false,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 22),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(title, style: type(20, true)),
+                const SizedBox(height: 14),
+                child,
+              ],
+            ),
           ),
         ),
       ),
     );
   }
-}
 
-// ─── Header ───────────────────────────────────────────────────────────────────
+  void gyms() {
+    if (c.onboardedGymsError) c.fetchOnboardedGyms();
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => _OnboardedGymsSheet(c: c),
+    );
+  }
 
-class _DashHeader extends StatelessWidget {
-  final AdminDashboardController c;
-  const _DashHeader({required this.c});
+  void withdrawals() {
+    c.fetchWithdrawals();
+    sheet(
+      'Withdrawal Requests',
+      Obx(() {
+        final pending = c.withdrawals.where((w) => w.isPending).toList();
+        if (c.withdrawalsLoading) return const LinearProgressIndicator();
+        if (c.withdrawalsError)
+          return TextButton(
+            onPressed: c.fetchWithdrawals,
+            child: const Text('Unavailable · Retry'),
+          );
+        if (pending.isEmpty)
+          return Text('No pending requests', style: type(14));
+        return Column(
+          children: [for (final w in pending) _WithdrawalCard(w: w, c: c)],
+        );
+      }),
+    );
+  }
 
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.fromLTRB(18.w, 10.h, 18.w, 16.h),
-      child: Row(
+  void overview() => sheet(
+    'Platform Overview',
+    Obx(() {
+      final m = c.metrics?.overview;
+      return menu.panel([
+        for (final row in [
+          ('All users', 'all', m?.totalUsers),
+          ('Verified', 'verified', m?.verifiedUsers),
+          (
+            'Member accounts',
+            'user',
+            c.metrics?.roleBreakdown
+                .where((r) => r.role == 'user')
+                .fold<int>(0, (n, r) => n + r.count),
+          ),
+          ('New today', 'today', m?.todaySignups),
+          ('This week', 'week', m?.weekSignups),
+          ('This month', 'month', m?.monthSignups),
+          ('Active subscriptions', 'active_subs', m?.activeSubscriptions),
+        ])
+          menu.line(
+            row.$1,
+            _num(row.$3),
+            Icons.insights_outlined,
+            () => users(row.$2, row.$1),
+          ),
+        menu.line('Refresh', 'Reload dashboard data', Icons.refresh, () {
+          Navigator.pop(context);
+          c.loadAll();
+        }),
+      ]);
+    }),
+  );
+  Future<void> share({String? text, String? csv}) async {
+    final box = context.findRenderObject() as RenderBox;
+    try {
+      await SharePlus.instance.share(
+        ShareParams(
+          text: text,
+          sharePositionOrigin: box.localToGlobal(Offset.zero) & box.size,
+          files: csv == null
+              ? null
+              : [
+                  XFile.fromData(
+                    Uint8List.fromList(utf8.encode(csv)),
+                    mimeType: 'text/csv',
+                  ),
+                ],
+          fileNameOverrides: csv == null ? null : ['platform-metrics.csv'],
+        ),
+      );
+    } catch (_) {
+      ToastMessageHelper.show('Could not open sharing options.');
+    }
+  }
+
+  void report() {
+    final m = c.metrics;
+    if (m == null) {
+      sheet(
+        'Export Report',
+        TextButton(
+          onPressed: () {
+            Navigator.pop(context);
+            c.loadAll();
+          },
+          child: const Text('Metrics unavailable · Retry'),
+        ),
+      );
+      return;
+    }
+    final o = m.overview;
+    final csv = [
+      'Metric,Count',
+      'Users,${o.totalUsers}',
+      'Verified,${o.verifiedUsers}',
+      'Trainers,${trainerCount(m)}',
+      'Active subscriptions,${o.activeSubscriptions}',
+      'Signups today,${o.todaySignups}',
+      'Signups this week,${o.weekSignups}',
+      'Signups this month,${o.monthSignups}',
+      for (final d in signupDays(m.dailySignups, days, DateTime.now()))
+        'Signups ${d.$1.toIso8601String().substring(0, 10)},${d.$2}',
+    ].join('\r\n');
+    share(csv: csv);
+  }
+
+  void announce() {
+    var draft = '';
+    sheet(
+      'Send Announcement',
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Semantics(
-            label: 'P2P FitTech AI logo',
-            image: true,
-            child: SizedBox(
-              width: 42.r,
-              height: 42.r,
-              child: ClipOval(
-                child: ColoredBox(
-                  color: Colors.white,
-                  child: Padding(
-                    padding: EdgeInsets.all(1.r),
-                    child: Image.asset(
-                      'assets/images/p2p_admin_logo.png',
-                      fit: BoxFit.contain,
-                      filterQuality: FilterQuality.high,
-                      excludeFromSemantics: true,
-                    ),
-                  ),
-                ),
-              ),
-            ),
+          Text(
+            'Choose recipients in the share sheet. This does not send a platform-wide notification.',
+            style: type(13),
           ),
-          SizedBox(width: 12.w),
-          // Expanded, not a bare Column + Spacer: the title is unbounded text
-          // between a fixed icon and a fixed refresh button, with nothing in the
-          // Row able to yield, so it overflows rather than shrinking. It does so
-          // under the widget test's font metrics today, and would do the same on
-          // device at a large system text-scale setting or a narrower screen.
-          // Expanded also does the Spacer's job of pushing the button to the end.
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Admin Dashboard',
-                    maxLines: 1, overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 17.sp, fontWeight: AppFontWeight.section, color: _tPrim)),
-                Text('P2P FitTech AI · Live',
-                    maxLines: 1, overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 11.sp, color: _tSec)),
-              ],
-            ),
+          TextField(
+            minLines: 3,
+            maxLines: 6,
+            maxLength: 1000,
+            onChanged: (s) => draft = s,
+            decoration: const InputDecoration(hintText: 'Write an update'),
           ),
-          SizedBox(width: 6.w),
-          if (Get.isRegistered<NotificationController>())
-            Obx(() {
-              final unread = NotificationController.to.unreadCount;
-              return Stack(clipBehavior: Clip.none, children: [
-                IconButton(
-                  tooltip: 'Notifications',
-                  onPressed: () => Get.toNamed(AppRoute.notificationsScreen),
-                  icon: Icon(Icons.notifications_none_rounded, color: _tSec, size: 20.sp),
-                ),
-                if (unread > 0)
-                  Positioned(
-                    right: 2.w, top: 2.h,
-                    child: Container(
-                      constraints: BoxConstraints(minWidth: 16.r, minHeight: 16.r),
-                      padding: EdgeInsets.symmetric(horizontal: 3.w),
-                      decoration: const BoxDecoration(color: Color(0xFFEB5757), shape: BoxShape.circle),
-                      alignment: Alignment.center,
-                      child: Text(unread > 9 ? '9+' : '$unread', style: TextStyle(color: Colors.white, fontSize: 8.sp, fontWeight: FontWeight.w600)),
-                    ),
-                  ),
-              ]);
-            }),
-          Obx(() => c.metricsLoading
-              ? SizedBox(width: 18.w, height: 18.w,
-                  child: CircularProgressIndicator(strokeWidth: 2, color: Theme.of(context).colorScheme.primary))
-              : IconButton(
-                  tooltip: 'Refresh dashboard',
-                  onPressed: c.loadAll,
-                  icon: Icon(Icons.refresh_rounded, color: _tSec, size: 19.sp),
-                )),
+          FilledButton(
+            onPressed: () {
+              if (draft.trim().isNotEmpty) share(text: draft.trim());
+            },
+            style: FilledButton.styleFrom(
+              backgroundColor: menu.accent,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Share announcement'),
+          ),
         ],
       ),
     );
   }
+
+  int trainerCount(AdminMetrics m) => m.roleBreakdown
+      .where((r) => r.role == 'trainer')
+      .fold<int>(0, (n, r) => n + r.count);
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder(
+    valueListenable: EnterpriseService.instance.active,
+    builder: (ctx, session, _) {
+      menu = AccountSummary.of(ctx);
+      final tenant = TenantBrandService.to.activeBrand;
+      return Scaffold(
+        backgroundColor: Colors.white,
+        body: SafeArea(
+          child: RefreshIndicator(
+            color: brand,
+            onRefresh: c.loadAll,
+            child: Obx(() {
+              final m = c.metrics;
+              final scale = MediaQuery.textScalerOf(ctx).scale(1);
+              final width = MediaQuery.sizeOf(ctx).width;
+              final wide = width >= 375 && scale <= 1.12;
+              final roomy = width >= 390 && scale <= 1.05;
+              final status = c.metricsLoading
+                  ? 'Updating'
+                  : c.error.isNotEmpty || m == null
+                  ? 'Retry'
+                  : 'Live';
+              return ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(9, 2, 9, 30),
+                children: [
+                  Row(
+                    children: [
+                      button(
+                        Icons.menu,
+                        'Menu',
+                        () => sheet(
+                          'Admin menu',
+                          menu.panel([
+                            menu.line(
+                              'Platform Overview',
+                              'Users and subscriptions',
+                              Icons.insights,
+                              overview,
+                            ),
+                            menu.line(
+                              'Gyms Onboarded',
+                              'Partner gyms',
+                              Icons.apartment,
+                              gyms,
+                            ),
+                            menu.line(
+                              'Trainer Management',
+                              'Trainer directory',
+                              Icons.groups_outlined,
+                              () => trainers(),
+                            ),
+                            menu.line(
+                              'Settings',
+                              'Account and preferences',
+                              Icons.settings_outlined,
+                              () => Get.toNamed(AppRoute.settingsScreen),
+                            ),
+                          ]),
+                        ),
+                      ),
+                      TenantImage(
+                        tenant?.logoAssetPath ??
+                            (menu.tokens == null
+                                ? 'assets/images/p2p_admin_logo.png'
+                                : ''),
+                        width: 38,
+                        height: 38,
+                        fit: BoxFit.contain,
+                      ),
+                      const SizedBox(width: 5),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              tenant?.displayName ??
+                                  (menu.tokens == null
+                                      ? 'P2P FitTech AI'
+                                      : 'Gym'),
+                              style: type(15, true),
+                            ),
+                            Text('Admin Dashboard', style: type(11)),
+                          ],
+                        ),
+                      ),
+                      button(
+                        Icons.search,
+                        'Search users',
+                        () => users('all', 'Search users', search: true),
+                      ),
+                      Badge(
+                        backgroundColor: brand,
+                        isLabelVisible:
+                            Get.isRegistered<NotificationController>() &&
+                            NotificationController.to.unreadCount > 0,
+                        child: button(
+                          Icons.notifications_none,
+                          'Notifications',
+                          () => Get.toNamed(AppRoute.notificationsScreen),
+                        ),
+                      ),
+                      button(Icons.refresh, 'Refresh dashboard', c.loadAll),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Material(
+                    color: _tPrim,
+                    clipBehavior: Clip.antiAlias,
+                    borderRadius: BorderRadius.circular(13),
+                    child: InkWell(
+                      onTap: overview,
+                      child: CustomPaint(
+                        painter: _Mesh(brand),
+                        child: Padding(
+                          padding: const EdgeInsets.all(13),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Platform Overview',
+                                      style: type(16, true, Colors.white),
+                                    ),
+                                    Text(
+                                      'Gyms, users and subscriptions',
+                                      style: type(11, false, Colors.white),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              InkWell(
+                                onTap: c.loadAll,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 9,
+                                    vertical: 6,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    border: Border.all(color: brand),
+                                    borderRadius: BorderRadius.circular(24),
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      Icon(
+                                        Icons.circle,
+                                        size: 7,
+                                        color: status == 'Live'
+                                            ? Colors.greenAccent
+                                            : Colors.white,
+                                      ),
+                                      const SizedBox(width: 5),
+                                      Text(
+                                        status,
+                                        style: type(11, false, Colors.white),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 9),
+                  grid(wide ? 4 : 2, [
+                    metric(
+                      Icons.groups_outlined,
+                      'Total Users',
+                      m?.overview.totalUsers,
+                      'All time',
+                      () => users('all', 'All Users'),
+                    ),
+                    metric(
+                      Icons.fitness_center,
+                      'Total Trainers',
+                      m == null ? null : trainerCount(m),
+                      'Directory',
+                      () => trainers(),
+                    ),
+                    metric(
+                      Icons.apartment,
+                      'Gyms Onboarded',
+                      c.onboardedGymsLoading || c.onboardedGymsError
+                          ? null
+                          : EnterpriseGymModel.activatedPartners
+                                .where(
+                                  (g) =>
+                                      g.tenantId != null &&
+                                      c.onboardedGyms.containsKey(g.tenantId),
+                                )
+                                .length,
+                      c.onboardedGymsError ? 'Retry' : 'Partners',
+                      gyms,
+                    ),
+                    metric(
+                      Icons.workspace_premium_outlined,
+                      'Active Subs',
+                      m?.overview.activeSubscriptions,
+                      'Current',
+                      () => users('active_subs', 'Active Subscribers'),
+                    ),
+                  ]),
+                  const SizedBox(height: 10),
+                  grid(wide ? 2 : 1, [signups(m), billing(m)]),
+                  const SizedBox(height: 10),
+                  frame(
+                    Column(
+                      children: [
+                        heading('Quick Actions', Icons.bolt, null),
+                        grid(wide ? 5 : 2, [
+                          action(
+                            Icons.person_add_alt,
+                            'Approve Trainers',
+                            () => trainers('pending'),
+                          ),
+                          action(
+                            Icons.payments_outlined,
+                            'Withdrawal Requests',
+                            withdrawals,
+                          ),
+                          action(
+                            Icons.manage_accounts_outlined,
+                            'User Management',
+                            () => users('all', 'All Users'),
+                          ),
+                          action(
+                            Icons.campaign_outlined,
+                            'Send Announcement',
+                            announce,
+                          ),
+                          action(Icons.bar_chart, 'Export Report', report),
+                        ]),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  grid(roomy ? 2 : 1, [activity(m), management(m)]),
+                ],
+              );
+            }),
+          ),
+        ),
+      );
+    },
+  );
+  Widget button(IconData icon, String title, VoidCallback tap) => IconButton(
+    tooltip: title,
+    onPressed: tap,
+    icon: Icon(icon, size: 21, color: _tPrim),
+    constraints: const BoxConstraints.tightFor(width: 38, height: 44),
+    padding: EdgeInsets.zero,
+    visualDensity: VisualDensity.compact,
+  );
+  Widget grid(int n, List<Widget> items) => Column(
+    children: [
+      for (int i = 0; i < items.length; i += n) ...[
+        if (i > 0) const SizedBox(height: 7),
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (int j = i; j < i + n && j < items.length; j++) ...[
+                if (j > i) const SizedBox(width: 7),
+                Expanded(child: items[j]),
+              ],
+            ],
+          ),
+        ),
+      ],
+    ],
+  );
+  Widget frame(Widget child, {VoidCallback? tap, double pad = 10}) =>
+      DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(colors: [_tPrim, brand]),
+          borderRadius: BorderRadius.circular(13),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(.8),
+          child: Material(
+            clipBehavior: Clip.antiAlias,
+            borderRadius: BorderRadius.circular(12.3),
+            color: Colors.white,
+            child: InkWell(
+              onTap: tap,
+              child: Padding(padding: EdgeInsets.all(pad), child: child),
+            ),
+          ),
+        ),
+      );
+  Widget metric(
+    IconData icon,
+    String label,
+    int? count,
+    String note,
+    VoidCallback tap,
+  ) => frame(
+    Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, size: 19, color: brand),
+        const SizedBox(height: 5),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(_num(count), style: type(18, true)),
+        ),
+        Text(label, style: type(11)),
+        const Spacer(),
+        const SizedBox(height: 5),
+        Text(note, style: type(10, false, menu.accent)),
+      ],
+    ),
+    tap: tap,
+    pad: 7,
+  );
+  Widget action(IconData icon, String label, VoidCallback onTap) {
+    final narrow = MediaQuery.sizeOf(context).width < 600;
+    final short = const {
+      'Approve Trainers': 'Approve',
+      'Withdrawal Requests': 'Payouts',
+      'User Management': 'Users',
+      'Send Announcement': 'Notify',
+      'Export Report': 'Export',
+    };
+    return Tooltip(
+      message: label,
+      child: Material(
+        color: Colors.white,
+        shape: RoundedRectangleBorder(
+          side: BorderSide(color: brand.withValues(alpha: .6)),
+          borderRadius: BorderRadius.circular(11),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 2),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(icon, size: 21, color: brand),
+                const SizedBox(height: 5),
+                Text(
+                  narrow ? short[label]! : label,
+                  textAlign: TextAlign.center,
+                  style: type(10, true),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget entry(
+    String label,
+    String detail,
+    IconData icon,
+    VoidCallback tap, {
+    bool count = false,
+  }) => InkWell(
+    onTap: tap,
+    child: Container(
+      constraints: const BoxConstraints(minHeight: 47),
+      decoration: const BoxDecoration(
+        border: Border(top: BorderSide(color: _border, width: .6)),
+      ),
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        children: [
+          Icon(icon, color: brand, size: 16),
+          const SizedBox(width: 5),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(label, style: type(11, true)),
+                if (!count)
+                  Text(
+                    detail,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: type(10, false, _tSec),
+                  ),
+              ],
+            ),
+          ),
+          if (count) Text(detail, style: type(12, true)),
+          Icon(Icons.chevron_right, size: 15, color: menu.accent),
+        ],
+      ),
+    ),
+  );
+  Widget heading(String label, IconData icon, VoidCallback? all) => Padding(
+    padding: const EdgeInsets.only(bottom: 8),
+    child: Row(
+      children: [
+        Icon(icon, color: brand, size: 17),
+        const SizedBox(width: 5),
+        Expanded(child: Text(label, style: type(all == null ? 14 : 12, true))),
+        if (all != null)
+          InkWell(
+            onTap: all,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 2),
+              child: Text('View All', style: type(10, true, menu.accent)),
+            ),
+          ),
+      ],
+    ),
+  );
+  Widget picker<T>(
+    T selected,
+    Map<T, String> options,
+    ValueChanged<T> change,
+  ) => PopupMenuButton<T>(
+    initialValue: selected,
+    onSelected: change,
+    itemBuilder: (_) => [
+      for (final entry in options.entries)
+        PopupMenuItem(value: entry.key, child: Text(entry.value)),
+    ],
+    child: Container(
+      padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 9),
+      decoration: BoxDecoration(
+        border: Border.all(color: _border),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(options[selected]!, style: type(11, true)),
+          const Icon(Icons.expand_more, size: 15, color: _tPrim),
+        ],
+      ),
+    ),
+  );
+  Widget comparison(AdminMetrics m, int total) {
+    final prior = signupDays(
+      m.dailySignups,
+      days * 2,
+      DateTime.now(),
+    ).take(days).fold<int>(0, (n, r) => n + r.$2);
+    final change = total - prior;
+    return Text(
+      prior == 0
+          ? 'Previous $days days · 0'
+          : '${change > 0 ? "+" : ""}${(100 * change / prior).toStringAsFixed(1)}% vs prior $days days',
+      style: type(10, true, change > 0 ? const Color(0xff087641) : _tSec),
+    );
+  }
+
+  Widget signups(AdminMetrics? m) {
+    final values = signupDays(m?.dailySignups ?? [], days, DateTime.now());
+    final total = m == null ? null : values.fold<int>(0, (s, r) => s + r.$2);
+    void open() => sheet(
+      'Signups · Last $days days',
+      Column(
+        children: [
+          menu.line(
+            'Today',
+            _num(m?.overview.todaySignups),
+            Icons.today,
+            () => users('today', 'New Today'),
+          ),
+          if (m != null)
+            for (final d in values.reversed)
+              ListTile(
+                title: Text(DateFormat('EEE, MMM d', 'en_US').format(d.$1)),
+                trailing: Text(_num(d.$2)),
+              )
+          else
+            TextButton(
+              onPressed: () {
+                Navigator.pop(context);
+                c.loadAll();
+              },
+              child: const Text('Retry'),
+            ),
+        ],
+      ),
+    );
+    return frame(
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          heading('Signups', Icons.groups_outlined, null),
+          picker(days, const {
+            7: 'Last 7 days',
+            14: 'Last 14 days',
+            28: 'Last 28 days',
+          }, (v) => setState(() => days = v)),
+          const SizedBox(height: 6),
+          Text(_num(total), style: type(21, true)),
+          Text('New signups', style: type(11)),
+          if (m != null && days <= 14) comparison(m, total!),
+          const Spacer(),
+          const SizedBox(height: 9),
+          if (m != null)
+            SizedBox(
+              width: double.infinity,
+              height: 42,
+              child: CustomPaint(
+                painter: _Trend(brand, values.map((e) => e.$2).toList()),
+              ),
+            )
+          else
+            Text('Data unavailable', style: type(11, false, _tSec)),
+        ],
+      ),
+      tap: open,
+    );
+  }
+
+  Widget billing(AdminMetrics? m) {
+    final rows =
+        m?.subscriptionBreakdown
+            .where(
+              (r) =>
+                  ['monthly', 'annual'].contains(r.tier) &&
+                  (plan == 'All plans' || plan.toLowerCase() == r.tier),
+            )
+            .toList() ??
+        <SubCount>[];
+    void open() => sheet(
+      'Revenue',
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Revenue totals are unavailable. These are subscription counts, including expired plans.',
+            style: type(13),
+          ),
+          for (final r in rows)
+            ListTile(title: Text(r.tier), trailing: Text(_num(r.count))),
+          menu.line(
+            'Active subscriptions',
+            _num(m?.overview.activeSubscriptions),
+            Icons.receipt_long_outlined,
+            () => users(
+              'active_subs',
+              'Active Subscribers',
+              sub: plan == 'All plans' ? 'all' : plan.toLowerCase(),
+            ),
+          ),
+        ],
+      ),
+    );
+    return frame(
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          heading('Revenue', Icons.payments_outlined, null),
+          picker(plan, const {
+            'All plans': 'All plans',
+            'Monthly': 'Monthly',
+            'Annual': 'Annual',
+          }, (v) => setState(() => plan = v)),
+          const SizedBox(height: 6),
+          Text('—', style: type(21, true)),
+          Text('Revenue unavailable', style: type(11)),
+          const Spacer(),
+          const SizedBox(height: 9),
+          for (final r in rows) ...[
+            Text('${r.tier} · ${_num(r.count)}', style: type(10, false, _tSec)),
+            const SizedBox(height: 3),
+            LinearProgressIndicator(
+              value:
+                  r.count /
+                  (m!.overview.totalUsers == 0 ? 1 : m.overview.totalUsers),
+              color: brand,
+              backgroundColor: menu.tint,
+            ),
+          ],
+          if (rows.isEmpty)
+            Text(
+              'View subscription details',
+              style: type(11, true, menu.accent),
+            ),
+        ],
+      ),
+      tap: open,
+    );
+  }
+
+  Widget activity(AdminMetrics? m) {
+    final recent = m?.recentUsers ?? <RecentUser>[];
+    final entries = <(DateTime, Widget)>[
+      for (final u in recent)
+        (
+          u.createdAt,
+          entry(
+            u.role == 'trainer' ? 'Trainer signup' : 'New signup',
+            '${u.email} · ${DateFormat.MMMd('en_US').format(u.createdAt.toLocal())}',
+            u.role == 'trainer' ? Icons.fitness_center : Icons.person_outline,
+            () => users('all', 'Users', query: u.email),
+          ),
+        ),
+      for (final w in c.withdrawals.where((e) => e.isPending))
+        (
+          w.createdAt,
+          entry(
+            'Withdrawal request',
+            '${w.withdrawalMethod} · ${DateFormat.MMMd('en_US').format(w.createdAt.toLocal())}',
+            Icons.payments_outlined,
+            withdrawals,
+          ),
+        ),
+    ]..sort((a, b) => b.$1.compareTo(a.$1));
+    void all() => sheet(
+      'Live Activity Feed',
+      entries.isEmpty
+          ? const Text('No recent activity available')
+          : Column(children: entries.map((e) => e.$2).toList()),
+    );
+    return frame(
+      Column(
+        children: [
+          heading('Live Activity Feed', Icons.sensors, all),
+          if (entries.isEmpty)
+            Text('No recent activity available', style: type(12, false, _tSec)),
+          for (final e in entries.take(4)) e.$2,
+        ],
+      ),
+      tap: all,
+    );
+  }
+
+  Widget management(AdminMetrics? m) {
+    final recent =
+        m?.recentUsers.where((u) => u.role == 'trainer').toList() ??
+        <RecentUser>[];
+    final options = {'all': 'All', 'active': 'Active', 'pending': 'Pending'};
+    return frame(
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          heading(
+            'Trainer Management',
+            Icons.groups_outlined,
+            () => trainers(),
+          ),
+          Wrap(
+            spacing: 3,
+            children: [
+              for (final e in options.entries)
+                Semantics(
+                  selected: trainerFilter == e.key,
+                  button: true,
+                  child: InkWell(
+                    onTap: () => setState(() => trainerFilter = e.key),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 7),
+                      child: Container(
+                        decoration: BoxDecoration(
+                          border: Border.all(
+                            color: trainerFilter == e.key ? brand : _border,
+                          ),
+                          borderRadius: BorderRadius.circular(20),
+                          gradient: trainerFilter == e.key
+                              ? LinearGradient(colors: [_tPrim, menu.accent])
+                              : null,
+                        ),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 6,
+                        ),
+                        child: Text(
+                          e.value,
+                          style: type(
+                            10,
+                            true,
+                            trainerFilter == e.key ? Colors.white : _tPrim,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          entry(
+            'Total Trainers',
+            _num(m == null ? null : trainerCount(m)),
+            Icons.groups_outlined,
+            () => trainers(),
+            count: true,
+          ),
+          Text('Recent trainer signups', style: type(11, false, _tSec)),
+          for (final e in [
+            ('active', 'Verified', Icons.check_circle_outline),
+            ('pending', 'Pending review', Icons.schedule),
+            if (recent.any((u) => u.isSuspended != null))
+              ('suspended', 'Suspended', Icons.block),
+          ])
+            if (trainerFilter == 'all' || trainerFilter == e.$1)
+              entry(
+                e.$2,
+                _num(
+                  m == null
+                      ? null
+                      : recent
+                            .where(
+                              (u) => e.$1 == 'suspended'
+                                  ? u.isSuspended == true
+                                  : u.isSuspended != true &&
+                                        u.isVerified == (e.$1 == 'active'),
+                            )
+                            .length,
+                ),
+                e.$3,
+                () => trainers(e.$1),
+                count: true,
+              ),
+        ],
+      ),
+      tap: () => trainers(trainerFilter),
+    );
+  }
 }
 
-// ─── Onboarded gyms ───────────────────────────────────────────────────────────
-
-
-class _OnboardedGymsPill extends StatelessWidget {
-  final AdminDashboardController c;
-  const _OnboardedGymsPill({required this.c});
+class _Trend extends CustomPainter {
+  final Color brand;
+  final List<int> values;
+  _Trend(this.brand, this.values);
+  @override
+  void paint(Canvas canvas, Size size) {
+    final max = values.fold<int>(1, (a, b) => a > b ? a : b);
+    final p = Path();
+    final dots = <Offset>[];
+    for (int i = 0; i < values.length; i++) {
+      final x = i * size.width / (values.length - 1),
+          y = size.height - 4 - (size.height - 8) * values[i] / max;
+      if (i == 0) {
+        p.moveTo(x, y);
+      } else {
+        final mid = (dots.last.dx + x) / 2;
+        p.cubicTo(mid, dots.last.dy, mid, y, x, y);
+      }
+      dots.add(Offset(x, y));
+    }
+    final area = Path.from(p)
+      ..lineTo(size.width, size.height)
+      ..lineTo(0, size.height)
+      ..close();
+    canvas.drawPath(
+      area,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [brand.withValues(alpha: .35), brand.withValues(alpha: .02)],
+        ).createShader(Offset.zero & size),
+    );
+    canvas.drawPath(
+      p,
+      Paint()
+        ..color = brand
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2,
+    );
+    if (values.length == 7)
+      for (final d in dots) {
+        canvas.drawCircle(d, 3, Paint()..color = brand);
+        canvas.drawCircle(d, 1.5, Paint()..color = Colors.white);
+      }
+  }
 
   @override
-  Widget build(BuildContext context) => Obx(() {
-    final gyms = EnterpriseGymModel.activatedPartners
-        .where((gym) => gym.tenantId != null &&
-            c.onboardedGyms.containsKey(gym.tenantId))
-        .toList();
-    final status = c.onboardedGymsLoading
-        ? 'Loading live gym data…'
-        : c.onboardedGymsError
-            ? 'Live gym data unavailable'
-        : '${gyms.length} active partner gyms';
-    return Padding(
-      padding: EdgeInsets.fromLTRB(18.w, 0, 18.w, 14.h),
-      child: Material(color: Colors.transparent, child: InkWell(
-        borderRadius: BorderRadius.circular(16.r),
-        onTap: () => showModalBottomSheet<void>(
-          context: context,
-          isScrollControlled: true,
-          backgroundColor: Colors.transparent,
-          builder: (_) => _OnboardedGymsSheet(c: c),
-        ),
-        child: Ink(
-          padding: EdgeInsets.symmetric(horizontal: 13.w, vertical: 10.h),
-          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16.r), border: Border.all(color: _border), boxShadow: const [BoxShadow(color: Color(0x08000000), blurRadius: 8, offset: Offset(0, 2))]),
-          child: Row(children: [
-            _SoftIcon(Icons.apartment_outlined, Theme.of(context).colorScheme.primary),
-            SizedBox(width: 10.w),
-            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('Gyms Onboarded', style: TextStyle(fontSize: 12.sp, fontWeight: AppFontWeight.label, color: _tPrim)),
-              Text(status, maxLines: 2, style: TextStyle(fontSize: 10.sp, color: c.onboardedGymsError ? Colors.red.shade700 : _tSec)),
-            ])),
-            if (!c.onboardedGymsLoading && !c.onboardedGymsError) _LivePill(color: Theme.of(context).colorScheme.primary),
-            SizedBox(width: 4.w),
-            if (c.onboardedGymsLoading) SizedBox(width: 16.w, height: 16.w, child: const CircularProgressIndicator(strokeWidth: 2)) else Icon(Icons.chevron_right_rounded, color: _tSec, size: 20.sp),
-          ]),
-        ),
-      )),
+  bool shouldRepaint(_Trend old) => true;
+}
+
+class _Mesh extends CustomPainter {
+  final Color brand;
+  _Mesh(this.brand);
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width, h = size.height;
+    canvas.drawRect(
+      Offset.zero & size,
+      Paint()
+        ..shader = LinearGradient(
+          colors: [
+            const Color(0xff101012),
+            Color.lerp(Colors.black, brand, .36)!,
+          ],
+        ).createShader(Offset.zero & size),
     );
-  });
+    for (var i = 0; i < 46; i++) {
+      final t = i / 46;
+      canvas.drawPath(
+        Path()
+          ..moveTo(.31 * w, h * (1.4 - t * .27))
+          ..cubicTo(
+            .6 * w,
+            h * (.3 + t * .47),
+            .69 * w,
+            h * (1 - t),
+            w,
+            h * (-.5 + t),
+          ),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = .5
+          ..color = brand.withValues(alpha: .23),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_Mesh old) => brand != old.brand;
 }
 
 class _OnboardedGymsSheet extends StatelessWidget {
@@ -248,35 +1082,104 @@ class _OnboardedGymsSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Obx(() {
     final gyms = EnterpriseGymModel.activatedPartners
-        .where((gym) => gym.tenantId != null && c.onboardedGyms.containsKey(gym.tenantId))
+        .where(
+          (gym) =>
+              gym.tenantId != null && c.onboardedGyms.containsKey(gym.tenantId),
+        )
         .toList();
     return Container(
-      constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * .78),
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.vertical(top: Radius.circular(28.r))),
-      child: SafeArea(top: false, child: Padding(
-        padding: EdgeInsets.fromLTRB(18.w, 12.h, 18.w, 24.h),
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Container(width: 42.w, height: 4.h, decoration: BoxDecoration(color: const Color(0xFFD1D5DB), borderRadius: BorderRadius.circular(4.r))),
-          SizedBox(height: 16.h),
-          Row(children: [
-            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('Gyms Onboarded', style: TextStyle(fontSize: 22.sp, fontWeight: AppFontWeight.section, color: _tPrim)),
-              Text(c.onboardedGymsError ? 'Live gym data unavailable' : 'Updated from the P2P backend', style: TextStyle(fontSize: 13.sp, color: c.onboardedGymsError ? Colors.red.shade700 : _tSec)),
-            ])),
-            IconButton(onPressed: c.onboardedGymsLoading ? null : c.fetchOnboardedGyms, icon: const Icon(Icons.refresh_rounded)),
-            IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close_rounded)),
-          ]),
-          SizedBox(height: 10.h),
-          if (c.onboardedGymsLoading) const Padding(padding: EdgeInsets.all(32), child: CircularProgressIndicator())
-          else if (c.onboardedGymsError) Padding(padding: EdgeInsets.all(24.w), child: const Text('Live counts could not be loaded. Pull to refresh the dashboard or try again.'))
-          else Flexible(child: ListView.separated(
-            shrinkWrap: true,
-            itemCount: gyms.length,
-            separatorBuilder: (_, __) => SizedBox(height: 12.h),
-            itemBuilder: (_, i) => _OnboardedGymCard(gym: gyms[i], stats: c.onboardedGyms[gyms[i].tenantId]!),
-          )),
-        ]),
-      )),
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.sizeOf(context).height * .78,
+      ),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28.r)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(18.w, 12.h, 18.w, 24.h),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 42.w,
+                height: 4.h,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFD1D5DB),
+                  borderRadius: BorderRadius.circular(4.r),
+                ),
+              ),
+              SizedBox(height: 16.h),
+              Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Gyms Onboarded',
+                          style: TextStyle(
+                            fontSize: 22.sp,
+                            fontWeight: AppFontWeight.section,
+                            color: _tPrim,
+                          ),
+                        ),
+                        Text(
+                          c.onboardedGymsError
+                              ? 'Live gym data unavailable'
+                              : 'Active partner gyms',
+                          style: TextStyle(
+                            fontSize: 13.sp,
+                            color: c.onboardedGymsError
+                                ? Colors.red.shade700
+                                : _tSec,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    onPressed: c.onboardedGymsLoading
+                        ? null
+                        : c.fetchOnboardedGyms,
+                    icon: const Icon(Icons.refresh_rounded),
+                  ),
+                  IconButton(
+                    onPressed: () => Navigator.pop(context),
+                    icon: const Icon(Icons.close_rounded),
+                  ),
+                ],
+              ),
+              SizedBox(height: 10.h),
+              if (c.onboardedGymsLoading)
+                const Padding(
+                  padding: EdgeInsets.all(32),
+                  child: CircularProgressIndicator(),
+                )
+              else if (c.onboardedGymsError)
+                Padding(
+                  padding: EdgeInsets.all(24.w),
+                  child: const Text(
+                    'Live counts could not be loaded. Pull to refresh the dashboard or try again.',
+                  ),
+                )
+              else
+                Flexible(
+                  child: ListView.separated(
+                    shrinkWrap: true,
+                    itemCount: gyms.length,
+                    separatorBuilder: (_, __) => SizedBox(height: 12.h),
+                    itemBuilder: (_, i) => _OnboardedGymCard(
+                      gym: gyms[i],
+                      stats: c.onboardedGyms[gyms[i].tenantId]!,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
     );
   });
 }
@@ -289,23 +1192,76 @@ class _OnboardedGymCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => InkWell(
     borderRadius: BorderRadius.circular(18.r),
-    onTap: () => Get.toNamed(AppRoute.adminUserListScreen, arguments: {'filter': 'all', 'title': '${gym.name} Members', 'tenantId': gym.tenantId}),
+    onTap: () => Get.toNamed(
+      AppRoute.adminUserListScreen,
+      arguments: {
+        'filter': 'all',
+        'title': '${gym.name} Members',
+        'tenantId': gym.tenantId,
+      },
+    ),
     child: Ink(
       padding: EdgeInsets.all(16.w),
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18.r), border: Border.all(color: _border)),
-      child: Column(children: [
-        Row(children: [
-          GymBrandLogo(gym: gym, size: 64.r, borderRadius: 10.r), SizedBox(width: 14.w),
-          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(gym.name, style: TextStyle(fontSize: 17.sp, fontWeight: AppFontWeight.section, color: _tPrim)), Text(gym.address, maxLines: 2, style: TextStyle(fontSize: 12.sp, color: _tSec))])),
-          Container(padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 7.h), decoration: BoxDecoration(color: const Color(0xFFDCFCE7), borderRadius: BorderRadius.circular(20.r)), child: Text('Live', style: TextStyle(fontSize: 11.sp, fontWeight: AppFontWeight.label, color: const Color(0xFF16A34A)))),
-          Icon(Icons.chevron_right_rounded, color: _tSec, size: 22.sp),
-        ]),
-        SizedBox(height: 16.h),
-        Row(children: [
-          _GymStat('${stats.members}', 'Members'), _GymStat('${stats.trainers}', 'Trainers'),
-          _GymStat(stats.classes?.toString() ?? '—', 'Classes'), _GymStat('${stats.staff}', 'Staff'),
-        ]),
-      ]),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18.r),
+        border: Border.all(color: _border),
+      ),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              GymBrandLogo(gym: gym, size: 64.r, borderRadius: 10.r),
+              SizedBox(width: 14.w),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      gym.name,
+                      style: TextStyle(
+                        fontSize: 17.sp,
+                        fontWeight: AppFontWeight.section,
+                        color: _tPrim,
+                      ),
+                    ),
+                    Text(
+                      gym.address,
+                      maxLines: 2,
+                      style: TextStyle(fontSize: 12.sp, color: _tSec),
+                    ),
+                  ],
+                ),
+              ),
+              Container(
+                padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 7.h),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFDCFCE7),
+                  borderRadius: BorderRadius.circular(20.r),
+                ),
+                child: Text(
+                  'Live',
+                  style: TextStyle(
+                    fontSize: 11.sp,
+                    fontWeight: AppFontWeight.label,
+                    color: const Color(0xFF16A34A),
+                  ),
+                ),
+              ),
+              Icon(Icons.chevron_right_rounded, color: _tSec, size: 22.sp),
+            ],
+          ),
+          SizedBox(height: 16.h),
+          Row(
+            children: [
+              _GymStat('${stats.members}', 'Members'),
+              _GymStat('${stats.trainers}', 'Trainers'),
+              _GymStat(stats.classes?.toString() ?? '—', 'Classes'),
+              _GymStat('${stats.staff}', 'Staff'),
+            ],
+          ),
+        ],
+      ),
     ),
   );
 }
@@ -314,647 +1270,24 @@ class _GymStat extends StatelessWidget {
   final String value, label;
   const _GymStat(this.value, this.label);
   @override
-  Widget build(BuildContext context) => Expanded(child: Column(children: [Text(value, style: TextStyle(fontSize: 18.sp, fontWeight: AppFontWeight.stat, color: _tPrim)), Text(label, style: TextStyle(fontSize: 10.sp, color: _tSec))]));
-}
-
-// ─── KPI Grid (2×3) ───────────────────────────────────────────────────────────
-
-class _KpiGrid extends StatelessWidget {
-  final AdminDashboardController c;
-  const _KpiGrid({required this.c});
-
-  // Obx(() => _content(context)): _content() is invoked inside the Obx builder, so the
-  // c.metrics read below happens where GetX is recording. Obx(() => SomeWidget())
-  // would not — see the note in AdminDashboardScreen.build.
-  @override
-  Widget build(BuildContext context) => Obx(() => _content(context));
-
-  Widget _content(BuildContext context) {
-    final m = c.metrics;
-    final trainerCount = m?.roleBreakdown
-        .where((r) => r.role == 'trainer').fold(0, (s, r) => s + r.count) ?? 0;
-    final userCount = m?.roleBreakdown
-        .where((r) => r.role == 'user').fold(0, (s, r) => s + r.count) ?? 0;
-    final activeSubs = m?.overview.activeSubscriptions ?? 0;
-    final todayNew   = m?.overview.todaySignups ?? 0;
-    final weekNew    = m?.overview.weekSignups ?? 0;
-    final verified   = m?.overview.verifiedUsers ?? 0;
-
-    final cards = [
-      _KpiData(
-        Icons.groups_outlined, 'Total Trainers', '$trainerCount', '+$weekNew this week',
-        _blue, const Color(0xFFEFF6FF),
-        () => Get.toNamed(AppRoute.adminUserListScreen,
-            arguments: {'filter': 'trainer', 'title': 'Trainers'}),
-      ),
-      _KpiData(
-        Icons.directions_run_rounded, 'Active Users', '$userCount', '+$todayNew today',
-        _green, const Color(0xFFF0FDF4),
-        () => Get.toNamed(AppRoute.adminUserListScreen,
-            arguments: {'filter': 'user', 'title': 'Active Users'}),
-      ),
-      _KpiData(
-        Icons.workspace_premium_outlined, 'Active Subs', '$activeSubs', 'Paying members',
-        Theme.of(context).colorScheme.primary, BrandColors.of(context).soft,
-        () => Get.toNamed(AppRoute.adminUserListScreen,
-            arguments: {'filter': 'active_subs', 'title': 'Active Subscribers'}),
-      ),
-      _KpiData(
-        Icons.verified_outlined, 'Verified', '$verified', 'Email confirmed',
-        _purple, const Color(0xFFFAF5FF),
-        () => Get.toNamed(AppRoute.adminUserListScreen,
-            arguments: {'filter': 'verified', 'title': 'Verified Accounts'}),
-      ),
-      _KpiData(
-        Icons.bar_chart_rounded, 'New This Week', '$weekNew', 'Signups this week',
-        _pink, const Color(0xFFFFF1F5),
-        () => Get.toNamed(AppRoute.adminUserListScreen,
-            arguments: {'filter': 'week', 'title': 'New This Week'}),
-      ),
-      _KpiData(
-        Icons.today_outlined, 'New Today', '$todayNew', 'Signups today',
-        _yellow, const Color(0xFFFFFBEB),
-        () => Get.toNamed(AppRoute.adminUserListScreen,
-            arguments: {'filter': 'today', 'title': 'New Today'}),
-      ),
-    ];
-
-    return Padding(
-      padding: EdgeInsets.symmetric(horizontal: 18.w),
-      child: Column(children: [
-        Row(children: [Expanded(child: _KpiCard(d: cards[0], live: m != null)), SizedBox(width: 10.w), Expanded(child: _KpiCard(d: cards[1], live: m != null))]),
-        SizedBox(height: 10.h),
-        Row(children: [Expanded(child: _KpiCard(d: cards[2], live: m != null)), SizedBox(width: 10.w), Expanded(child: _KpiCard(d: cards[3], live: m != null))]),
-        SizedBox(height: 10.h),
-        Row(children: [Expanded(child: _KpiCard(d: cards[4], live: m != null)), SizedBox(width: 10.w), Expanded(child: _KpiCard(d: cards[5], live: m != null))]),
-        SizedBox(height: 16.h),
-      ]),
-    );
-  }
-}
-
-class _KpiData {
-  final IconData icon;
-  final String label, value, sub;
-  final Color accent, bg;
-  final VoidCallback onTap;
-  const _KpiData(
-    this.icon,
-    this.label,
-    this.value,
-    this.sub,
-    this.accent,
-    this.bg,
-    this.onTap,
-  );
-}
-
-class _KpiCard extends StatelessWidget {
-  final _KpiData d;
-  final bool live;
-  const _KpiCard({required this.d, required this.live});
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: d.onTap,
-        borderRadius: BorderRadius.circular(16.r),
-        child: Ink(
-          padding: EdgeInsets.all(12.w),
-          decoration: BoxDecoration(
-            color: d.bg,
-            borderRadius: BorderRadius.circular(16.r),
-            border: Border.all(color: d.accent.withValues(alpha: 0.12)),
+  Widget build(BuildContext context) => Expanded(
+    child: Column(
+      children: [
+        Text(
+          value,
+          style: TextStyle(
+            fontSize: 18.sp,
+            fontWeight: AppFontWeight.stat,
+            color: _tPrim,
           ),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [
-              _SoftIcon(d.icon, d.accent),
-              const Spacer(),
-              if (live) _LivePill(color: d.accent),
-            ]),
-            SizedBox(height: 9.h),
-            Text(d.value, maxLines: 1, overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 21.sp, fontWeight: AppFontWeight.section, color: _tPrim)),
-            Text(d.label, maxLines: 2, style: TextStyle(fontSize: 11.sp, fontWeight: AppFontWeight.label, color: _tSec)),
-            SizedBox(height: 2.h),
-            Text(d.sub, maxLines: 2, style: TextStyle(fontSize: 10.sp, color: _tSec)),
-          ]),
         ),
-      ),
-    );
-  }
-}
-
-class _SoftIcon extends StatelessWidget {
-  final IconData icon;
-  final Color color;
-  const _SoftIcon(this.icon, this.color);
-
-  @override
-  Widget build(BuildContext context) => Container(
-    width: 29.r, height: 29.r,
-    decoration: BoxDecoration(
-      color: color.withValues(alpha: 0.09),
-      borderRadius: BorderRadius.circular(9.r),
+        Text(
+          label,
+          style: TextStyle(fontSize: 10.sp, color: _tSec),
+        ),
+      ],
     ),
-    child: Icon(icon, size: 17.sp, color: color),
   );
-}
-
-class _LivePill extends StatelessWidget {
-  final Color color;
-  const _LivePill({required this.color});
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: EdgeInsets.symmetric(horizontal: 7.w, vertical: 4.h),
-    decoration: BoxDecoration(
-      color: color.withValues(alpha: 0.08),
-      borderRadius: BorderRadius.circular(20.r),
-    ),
-    child: Row(mainAxisSize: MainAxisSize.min, children: [
-      Container(width: 5.r, height: 5.r, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
-      SizedBox(width: 4.w),
-      Text('LIVE', style: TextStyle(fontSize: 8.sp, fontWeight: AppFontWeight.label, color: color)),
-    ]),
-  );
-}
-
-// ─── Live Activity Feed ────────────────────────────────────────────────────────
-
-class _ActivityFeed extends StatelessWidget {
-  final AdminDashboardController c;
-  const _ActivityFeed({required this.c});
-
-  @override
-  Widget build(BuildContext context) => Obx(() => _content(context));
-
-  Widget _content(BuildContext context) {
-    final users = c.metrics?.recentUsers ?? [];
-    final items = users.take(8).toList();
-
-    return _Section(
-      title: 'Live Activity Feed',
-      icon: Icons.bolt_rounded,
-      iconColor: Theme.of(context).colorScheme.primary,
-      child: Column(
-        children: items.map((u) {
-          final isTrainer = u.role == 'trainer';
-          final isSub = u.subscriptionTier != 'free' && u.subscriptionTier.isNotEmpty;
-          final typeLabel = isTrainer ? 'trainer' : isSub ? 'purchase' : 'signup';
-          final typeColor = isTrainer ? _blue : isSub ? _green : _purple;
-          final mins = DateTime.now().difference(u.createdAt).inMinutes;
-          final timeStr = mins < 60 ? '${mins}m ago' : mins < 1440 ? '${mins ~/ 60}h ago' : '${mins ~/ 1440}d ago';
-          return _ActivityRow(typeLabel: typeLabel, typeColor: typeColor,
-              title: isTrainer ? 'Trainer joined' : isSub ? 'New subscriber' : 'New signup',
-              subtitle: u.email, time: timeStr);
-        }).toList(),
-      ),
-    );
-  }
-}
-
-class _ActivityRow extends StatelessWidget {
-  final String typeLabel, title, subtitle, time;
-  final Color typeColor;
-  const _ActivityRow({required this.typeLabel, required this.typeColor,
-      required this.title, required this.subtitle, required this.time});
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.only(bottom: 14.h),
-      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Container(
-          padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
-          decoration: BoxDecoration(
-            color: typeColor.withValues(alpha: 0.12),
-            borderRadius: BorderRadius.circular(20.r),
-          ),
-          child: Text(typeLabel, style: TextStyle(fontSize: 10.sp, fontWeight: AppFontWeight.label, color: typeColor)),
-        ),
-        SizedBox(width: 10.w),
-        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(title, style: TextStyle(fontSize: 13.sp, fontWeight: AppFontWeight.label, color: _tPrim)),
-          Text(subtitle, style: TextStyle(fontSize: 11.sp, color: _tSec)),
-        ])),
-        Text(time, style: TextStyle(fontSize: 11.sp, color: _tSec)),
-      ]),
-    );
-  }
-}
-
-// ─── Quick Actions ─────────────────────────────────────────────────────────────
-
-class _QuickActions extends StatelessWidget {
-  final AdminDashboardController c;
-  const _QuickActions({required this.c});
-
-  // This section reads c.withdrawals for its pending badge but was not reactive
-  // before, so the badge kept whatever count it had at first build.
-  @override
-  Widget build(BuildContext context) => Obx(() => _content(context));
-
-  Widget _content(BuildContext context) {
-    final pending = c.withdrawals.where((w) => w.status == 'pending').length;
-    final actions = [
-      _QaData('Approve Pending Trainers', 'Review new trainer applications', Icons.group_add_outlined, null, _blue,
-          () => Get.toNamed(AppRoute.adminUserListScreen, arguments: {'filter': 'trainer', 'title': 'Trainers'})),
-      // Was an empty handler. The withdrawals list, with its approve/reject
-      // buttons, is already on this screen — it just sits below the fold — so
-      // this scrolls to it rather than needing a route of its own.
-      _QaData('Review Withdrawal Requests', 'Check and approve payouts', Icons.payments_outlined, pending > 0 ? '$pending requests' : null,
-          const Color(0xFFDC2626), _scrollToWithdrawals),
-      _QaData('User Management', 'Manage users, roles and permissions', Icons.manage_accounts_outlined, null, _purple,
-          () => Get.toNamed(AppRoute.adminUserListScreen, arguments: {'filter': 'all', 'title': 'All Users'})),
-      // These two have no backing feature anywhere in the app — no route, no
-      // controller, no endpoint. They were empty handlers, so tapping them did
-      // nothing at all and gave no feedback, which reads as the app being
-      // broken. Saying so is the honest minimum until the feature exists;
-      // building announcements or report export is not in this scope.
-      _QaData('Send Platform Announcement', 'Notify users with an update', Icons.campaign_outlined, null, _green,
-          () => _notBuiltYet('Platform announcements')),
-      _QaData('Export Revenue Report', 'Generate financial report', Icons.bar_chart_outlined, 'This month', Theme.of(context).colorScheme.primary,
-          () => _notBuiltYet('Revenue export')),
-    ];
-
-    return _Section(
-      title: 'Quick Actions',
-      icon: Icons.flash_on_rounded,
-      iconColor: Theme.of(context).colorScheme.primary,
-      child: Column(children: actions.map((a) => _QaButton(data: a)).toList()),
-    );
-  }
-}
-
-class _QaData {
-  final String label, subtitle;
-  final IconData icon;
-  final String? badge;
-  final Color color;
-  final VoidCallback onTap;
-  const _QaData(this.label, this.subtitle, this.icon, this.badge, this.color, this.onTap);
-}
-
-class _QaButton extends StatelessWidget {
-  final _QaData data;
-  const _QaButton({required this.data});
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.only(bottom: 7.h),
-      child: Material(color: Colors.transparent, child: InkWell(
-        onTap: data.onTap,
-        borderRadius: BorderRadius.circular(12.r),
-        child: Ink(
-        padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 8.h),
-        decoration: BoxDecoration(
-          color: const Color(0xFFF8F9FB),
-          borderRadius: BorderRadius.circular(12.r),
-        ),
-        child: Row(children: [
-          _SoftIcon(data.icon, data.color),
-          SizedBox(width: 10.w),
-          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(data.label, maxLines: 2, overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 11.5.sp, fontWeight: AppFontWeight.label, color: _tPrim)),
-            Text(data.subtitle, maxLines: 2, overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 10.sp, color: _tSec)),
-          ])),
-          if (data.badge != null)
-            Container(
-              margin: EdgeInsets.only(left: 4.w),
-              padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 3.h),
-              decoration: BoxDecoration(color: data.color.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(20.r)),
-              child: Text(data.badge!, maxLines: 1, style: TextStyle(fontSize: 8.sp, color: data.color)),
-            ),
-          SizedBox(width: 3.w),
-          Icon(Icons.chevron_right_rounded, size: 17.sp, color: _tSec),
-        ]),
-      ),
-      )),
-    );
-  }
-}
-
-// ─── Revenue Overview ──────────────────────────────────────────────────────────
-
-class _RevenueOverview extends StatelessWidget {
-  final AdminDashboardController c;
-  const _RevenueOverview({required this.c});
-
-  @override
-  Widget build(BuildContext context) => Obx(() => _content(context));
-
-  Widget _content(BuildContext context) {
-    final ov = c.metrics?.overview;
-    final sb = c.metrics?.subscriptionBreakdown ?? [];
-    final monthlyCount = sb.where((s) => s.tier == 'monthly').fold(0, (s, r) => s + r.count);
-    final annualCount  = sb.where((s) => s.tier == 'annual').fold(0, (s, r) => s + r.count);
-    final daily  = c.metrics?.dailySignups ?? [];
-    final last7  = daily.length > 7 ? daily.sublist(daily.length - 7) : daily;
-    final maxCnt = last7.isEmpty ? 1 : last7.map((d) => d.count).reduce((a, b) => a > b ? a : b);
-
-    final stats = [
-      _StatCard('TOTAL USERS',    '${ov?.totalUsers ?? 0}',        'All time',        _blue),
-      _StatCard('ACTIVE SUBS',    '${ov?.activeSubscriptions ?? 0}','Currently active', _green),
-      _StatCard('MONTHLY PLANS',  '$monthlyCount',                  'Monthly billing',  _purple),
-      _StatCard('ANNUAL PLANS',   '$annualCount',                   'Annual billing',   Theme.of(context).colorScheme.primary),
-    ];
-
-    return _Section(
-      title: 'Platform Overview',
-      icon: Icons.trending_up_rounded,
-      iconColor: _green,
-      child: Column(children: [
-        Row(children: [Expanded(child: _MiniStat(s: stats[0])), SizedBox(width: 10.w), Expanded(child: _MiniStat(s: stats[1]))]),
-        SizedBox(height: 10.h),
-        Row(children: [Expanded(child: _MiniStat(s: stats[2])), SizedBox(width: 10.w), Expanded(child: _MiniStat(s: stats[3]))]),
-        SizedBox(height: 20.h),
-        Row(children: [
-          Icon(Icons.bar_chart_rounded, color: Theme.of(context).colorScheme.primary, size: 16.sp),
-          SizedBox(width: 6.w),
-          Expanded(
-            child: Text('Daily Signups · Last 7 days',
-                maxLines: 1, overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 13.sp, fontWeight: AppFontWeight.section, color: _tPrim)),
-          ),
-        ]),
-        SizedBox(height: 14.h),
-        SizedBox(
-          height: 100.h,
-          child: last7.isEmpty
-              ? Center(child: Text('No data yet', style: TextStyle(color: _tSec, fontSize: 12.sp)))
-              : Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: last7.map((d) {
-                    final ratio = maxCnt == 0 ? 0.0 : d.count / maxCnt;
-                    final label = d.date.length >= 10 ? d.date.substring(5, 10).replaceAll('-', '/') : d.date;
-                    return Expanded(
-                      child: Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 3.w),
-                        child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
-                          Text('${d.count}', style: TextStyle(fontSize: 9.sp, color: _tSec, fontWeight: AppFontWeight.label)),
-                          SizedBox(height: 3.h),
-                          Container(
-                            height: (80 * ratio).clamp(4.0, 80.0).h,
-                            decoration: BoxDecoration(
-                              color: Theme.of(context).colorScheme.primary,
-                              borderRadius: BorderRadius.vertical(top: Radius.circular(4.r)),
-                            ),
-                          ),
-                          SizedBox(height: 4.h),
-                          Text(label, style: TextStyle(fontSize: 8.sp, color: _tSec), textAlign: TextAlign.center),
-                        ]),
-                      ),
-                    );
-                  }).toList(),
-                ),
-        ),
-      ]),
-    );
-  }
-}
-
-class _StatCard {
-  final String label, value, sub;
-  final Color color;
-  const _StatCard(this.label, this.value, this.sub, this.color);
-}
-
-class _MiniStat extends StatelessWidget {
-  final _StatCard s;
-  const _MiniStat({required this.s});
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: EdgeInsets.all(12.w),
-      decoration: BoxDecoration(
-        color: s.color.withValues(alpha: 0.07),
-        borderRadius: BorderRadius.circular(12.r),
-        border: Border.all(color: s.color.withValues(alpha: 0.18)),
-      ),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(s.value, style: TextStyle(fontSize: 22.sp, fontWeight: AppFontWeight.stat, color: s.color)),
-        Text(s.label, style: TextStyle(fontSize: 9.5.sp, fontWeight: AppFontWeight.label, color: _tSec, letterSpacing: 0.4)),
-        Text(s.sub, style: TextStyle(fontSize: 10.sp, color: _tSec)),
-      ]),
-    );
-  }
-}
-
-// ─── Trainer Management ────────────────────────────────────────────────────────
-
-class _TrainerManagement extends StatefulWidget {
-  final AdminDashboardController c;
-  const _TrainerManagement({required this.c});
-
-  @override
-  State<_TrainerManagement> createState() => _TrainerManagementState();
-}
-
-class _TrainerManagementState extends State<_TrainerManagement> {
-  /// Local, matching the sub-filter chips on admin_user_list_screen.dart.
-  ///
-  /// These three pills used to be decorative: `active:` was hardcoded
-  /// true/false and there was no `onTap` at all, so they rendered counts,
-  /// always showed "All" as selected, and tapping them did nothing.
-  String _filter = 'all';
-
-  /// One predicate for both the count on a pill and the rows it shows, so the
-  /// two cannot drift apart — a tab reading "5" over a list of 3 is precisely
-  /// the bug that two independent expressions invite.
-  bool _matches(RecentUser u, String f) {
-    switch (f) {
-      case 'active':    return u.isVerified && u.isSuspended != true;
-      case 'pending':   return !u.isVerified;
-      case 'suspended': return u.isSuspended == true;
-      default:          return true;
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) => Obx(() => _content(context));
-
-  Widget _content(BuildContext context) {
-    final c = widget.c;
-    final allUsers = c.metrics?.recentUsers ?? [];
-    final trainers = allUsers.where((u) => u.role == 'trainer').toList();
-    final active  = trainers.where((u) => _matches(u, 'active')).length;
-    final pending = trainers.where((u) => _matches(u, 'pending')).length;
-
-    // Only offer Suspended once the payload actually carries the field — see
-    // RecentUser.isSuspended. A tab reading 0 because we were never told is
-    // worse than no tab at all.
-    final knowsSuspension = trainers.any((u) => u.isSuspended != null);
-    final suspended = trainers.where((u) => _matches(u, 'suspended')).length;
-
-    final visible = trainers.where((u) => _matches(u, _filter)).toList();
-
-    return _Section(
-      title: 'Trainer Management',
-      icon: Icons.people_alt_rounded,
-      iconColor: _blue,
-      trailing: GestureDetector(
-        onTap: () => Get.toNamed(AppRoute.adminUserListScreen,
-            arguments: {'filter': 'trainer', 'title': 'Trainers'}),
-        child: Text('View All', style: TextStyle(fontSize: 12.sp, fontWeight: AppFontWeight.label, color: Theme.of(context).colorScheme.primary)),
-      ),
-      child: Column(children: [
-        // Filter tabs. Three natural-width pills plus their counts have no room
-        // to shrink, so the strip overflows once the labels or counts grow.
-        // Scrolling it keeps the pills at their natural size rather than
-        // squeezing the labels, and costs nothing when they already fit.
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(children: [
-            _FilterTab(label: 'All', count: trainers.length,
-                active: _filter == 'all',
-                onTap: () => setState(() => _filter = 'all')),
-            SizedBox(width: 8.w),
-            _FilterTab(label: 'Active', count: active,
-                active: _filter == 'active',
-                onTap: () => setState(() => _filter = 'active')),
-            SizedBox(width: 8.w),
-            _FilterTab(label: 'Pending', count: pending, badge: true,
-                active: _filter == 'pending',
-                onTap: () => setState(() => _filter = 'pending')),
-            if (knowsSuspension) ...[
-              SizedBox(width: 8.w),
-              _FilterTab(label: 'Suspended', count: suspended,
-                  active: _filter == 'suspended',
-                  onTap: () => setState(() => _filter = 'suspended')),
-            ],
-          ]),
-        ),
-        SizedBox(height: 14.h),
-        // Column headers
-        Row(children: ['TRAINER', 'STATUS'].map((h) => Expanded(
-          child: Text(h, style: TextStyle(fontSize: 10.sp, fontWeight: AppFontWeight.label, color: _tSec, letterSpacing: 0.5)),
-        )).toList()),
-        Divider(color: _border, height: 16.h),
-        if (visible.isEmpty)
-          Padding(padding: EdgeInsets.symmetric(vertical: 20.h),
-              child: Center(child: Text(
-                  // Distinguish "no data at all" from "nothing matches this
-                  // tab", so an empty Pending list does not read as the
-                  // section having failed to load.
-                  trainers.isEmpty
-                      ? 'No trainers in recent data'
-                      : 'No $_filter trainers',
-                  style: TextStyle(color: _tSec, fontSize: 12.sp))))
-        else
-          ...visible.take(6).map((u) => _TrainerRow(user: u)),
-      ]),
-    );
-  }
-}
-
-class _FilterTab extends StatelessWidget {
-  final String label;
-  final int count;
-  final bool active, badge;
-  final VoidCallback? onTap;
-  const _FilterTab({required this.label, required this.count, required this.active, this.badge = false, this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 150),
-        padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 7.h),
-        decoration: active && P2PAccentPill.appliesToCurrentBrand
-            ? P2PAccentPill.decoration(radius: 16.r)
-            : BoxDecoration(
-                color: active
-                    ? Theme.of(context).colorScheme.primary
-                    : Colors.white,
-                borderRadius: BorderRadius.circular(16.r),
-                border: Border.all(
-                  color: active
-                      ? Theme.of(context).colorScheme.primary
-                      : _border,
-                ),
-              ),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Text(label, style: TextStyle(fontSize: 11.5.sp, fontWeight: AppFontWeight.label,
-              color: active ? Colors.white : _tSec)),
-          if (badge && count > 0) ...[
-            SizedBox(width: 5.w),
-            Container(width: 16.w, height: 16.w,
-                decoration: const BoxDecoration(color: Colors.red, shape: BoxShape.circle),
-                child: Center(child: Text('$count', style: TextStyle(fontSize: 9.sp, fontWeight: AppFontWeight.label, color: Colors.white)))),
-          ] else if (!active && count > 0) ...[
-            SizedBox(width: 5.w),
-            Text('$count', style: TextStyle(fontSize: 11.sp, color: _tSec)),
-          ],
-        ]),
-      ),
-    );
-  }
-}
-
-class _TrainerRow extends StatelessWidget {
-  final RecentUser user;
-  const _TrainerRow({required this.user});
-
-  @override
-  Widget build(BuildContext context) {
-    final joined = '${user.createdAt.month}/${user.createdAt.year}';
-    final statusLabel = user.isVerified ? 'Active' : 'Pending';
-    final statusColor = user.isVerified ? _green : _yellow;
-
-    return Container(
-      padding: EdgeInsets.symmetric(vertical: 12.h),
-      decoration: BoxDecoration(border: Border(bottom: BorderSide(color: _border))),
-      child: Row(children: [
-        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(user.email.split('@').first,
-              style: TextStyle(fontSize: 13.sp, fontWeight: AppFontWeight.title, color: _tPrim)),
-          Text('Joined $joined', style: TextStyle(fontSize: 10.sp, color: _tSec)),
-        ])),
-        Container(
-          padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),
-          decoration: BoxDecoration(
-            color: statusColor.withValues(alpha: 0.12),
-            borderRadius: BorderRadius.circular(20.r),
-            border: Border.all(color: statusColor.withValues(alpha: 0.35)),
-          ),
-          child: Text(statusLabel, style: TextStyle(fontSize: 11.sp, fontWeight: AppFontWeight.label, color: statusColor)),
-        ),
-      ]),
-    );
-  }
-}
-
-// ─── Withdrawals ───────────────────────────────────────────────────────────────
-
-class _Withdrawals extends StatelessWidget {
-  final AdminDashboardController c;
-  const _Withdrawals({super.key, required this.c});
-
-  @override
-  Widget build(BuildContext context) => Obx(() => _content(context));
-
-  Widget _content(BuildContext context) {
-    final withdrawals = c.withdrawals;
-    if (withdrawals.isEmpty && !c.withdrawalsLoading) return const SizedBox.shrink();
-
-    return _Section(
-      title: 'Pending Withdrawals',
-      icon: Icons.account_balance_wallet_rounded,
-      iconColor: Theme.of(context).colorScheme.primary,
-      child: c.withdrawalsLoading
-          ? Padding(padding: EdgeInsets.symmetric(vertical: 24.h),
-              child: Center(child: CircularProgressIndicator(color: Theme.of(context).colorScheme.primary, strokeWidth: 2)))
-          : Column(children: withdrawals.map((w) => _WithdrawalCard(w: w, c: c)).toList()),
-    );
-  }
 }
 
 class _WithdrawalCard extends StatelessWidget {
@@ -974,87 +1307,100 @@ class _WithdrawalCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(12.r),
           border: Border.all(color: _border),
         ),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [
-            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(w.trainerId,
-                  style: TextStyle(fontSize: 14.sp, fontWeight: AppFontWeight.label, color: _tPrim)),
-              Text('${w.createdAt != null ? _fmt(w.createdAt!) : ''} · ${w.withdrawalMethod}',
-                  style: TextStyle(fontSize: 11.sp, color: _tSec)),
-            ])),
-            Text('\$${w.amountDollars.toStringAsFixed(0)}',
-                style: TextStyle(fontSize: 18.sp, fontWeight: AppFontWeight.display, color: Theme.of(context).colorScheme.primary)),
-          ]),
-          SizedBox(height: 12.h),
-          Row(children: [
-            Expanded(
-              child: ElevatedButton(
-                onPressed: loading ? null : () => c.approve(w.id),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF059669),
-                  foregroundColor: Colors.white,
-                  padding: EdgeInsets.symmetric(vertical: 10.h),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10.r)),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        w.trainerId,
+                        style: TextStyle(
+                          fontSize: 14.sp,
+                          fontWeight: AppFontWeight.label,
+                          color: _tPrim,
+                        ),
+                      ),
+                      Text(
+                        '${_fmt(w.createdAt)} · ${w.withdrawalMethod}',
+                        style: TextStyle(fontSize: 11.sp, color: _tSec),
+                      ),
+                    ],
+                  ),
                 ),
-                child: loading
-                    ? SizedBox(width: 16.w, height: 16.w,
-                        child: const CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                    : Text('Approve', style: TextStyle(fontWeight: AppFontWeight.label, fontSize: 13.sp)),
-              ),
-            ),
-            SizedBox(width: 10.w),
-            Expanded(
-              child: OutlinedButton(
-                onPressed: loading ? null : () => c.reject(w.id),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: const Color(0xFFDC2626),
-                  side: const BorderSide(color: Color(0xFFDC2626)),
-                  padding: EdgeInsets.symmetric(vertical: 10.h),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10.r)),
+                Text(
+                  '\$${w.amountDollars.toStringAsFixed(2)}',
+                  style: TextStyle(
+                    fontSize: 18.sp,
+                    fontWeight: AppFontWeight.display,
+                    color: AccountSummary.of(context).accent,
+                  ),
                 ),
-                child: Text('Reject', style: TextStyle(fontWeight: AppFontWeight.label, fontSize: 13.sp)),
-              ),
+              ],
             ),
-          ]),
-        ]),
+            SizedBox(height: 12.h),
+            Row(
+              children: [
+                Expanded(
+                  child: ElevatedButton(
+                    onPressed: loading ? null : () => c.approve(w.id),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AccountSummary.of(context).accent,
+                      foregroundColor: Colors.white,
+                      padding: EdgeInsets.symmetric(vertical: 10.h),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10.r),
+                      ),
+                    ),
+                    child: loading
+                        ? SizedBox(
+                            width: 16.w,
+                            height: 16.w,
+                            child: const CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : Text(
+                            'Approve',
+                            style: TextStyle(
+                              fontWeight: AppFontWeight.label,
+                              fontSize: 13.sp,
+                            ),
+                          ),
+                  ),
+                ),
+                SizedBox(width: 10.w),
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: loading ? null : () => c.reject(w.id),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: const Color(0xFFDC2626),
+                      side: const BorderSide(color: Color(0xFFDC2626)),
+                      padding: EdgeInsets.symmetric(vertical: 10.h),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10.r),
+                      ),
+                    ),
+                    child: Text(
+                      'Reject',
+                      style: TextStyle(
+                        fontWeight: AppFontWeight.label,
+                        fontSize: 13.sp,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
       );
     });
   }
 
   String _fmt(DateTime dt) => '${dt.month}/${dt.day}/${dt.year}';
-}
-
-// ─── Shared Section Wrapper ────────────────────────────────────────────────────
-
-class _Section extends StatelessWidget {
-  final String title;
-  final IconData icon;
-  final Color iconColor;
-  final Widget child;
-  final Widget? trailing;
-  const _Section({required this.title, required this.icon, required this.iconColor, required this.child, this.trailing});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      margin: EdgeInsets.fromLTRB(18.w, 0, 18.w, 14.h),
-      padding: EdgeInsets.all(14.w),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(color: _border),
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.015), blurRadius: 8, offset: const Offset(0, 2))],
-      ),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          Icon(icon, color: iconColor, size: 17.sp),
-          SizedBox(width: 8.w),
-          Expanded(child: Text(title, style: TextStyle(fontSize: 14.sp, fontWeight: AppFontWeight.section, color: _tPrim))),
-          if (trailing != null) trailing!,
-        ]),
-        SizedBox(height: 12.h),
-        child,
-      ]),
-    );
-  }
 }

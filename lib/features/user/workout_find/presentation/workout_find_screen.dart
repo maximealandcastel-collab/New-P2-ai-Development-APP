@@ -1,3 +1,4 @@
+import 'package:pler_to_pler_app/widgets/workout_brand_header.dart';
 import 'package:pler_to_pler_app/features/gyms/data/services/enterprise_service.dart';
 import 'package:pler_to_pler_app/features/user/workout/data/models/facility_workout_filter.dart';
 import 'package:pler_to_pler_app/core/themes/brand_colors.dart';
@@ -285,11 +286,14 @@ class _WorkoutFinderFlowState extends State<WorkoutFinderFlow> {
         if (!didPop) _back();
       },
       child: Scaffold(
-        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+        backgroundColor: _step == 7 ? Colors.white : Theme.of(context).scaffoldBackgroundColor,
         body: SafeArea(
           child: Column(
             children: [
-              _TopBar(
+              if (_step == 7)
+                WorkoutBrandHeader(onBack: _back)
+              else
+                _TopBar(
                 step: _step,
                 total: _totalSteps,
                 onBack: _back,
@@ -1268,6 +1272,11 @@ class _SplitLoadingStepState extends State<_SplitLoadingStep> {
 }
 
 // ─── Step 7: Choose one of the generated splits ──────────────────────────────
+String _splitText(Object? raw) {
+  final text = (raw ?? '').toString().replaceAll(RegExp(r'[_\s]+'), ' ').trim();
+  return text.isEmpty ? '' : text[0].toUpperCase() + text.substring(1);
+}
+
 class _SplitSelectionStep extends StatelessWidget {
   final List<Map<String, dynamic>> options;
   final String? selectedSplitId;
@@ -1287,14 +1296,15 @@ class _SplitSelectionStep extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: EdgeInsets.fromLTRB(20.w, 8.h, 20.w, 16.h),
+          padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 16.h),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
                 'Choose Your Workout Split',
                 style: TextStyle(
-                  fontSize: 22.sp,
+                  fontSize: 21.sp,
+                  letterSpacing: -.55,
                   fontWeight: FontWeight.w700,
                   color: Colors.black,
                 ),
@@ -1302,124 +1312,134 @@ class _SplitSelectionStep extends StatelessWidget {
               SizedBox(height: 6.h),
               Text(
                 'Each option was built from your goals, equipment, intensity, and session length.',
-                style: TextStyle(fontSize: 13.sp, color: Colors.grey.shade600),
+                style: TextStyle(
+                  fontSize: 13.sp,
+                  height: 1.4,
+                  fontWeight: FontWeight.w400,
+                  color: Colors.grey.shade700,
+                ),
               ),
             ],
           ),
         ),
         Expanded(
           child: ListView.separated(
-            padding: EdgeInsets.symmetric(horizontal: 20.w),
+            padding: EdgeInsets.symmetric(horizontal: 16.w),
             itemCount: options.length,
             separatorBuilder: (_, __) => SizedBox(height: 12.h),
             itemBuilder: (_, index) {
               final option = options[index];
               final id = option['id'].toString();
               final selected = selectedSplitId == id;
+              final title = _splitText(option['name'] ?? 'Workout Split');
               final schedule = option['weeklySchedule'] is List
                   ? (option['weeklySchedule'] as List)
-                      .map((day) => day.toString())
-                      .join(' • ')
+                        .map(_splitText)
+                        .where((day) => day.isNotEmpty)
+                        .join(' • ')
                   : '';
               return Semantics(
                 button: true,
                 selected: selected,
-                label:
-                    '${(option['name'] ?? 'Workout Split')}. $schedule',
+                label: '$title. $schedule',
                 child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
                   onTap: () => onSelected(id),
                   child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 180),
-                  padding: EdgeInsets.all(16.w),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(18.r),
-                    border: Border.all(
-                      color: selected
-                          ? BrandColors.of(context).primary
-                          : Colors.grey.shade200,
-                      width: selected ? 2 : 1,
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withOpacity(0.04),
-                        blurRadius: 8,
-                        offset: const Offset(0, 3),
+                    duration: const Duration(milliseconds: 180),
+                    padding: EdgeInsets.all(14.w),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(18.r),
+                      border: Border.all(
+                        color: selected
+                            ? BrandColors.of(context).primary
+                            : Colors.grey.shade200,
+                        width: 1.25,
                       ),
-                    ],
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              (option['name'] ?? 'Workout Split').toString(),
-                              style: TextStyle(
-                                fontSize: 17.sp,
-                                fontWeight: FontWeight.w600,
-                                color: Colors.black,
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withOpacity(0.04),
+                          blurRadius: 8,
+                          offset: const Offset(0, 3),
+                        ),
+                      ],
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                title,
+                                style: TextStyle(
+                                  fontSize: 16.sp,
+                                  letterSpacing: -.3,
+                                  fontWeight: FontWeight.w600,
+                                  color: Colors.black,
+                                ),
                               ),
                             ),
-                          ),
-                          Icon(
-                            selected
-                                ? Icons.radio_button_checked
-                                : Icons.radio_button_off,
-                            color: selected
-                                ? BrandColors.of(context).primary
-                                : Colors.grey.shade400,
-                          ),
-                        ],
-                      ),
-                      SizedBox(height: 8.h),
-                      Text(
-                        schedule,
-                        style: TextStyle(
-                          fontSize: 12.sp,
-                          color: BrandColors.of(context).primary,
-                          fontWeight: FontWeight.w600,
-                          height: 1.4,
+                            Icon(
+                              selected
+                                  ? Icons.radio_button_checked
+                                  : Icons.radio_button_off,
+                              color: selected
+                                  ? BrandColors.of(context).primary
+                                  : Colors.grey.shade400,
+                            ),
+                          ],
                         ),
-                      ),
-                      SizedBox(height: 8.h),
-                      Text(
-                        (option['reason'] ?? '').toString(),
-                        style: TextStyle(
-                          fontSize: 13.sp,
-                          color: Colors.grey.shade700,
-                          height: 1.4,
+                        SizedBox(height: 8.h),
+                        Text(
+                          schedule,
+                          style: TextStyle(
+                            fontSize: 12.sp,
+                            color: BrandColors.of(context).primary,
+                            fontWeight: FontWeight.w600,
+                            height: 1.4,
+                          ),
                         ),
-                      ),
-                      SizedBox(height: 10.h),
-                      Wrap(
-                        spacing: 8.w,
-                        runSpacing: 6.h,
-                        children: [
-                          _SplitChip(
-                            '${option['estimatedSessionMinutes'] ?? 30} min',
+                        SizedBox(height: 8.h),
+                        Text(
+                          _splitText(option['reason'] ?? ''),
+                          style: TextStyle(
+                            fontSize: 13.sp,
+                            color: Colors.grey.shade700,
+                            height: 1.4,
                           ),
-                          _SplitChip(
-                            (option['difficulty'] ?? 'Beginner').toString(),
-                          ),
-                          _SplitChip(
-                            '${option['daysPerWeek'] ?? schedule.split('•').length} days',
-                          ),
-                        ],
-                      ),
-                      SizedBox(height: 8.h),
-                      Text(
-                        (option['recoveryRequirement'] ?? '').toString(),
-                        style: TextStyle(
-                          fontSize: 12.sp,
-                          color: Colors.grey.shade500,
-                          height: 1.35,
                         ),
-                      ),
-                    ],
-                  ),
+                        SizedBox(height: 10.h),
+                        Wrap(
+                          spacing: 8.w,
+                          runSpacing: 6.h,
+                          children: [
+                            _SplitChip(
+                              Icons.schedule_rounded,
+                              '${option['estimatedSessionMinutes'] ?? 30} min',
+                            ),
+                            _SplitChip(
+                              Icons.signal_cellular_alt_rounded,
+                              _splitText(option['difficulty'] ?? 'Beginner'),
+                            ),
+                            _SplitChip(
+                              Icons.calendar_today_outlined,
+                              '${option['daysPerWeek'] ?? schedule.split('•').length} days',
+                            ),
+                          ],
+                        ),
+                        SizedBox(height: 8.h),
+                        Text(
+                          _splitText(option['recoveryRequirement'] ?? ''),
+                          style: TextStyle(
+                            fontSize: 12.sp,
+                            color: Colors.grey.shade700,
+                            height: 1.35,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               );
@@ -1427,33 +1447,37 @@ class _SplitSelectionStep extends StatelessWidget {
           ),
         ),
         Padding(
-          padding: EdgeInsets.fromLTRB(20.w, 12.h, 20.w, 20.h),
+          padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 20.h),
           child: SizedBox(
             width: double.infinity,
-            height: 52.h,
+            height: 52,
             child: ElevatedButton(
               onPressed: selectedSplitId == null ? null : onNext,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: BrandColors.of(context).primary,
-                disabledBackgroundColor: Colors.grey.shade300,
-                foregroundColor: Colors.white,
-                elevation: 0,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14.r),
-                ),
-              ).copyWith(
-                backgroundBuilder: !P2PAccentPill.appliesToCurrentBrand
-                    ? null
-                    : (context, states, child) => states.contains(WidgetState.disabled)
-                        ? child ?? const SizedBox.shrink()
-                        : DecoratedBox(
-                            decoration: P2PAccentPill.decoration(radius: 14.r),
-                            child: child ?? const SizedBox.shrink(),
-                          ),
-              ),
+              style:
+                  ElevatedButton.styleFrom(
+                    backgroundColor: BrandColors.of(context).primary,
+                    disabledBackgroundColor: Colors.grey.shade300,
+                    foregroundColor: Colors.white,
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(999.r),
+                    ),
+                  ).copyWith(
+                    backgroundBuilder: !P2PAccentPill.appliesToCurrentBrand
+                        ? null
+                        : (context, states, child) =>
+                              states.contains(WidgetState.disabled)
+                              ? child ?? const SizedBox.shrink()
+                              : DecoratedBox(
+                                  decoration: P2PAccentPill.decoration(
+                                    radius: 999.r,
+                                  ),
+                                  child: child ?? const SizedBox.shrink(),
+                                ),
+                  ),
               child: Text(
                 'Build This Program',
-                style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w600),
+                style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.w600),
               ),
             ),
           ),
@@ -1466,7 +1490,8 @@ class _SplitSelectionStep extends StatelessWidget {
 class _SplitChip extends StatelessWidget {
   final String label;
 
-  const _SplitChip(this.label);
+  final IconData icon;
+  const _SplitChip(this.icon, this.label);
 
   @override
   Widget build(BuildContext context) {
@@ -1476,19 +1501,29 @@ class _SplitChip extends StatelessWidget {
         color: BrandColors.of(context).soft,
         borderRadius: BorderRadius.circular(12.r),
       ),
-      child: Text(
-        label,
-        style: TextStyle(
-          color: BrandColors.of(context).primary,
-          fontSize: 11.sp,
-          fontWeight: FontWeight.w600,
-        ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 14, color: BrandColors.of(context).dark),
+          const SizedBox(width: 4),
+          Flexible(
+            child: Text(
+              label,
+              style: TextStyle(
+                color: BrandColors.of(context).dark,
+                fontSize: 11.sp,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
 }
 
 // ─── Step 8: Generate the selected complete program ──────────────────────────
+
 class _ProgramLoadingStep extends StatefulWidget {
   final String workoutId;
   final String selectedSplitId;

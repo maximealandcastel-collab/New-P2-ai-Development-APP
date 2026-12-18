@@ -474,7 +474,7 @@ class _MarketplaceDiscoveryScreenState extends State<MarketplaceDiscoveryScreen>
                                       top: 4,
                                       bottom: 6,
                                     ),
-                                    child: _MapTrainerCard(
+                                    child: MapTrainerCard(
                                       trainer: trainer,
                                       selected: index == _selectedTrainerPage,
                                       onTap: () => _open(trainer.id),
@@ -584,8 +584,9 @@ class _ModeChip extends StatelessWidget {
       );
 }
 
-class _MapTrainerCard extends StatelessWidget {
-  const _MapTrainerCard({
+class MapTrainerCard extends StatelessWidget {
+  const MapTrainerCard({
+    super.key,
     required this.trainer,
     required this.selected,
     required this.onTap,

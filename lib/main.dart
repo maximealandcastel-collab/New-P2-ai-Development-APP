@@ -3,7 +3,7 @@ import 'package:pler_to_pler_app/services/api_urls.dart';
 import 'dart:async';
 import 'dart:ui';
 
-import 'package:firebase_core/firebase_core.dart';
+import 'package:pler_to_pler_app/firebase_options.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -19,7 +19,7 @@ const _buildNumber = String.fromEnvironment('BUILD_NUMBER', defaultValue: 'dev')
 
 @pragma('vm:entry-point')
 Future<void> p2pFirebaseMessagingBackgroundHandler(RemoteMessage message) async {
-  if (Firebase.apps.isEmpty) await Firebase.initializeApp();
+  await ensureFirebase();
 }
 
 void _recordUnhandled(String source, Object error, StackTrace stack) {

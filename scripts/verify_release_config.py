@@ -6,6 +6,10 @@ import json
 import os
 import pathlib
 import subprocess
+import ssl
+import sys
+import time
+import urllib.error
 import urllib.request
 from urllib.parse import urlparse
 
@@ -21,6 +25,33 @@ def validate_origin(value):
         return uri.geturl().rstrip('/')
     raise ValueError('Use the permanent production domain, not an IP address')
 
+def fetch_environment(url):
+    # Allow a sleeping deployment to start. Only retry transient GET failures.
+    for attempt, delay in enumerate((3, 8, None), start=1):
+        try:
+            with urllib.request.urlopen(url, timeout=45) as response:
+                if response.status != 200:
+                    raise ValueError(f'Expected HTTP 200, got {response.status}')
+                return json.load(response)
+        except urllib.error.HTTPError as exc:
+            exc.close()
+            if exc.code not in (408, 429, 500, 502, 503, 504):
+                raise ValueError(f'Apple environment endpoint returned HTTP {exc.code}') from exc
+            reason = f'HTTP {exc.code}'
+        except urllib.error.URLError as exc:
+            if isinstance(exc.reason, ssl.SSLError):
+                raise ValueError('TLS verification failed for billing endpoint') from exc
+            reason = str(exc.reason)
+        except (TimeoutError, ConnectionError) as exc:
+            reason = str(exc) or type(exc).__name__
+        if delay is None:
+            raise ValueError(f'Billing endpoint unavailable after {attempt} attempts ({reason}). '
+                             'Check the configured origin and backend deployment logs.')
+        print(f'Billing check {attempt}/3 failed ({reason}). Retrying in {delay}s.',
+              file=sys.stderr, flush=True)
+        time.sleep(delay)
+
+
 def verify_billing_environment(origin, expected, fetch=None):
     expected_name = {'sandbox': 'Sandbox', 'production': 'Production'}[expected]
     if expected == 'sandbox' and urlparse(origin).hostname in (
@@ -28,10 +59,10 @@ def verify_billing_environment(origin, expected, fetch=None):
     ):
         raise ValueError('TestFlight sandbox testing must not use the live backend')
     if fetch is None:
-        def fetch(url):
-            with urllib.request.urlopen(url, timeout=15) as response:
-                return json.load(response)
+        fetch = fetch_environment
     status = fetch(origin + '/api/v1/iap/apple/environment')
+    if not isinstance(status, dict):
+        raise ValueError("Expected a JSON object from the billing endpoint")
     isolation = 'dedicated-sandbox' if expected == 'sandbox' else 'live'
     if (status.get('appleEnvironment') != expected_name or
         status.get('billingIsolation') != isolation or
@@ -56,7 +87,12 @@ if __name__ == '__main__':
     if args.print_origin:
         print(origin)
         raise SystemExit(0)
-    billing = verify_billing_environment(origin, args.iap_environment)
+    print(f'Checking Apple billing ({args.iap_environment}) on {urlparse(origin).hostname}',
+          file=sys.stderr, flush=True)
+    try:
+        billing = verify_billing_environment(origin, args.iap_environment)
+    except ValueError as exc:
+        parser.exit(1, f'Billing verification failed: {exc}\n')
     if args.check_only:
         print('Apple billing environment verified:', billing)
         raise SystemExit(0)

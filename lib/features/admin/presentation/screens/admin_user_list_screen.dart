@@ -23,6 +23,7 @@ class _AdminUserListScreenState extends State<AdminUserListScreen> {
   late final String _baseFilter;
   late final String _title;
   String? _tenantId;
+  bool _focusSearch=false;
   final _search = TextEditingController();
 
   // Local sub-filter & sort state
@@ -39,6 +40,13 @@ class _AdminUserListScreenState extends State<AdminUserListScreen> {
   // Sub-filters vary by base filter
   List<Map<String, String>> get _subFilters {
     switch (_baseFilter) {
+      case 'trainer':
+        return [
+          {'value':'all','label':'All'},
+          {'value':'active','label':'Active'},
+          {'value':'pending','label':'Pending'},
+          {'value':'suspended','label':'Suspended'},
+        ];
       case 'verified':
       case 'unverified':
         return [
@@ -98,7 +106,10 @@ class _AdminUserListScreenState extends State<AdminUserListScreen> {
     _baseFilter = args['filter'] as String? ?? 'all';
     _title      = args['title']  as String? ?? 'Users';
     _tenantId   = args['tenantId'] as String?;
-    _c.fetchFilteredUsers(_baseFilter, tenantId: _tenantId);
+    _subFilter=args['subFilter'] as String? ?? 'all';
+    _search.text=args['query'] as String? ?? '';
+    _focusSearch=args['search']==true;
+    _c.fetchFilteredUsers(_baseFilter, tenantId: _tenantId,query:_search.text);
   }
 
   @override
@@ -122,7 +133,8 @@ class _AdminUserListScreenState extends State<AdminUserListScreen> {
         case 'unverified': return !u.isVerified;
         case 'active_subs':return u.hasActiveSub;
         case 'no_sub':     return !u.hasActiveSub;
-        case 'active':     return !u.isSuspended;
+        case 'pending': return !u.isSuspended && !u.isVerified;
+        case 'active': return !u.isSuspended && (_baseFilter != 'trainer' || u.isVerified);
         case 'suspended':  return u.isSuspended;
         case 'annual':     return u.subscriptionTier == 'annual';
         case 'monthly':    return u.subscriptionTier == 'monthly';
@@ -193,7 +205,7 @@ class _AdminUserListScreenState extends State<AdminUserListScreen> {
                 fontWeight: AppFontWeight.section,
                 color: AppColors.textPrimary)),
         Obx(() => Text(
-              '${_c.filteredUsers.length} users',
+              '${_derived.length} users${_c.filteredUsersLoading ? ' · Loading…' : ''}',
               style: TextStyle(fontSize: 11.sp, color: AppColors.textSecondary),
             )),
       ],
@@ -203,8 +215,7 @@ class _AdminUserListScreenState extends State<AdminUserListScreen> {
         icon: Icon(Icons.refresh_rounded,
             color: AppColors.textSecondary, size: 20.sp),
         onPressed: () {
-          setState(() => _subFilter = 'all');
-          _c.fetchFilteredUsers(_baseFilter, tenantId: _tenantId);
+          _c.fetchFilteredUsers(_baseFilter, tenantId: _tenantId, query:_search.text);
         },
       ),
     ],
@@ -217,6 +228,7 @@ class _AdminUserListScreenState extends State<AdminUserListScreen> {
     padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 10.h),
     child: TextField(
       controller: _search,
+      autofocus: _focusSearch,
       onChanged: (v) => setState(() => _c.filterSearchQuery.value = v.trim()),
       decoration: InputDecoration(
         hintText: 'Search name or email…',
@@ -322,6 +334,7 @@ class _AdminUserListScreenState extends State<AdminUserListScreen> {
   // ─── User list ───────────────────────────────────────────────────────────
 
   Widget _buildList() => Obx(() {
+    if (_c.directoryError.value) return Center(child: TextButton(onPressed:()=>_c.fetchFilteredUsers(_baseFilter,tenantId:_tenantId,query:_search.text),child:const Text('Could not load users · Retry')));
     if (_c.filteredUsersLoading && _c.filteredUsers.isEmpty) {
       return Center(
           child: CircularProgressIndicator(color: Theme.of(context).colorScheme.primary));
@@ -1061,3 +1074,4 @@ class _UserDetailSheetState extends State<_UserDetailSheet> {
   String _fmtFull(DateTime d) =>
       '${d.month}/${d.day}/${d.year} ${d.hour}:${d.minute.toString().padLeft(2, '0')}';
 }
+

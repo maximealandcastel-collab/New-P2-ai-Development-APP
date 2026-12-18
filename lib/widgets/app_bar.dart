@@ -13,7 +13,8 @@ import 'package:pler_to_pler_app/features/user/user_profile/presentation/user_pr
 
 // ─── Feed App Bar ─────────────────────────────────────────────────────────────
 class FeedAppBar extends StatefulWidget {
-  const FeedAppBar({super.key});
+  const FeedAppBar({super.key, this.leadingAvatar});
+  final Widget? leadingAvatar;
 
   @override
   State<FeedAppBar> createState() => _FeedAppBarState();
@@ -115,7 +116,7 @@ class _FeedAppBarState extends State<FeedAppBar> {
             onTap: () => Get.to(
               () => _role == 'Trainer' ? ProfileScreen() : UserProfileScreen(),
             ),
-            child: avatar,
+            child: widget.leadingAvatar ?? avatar,
           ),
           SizedBox(width: 10.w),
 

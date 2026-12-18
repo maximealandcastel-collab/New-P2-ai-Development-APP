@@ -184,10 +184,10 @@ void main() {
     (tester) async {
       await mount(tester);
       await tester.scrollUntilVisible(
-        find.widgetWithText(ActionChip, 'Members'),
+        find.byKey(const ValueKey('gym-option-members')),
         200,
       );
-      await tester.tap(find.widgetWithText(ActionChip, 'Members'));
+      await tester.tap(find.byKey(const ValueKey('gym-option-members')));
       await tester.pumpAndSettle();
       expect(find.text('Private member A'), findsOneWidget);
       EnterpriseService.instance.clear();
@@ -212,7 +212,7 @@ void main() {
       expect(find.text('KMF Fitness Club'), findsWidgets);
       expect(find.text('Signups'), findsOneWidget);
       expect(find.text('Members'), findsNothing);
-      expect(find.byType(ActionChip), findsNothing);
+      expect(find.byKey(const ValueKey('gym-option-members')), findsNothing);
       expect(find.byTooltip('Switch gym'), findsNothing);
       expect(tester.takeException(), isNull);
     },
@@ -226,3 +226,4 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 }
+

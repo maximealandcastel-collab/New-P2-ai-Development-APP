@@ -1,11 +1,8 @@
+import '../widgets/watch_surface.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:pler_to_pler_app/features/user/connect_device/presentation/controllers/device_pairing_controller.dart';
-import 'package:pler_to_pler_app/features/user/connect_device/presentation/widgets/pairing_progress_view.dart';
-import 'package:pler_to_pler_app/features/user/connect_device/presentation/widgets/pairing_scanning_view.dart';
 import 'package:pler_to_pler_app/features/user/connect_device/presentation/widgets/select_watch_view.dart';
-import 'package:pler_to_pler_app/widgets/widgets.dart';
 
 class AddDeviceScreen extends StatefulWidget {
   const AddDeviceScreen({super.key});
@@ -26,46 +23,74 @@ class _AddDeviceScreenState extends State<AddDeviceScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    return Obx(() {
-      final step = _controller.pairingStep.value;
-      final isProgress =
-          step == PairingStep.connecting || step == PairingStep.saving;
-
-      Widget content;
-      if (isProgress) {
-        content = PairingProgressView(
-          key: ValueKey(step),
-          controller: _controller,
-        );
-      } else if (step == PairingStep.selectingWatch) {
-        content = SelectWatchView(
-          key: const ValueKey('select_watch'),
-          controller: _controller,
-        );
-      } else {
-        content = PairingScanningView(
-          key: const ValueKey('scanning'),
-          controller: _controller,
-        );
-      }
-
-      return SliverScaffold(
-        appBar: CustomSliverAppBar(
-          title: 'Add device',
-          backAction: () => _controller.cancelPairing(),
-        ),
-        bodyList: [
-          SizedBox(height: 8.h).asSliver,
-          AnimatedSwitcher(
-            duration: const Duration(milliseconds: 350),
-            switchInCurve: Curves.easeOut,
-            switchOutCurve: Curves.easeIn,
-            child: content,
-          ).asSliverWithPadding(horizontal: 16.w),
-          SizedBox(height: 24.h).asSliver,
+  Widget build(BuildContext context) => Obx(() {
+    final c = _controller;
+    final step = c.pairingStep.value;
+    if (step == PairingStep.selectingWatch || step == PairingStep.idle)
+      return SelectWatchView(controller: c);
+    final saving = step == PairingStep.saving;
+    final busy = saving || step == PairingStep.connecting;
+    final watch = c.selectedWatchType.value;
+    final name = watch?.displayName ?? 'Watch';
+    final error = c.pairingError.value;
+    return WatchPage(
+      key: ValueKey(step),
+      title: busy
+          ? (saving ? 'Saving Watch' : 'Connecting Watch')
+          : 'Find Your Watch',
+      onBack: c.cancelPairing,
+      child: Column(
+        children: [
+          if (busy) ...[
+            watchHint(
+              saving
+                  ? 'Saving your connection.'
+                  : watch?.usesHealthKit == true
+                  ? 'Follow the Apple Health prompts on your iPhone.'
+                  : 'Keep your watch near your phone.',
+            ),
+            watchRow(
+              watch?.usesHealthKit == true
+                  ? Icons.apple
+                  : Icons.bluetooth_rounded,
+              name,
+              saving ? 'Saving…' : 'Connecting…',
+              trailing: watchSpinner(),
+            ),
+            watchBar(c.pairingProgress.value),
+          ] else if (error.isNotEmpty) ...[
+            Semantics(
+              liveRegion: true,
+              child: watchRow(
+                Icons.bluetooth_disabled,
+                'Scan unavailable',
+                error,
+              ),
+            ),
+            watchAction('Try again', c.retryScanning),
+          ] else ...[
+            watchHint(
+              'Keep your watch close to your phone. Select it below when it appears.',
+            ),
+            if (c.discoveredDevices.isEmpty) ...[
+              watchRow(
+                Icons.bluetooth_searching,
+                name,
+                'Searching nearby…',
+                trailing: watchSpinner(),
+              ),
+              watchBar(),
+            ],
+            for (final device in c.discoveredDevices)
+              watchRow(
+                Icons.bluetooth_rounded,
+                device.name,
+                device.macAddress ?? 'Pair over Bluetooth',
+                tap: () => c.selectAndConnectDevice(device),
+              ),
+          ],
         ],
-      );
-    });
-  }
+      ),
+    );
+  });
 }

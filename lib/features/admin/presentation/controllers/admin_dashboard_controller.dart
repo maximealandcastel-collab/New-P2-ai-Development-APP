@@ -309,6 +309,8 @@ class AdminDashboardController extends GetxController {
   ));
 
   final _metricsLoading = false.obs;
+  final _withdrawalsError = false.obs;
+  bool get withdrawalsError => _withdrawalsError.value;
   final _withdrawalsLoading = false.obs;
   final _actionLoading = ''.obs;
   final _onboardedGymsLoading = false.obs;
@@ -376,15 +378,18 @@ class AdminDashboardController extends GetxController {
   }
 
   Future<void> fetchMetrics() async {
+    if(metricsLoading)return;
     _metricsLoading.value = true;
     _error.value = '';
     try {
       final resp = await _dio.get('/api/v1/admin/metrics');
-      if (resp.data['success'] == true) {
+      if (resp.data['success'] != true || resp.data['data']?['overview'] == null) throw StateError('Missing metrics');
+      {
         _metrics.value =
             AdminMetrics.fromJson(resp.data['data'] as Map<String, dynamic>);
       }
     } catch (e) {
+      _metrics.value = null;
       _error.value = 'Could not load metrics';
     } finally {
       _metricsLoading.value = false;
@@ -416,6 +421,8 @@ class AdminDashboardController extends GetxController {
   }
 
   Future<void> fetchWithdrawals() async {
+    if (withdrawalsLoading) return;
+    _withdrawalsError.value=false;
     _withdrawalsLoading.value = true;
     try {
       final resp = await _dio.get('/api/v1/withdrawal/admin/all');
@@ -424,9 +431,9 @@ class AdminDashboardController extends GetxController {
             .map((e) => WithdrawalItem.fromJson(e as Map<String, dynamic>))
             .toList();
         _withdrawals.assignAll(list);
-      }
+      } else { _withdrawalsError.value=true; }
     } catch (_) {
-      // withdrawals section shows empty gracefully
+      _withdrawalsError.value=true;
     } finally {
       _withdrawalsLoading.value = false;
     }
@@ -463,29 +470,34 @@ class AdminDashboardController extends GetxController {
     }
   }
 
-  Future<void> fetchFilteredUsers(String filter, {String? tenantId}) async {
-    _filteredUsersLoading.value = true;
-    filterSearchQuery.value = '';
+  int _directoryRequest=0;
+  final directoryError=false.obs;
+  Future<void> fetchFilteredUsers(String filter, {String? tenantId,String query=''}) async {
+    final request=++_directoryRequest;
+    _filteredUsersLoading.value=true;
+    directoryError.value=false;
+    _filteredUsers.clear();
+    filterSearchQuery.value=query;
     try {
-      final resp = await _dio.get(
-        '/api/v1/admin/users',
-        queryParameters: {
-          'filter': filter,
-          'limit': 100,
-          if (tenantId != null && tenantId.isNotEmpty) 'tenantId': tenantId,
-        },
-      );
-      if (resp.data['success'] == true) {
-        final list = (resp.data['data']['users'] as List? ?? [])
-            .map((e) => AdminUserModel.fromJson(e as Map<String, dynamic>))
-            .toList();
-        _filteredUsers.assignAll(list);
+      int pages=1;
+      final seen=<String>{};
+      for(int page=1;page<=pages;page++){
+        final resp=await _dio.get('/api/v1/admin/users',queryParameters:{
+          'filter':filter,'page':page,'limit':100,
+          if(tenantId!=null&&tenantId.isNotEmpty)'tenantId':tenantId,
+        });
+        if(request!=_directoryRequest||isClosed)return;
+        if(resp.data['success']!=true)throw StateError('Directory unavailable');
+        final data=resp.data['data'] as Map;
+        if(page==1)pages=(data['pages'] as num?)?.toInt()??1;
+        final rows=(data['users'] as List).map((e)=>AdminUserModel.fromJson(e as Map<String,dynamic>)).where((u)=>seen.add(u.id)).toList();
+        if(rows.isEmpty)break;
+        _filteredUsers.addAll(rows);
       }
-    } catch (e) {
-      Get.snackbar('Error', 'Could not load users',
-          snackPosition: SnackPosition.BOTTOM);
-    } finally {
-      _filteredUsersLoading.value = false;
+    }catch(_){
+      if(request==_directoryRequest&&!isClosed)directoryError.value=true;
+    }finally{
+      if(request==_directoryRequest&&!isClosed)_filteredUsersLoading.value=false;
     }
   }
 
@@ -529,3 +541,4 @@ class AdminDashboardController extends GetxController {
     if (idx >= 0) _filteredUsers[idx] = updater(_filteredUsers[idx]);
   }
 }
+

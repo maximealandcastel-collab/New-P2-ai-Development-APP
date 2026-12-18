@@ -153,11 +153,17 @@ class EnterpriseService {
   /// Public intake only. The server must verify licensing and authority before
   /// creating a tenant, membership, or admin privileges.
   Future<String> submitGymApplication(Map<String, dynamic> application) async {
+    // Bundled artwork is only available to the local preview.
+    final payload = Map<String, dynamic>.of(application);
+    final logo = payload['logoUrl'];
+    if (logo is String && logo.trim().startsWith('assets/')) {
+      payload.remove('logoUrl');
+    }
     final data = await request(
       '/enterprise/gym-applications',
       method: 'POST',
       authenticated: false,
-      body: application,
+      body: payload,
     );
     final id = data['applicationId'];
     if (id is! String ||

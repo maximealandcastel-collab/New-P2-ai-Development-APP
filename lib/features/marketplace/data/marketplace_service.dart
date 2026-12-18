@@ -127,7 +127,9 @@ class MarketplaceService {
     });
     return [
       for (final pin in (data['pins'] as List).whereType<Map>())
-        if (pin['id'] is String && pin['lat'] is num && pin['lng'] is num)
+        if (pin['id'] is String && (pin['id'] as String).trim().isNotEmpty &&
+            pin['lat'] is num && (pin['lat'] as num).abs() <= 90 &&
+            pin['lng'] is num && (pin['lng'] as num).abs() <= 180)
           <String, dynamic>{
             'id': pin['id'], 'lat': pin['lat'], 'lng': pin['lng'],
             'name': pin['name'] ?? '', 'venue': pin['venue'] ?? '',

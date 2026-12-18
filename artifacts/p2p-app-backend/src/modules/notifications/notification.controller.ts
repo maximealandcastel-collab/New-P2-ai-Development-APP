@@ -30,13 +30,13 @@ const roleNotificationConfig = {
   },
   user: {
     queryKey: "userId",
-    selectFields: "userMsg userMsgTittle status  createdAt updatedAt",
+    selectFields: "userMsg userMsgTittle status bookingId isUserRead createdAt updatedAt",
     readField: "isUserRead",
     msgField: "userMsg",
   },
   trainer: {
     queryKey: "userId",
-    selectFields: "userMsg userMsgTittle status  createdAt updatedAt",
+    selectFields: "userMsg userMsgTittle status bookingId isUserRead createdAt updatedAt",
     readField: "isUserRead",
     msgField: "userMsg",
   },

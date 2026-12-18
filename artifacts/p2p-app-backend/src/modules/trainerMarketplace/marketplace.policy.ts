@@ -35,7 +35,7 @@ export const quoteSchema = z.object({
 export const bookingSchema = quoteSchema.extend({
   idempotencyKey: z.string().regex(/^[a-zA-Z0-9_-]{16,128}$/),
 });
-export const activeBookingStatuses = ["pending", "confirmed", "en_route", "in_progress"] as const;
+export const activeBookingStatuses = ["pending", "confirmed", "en_route", "in_progress"];
 export type BookingStatus = "pending" | "confirmed" | "en_route" | "in_progress" | "completed" | "cancelled" | "rejected";
 export function assertTransition(from: string, to: string, trainer: boolean, mode: string) {
   const trainerNext: Record<string, string[]> = {
@@ -69,6 +69,20 @@ export function validateOffering(input: z.infer<typeof offeringSchema>, now = Da
     if (s.id) ids.add(s.id);
   }
 }
+type Window = { startsAt: Date; endsAt: Date; reservedBy?: unknown };
+
+// Half-open intervals allow adjacent sessions and alternative service durations.
+export function reservedOverlap(slot: Window, reservations: Window[], except?: string) {
+  return reservations.some(other => other.reservedBy && String(other.reservedBy) !== except &&
+    other.startsAt < slot.endsAt && other.endsAt > slot.startsAt);
+}
+
+export function quoteAmounts(priceCents: number, currency: string) {
+  if (!Number.isSafeInteger(priceCents) || priceCents < 0 || priceCents > 1000000 || currency !== "USD")
+    return fail(409, "Invalid service price. Reload the trainer profile.");
+  return { priceCents, feeCents: 0, totalCents: priceCents, currency };
+}
+
 export function distanceKm(lat: number, lng: number, otherLat: number, otherLng: number) {
   const rad = (n: number) => n * Math.PI / 180;
   const a = Math.sin(rad(otherLat - lat) / 2) ** 2 +
