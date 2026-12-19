@@ -22,20 +22,6 @@ class PlatformBrandHeader extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              tenant.isWhiteLabeled
-                  ? 'POWERED BY P2P FITTECH AI'
-                  : 'POWERED BY',
-              style: TextStyle(
-                decoration: TextDecoration.none,
-                fontSize: compact ? 9 : 10,
-                fontWeight: FontWeight.w600,
-                letterSpacing: 1.05,
-                height: 1.15,
-                color: const Color(0xff60636a),
-              ),
-            ),
-            const SizedBox(height: 3),
             Row(
               children: [
                 SizedBox.square(
@@ -67,6 +53,20 @@ class PlatformBrandHeader extends StatelessWidget {
                   ),
                 ),
               ],
+            ),
+            const SizedBox(height: 3),
+            Text(
+              tenant.isWhiteLabeled
+                  ? 'POWERED BY P2P FITTECH AI'
+                  : 'POWERED BY',
+              style: TextStyle(
+                decoration: TextDecoration.none,
+                fontSize: compact ? 8 : 9,
+                fontWeight: FontWeight.w500,
+                letterSpacing: 1.05,
+                height: 1.15,
+                color: const Color(0xff60636a),
+              ),
             ),
           ],
         ),
