@@ -56,13 +56,7 @@ class _MyAppState extends State<MyApp> {
                       if (mode != 0)
                         SafeArea(
                           bottom: false,
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              PlatformBrandHeader(compact: mode == 1),
-                              const AdminModeSwitch(),
-                            ],
-                          ),
+                          child: _TopHeader(compact: mode == 1),
                         ),
                       Expanded(
                         key: const ValueKey('appNavigator'),
@@ -104,4 +98,29 @@ class _BrandObserver extends NavigatorObserver {
         : 1;
     WidgetsBinding.instance.addPostFrameCallback((_) => mode.value = next);
   }
+}
+
+class _TopHeader extends StatelessWidget {
+  const _TopHeader({required this.compact});
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) => Obx(() {
+    if (!AdminModeService.isAdminActive.value) {
+      return PlatformBrandHeader(compact: compact);
+    }
+    return LayoutBuilder(builder: (context, box) {
+      if (box.maxWidth < 310 || MediaQuery.textScalerOf(context).scale(12) > 14) {
+        return Column(mainAxisSize: MainAxisSize.min, children: [
+          const AdminModeSwitch(),
+          PlatformBrandHeader(compact: compact),
+        ]);
+      }
+      return const Row(children: [
+        Expanded(child: PlatformBrandHeader(compact: true, besideSwitch: true)),
+        AdminModeSwitch(),
+        Spacer(),
+      ]);
+    });
+  });
 }

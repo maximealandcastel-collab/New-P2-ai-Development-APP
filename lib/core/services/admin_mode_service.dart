@@ -149,11 +149,11 @@ class AdminModeSwitch extends StatelessWidget {
           duration: const Duration(milliseconds: 200),
           curve: Curves.easeInOut,
           constraints: BoxConstraints(
-            minWidth: 78,
+            minWidth: 60,
             minHeight: 44,
             maxWidth: (MediaQuery.sizeOf(context).width - 12) / 2,
           ),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 7),
           decoration: active && P2PAccentPill.appliesToCurrentBrand
               ? P2PAccentPill.decoration(radius: 24)
               : BoxDecoration(
@@ -170,7 +170,7 @@ class AdminModeSwitch extends StatelessWidget {
               textAlign: TextAlign.center,
               style: TextStyle(
                 color: active ? Colors.white : Colors.white70,
-                fontSize: 13,
+                fontSize: 12,
                 fontWeight: active
                     ? AppFontWeight.display
                     : AppFontWeight.emphasis,

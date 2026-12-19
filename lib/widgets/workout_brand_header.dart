@@ -13,8 +13,9 @@ import 'package:pler_to_pler_app/features/gyms/presentation/widgets/tenant_image
 import 'package:pler_to_pler_app/features/gyms/data/services/enterprise_service.dart';
 
 class PlatformBrandHeader extends StatelessWidget {
-  const PlatformBrandHeader({super.key, this.compact = false});
+  const PlatformBrandHeader({super.key, this.compact = false, this.besideSwitch = false});
   final bool compact;
+  final bool besideSwitch;
   @override
   Widget build(BuildContext context) => ValueListenableBuilder(
     valueListenable: EnterpriseService.instance.active,
@@ -22,7 +23,7 @@ class PlatformBrandHeader extends StatelessWidget {
       final tenant = TenantBrandService.to;
       final logo = tenant.logoAssetPath ?? '';
       final identity = Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
+        padding: EdgeInsets.symmetric(horizontal: besideSwitch ? 5 : 16, vertical: 5),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -37,7 +38,7 @@ class PlatformBrandHeader extends StatelessWidget {
                   ),
                 ),
                 Container(
-                  margin: EdgeInsets.symmetric(horizontal: compact ? 7 : 9),
+                  margin: EdgeInsets.symmetric(horizontal: besideSwitch ? 3 : compact ? 7 : 9),
                   width: 1.5,
                   height: compact ? 14 : 20,
                   color: tenant.primaryColor,
@@ -45,11 +46,11 @@ class PlatformBrandHeader extends StatelessWidget {
                 Flexible(
                   child: Text(
                     tenant.displayName,
-                    maxLines: 1,
+                    maxLines: besideSwitch ? 3 : 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       decoration: TextDecoration.none,
-                      fontSize: compact ? 13 : 16,
+                      fontSize: besideSwitch ? 11 : compact ? 13 : 16,
                       letterSpacing: -.3,
                       height: 1.15,
                       fontWeight: FontWeight.w600,
@@ -68,7 +69,7 @@ class PlatformBrandHeader extends StatelessWidget {
                 decoration: TextDecoration.none,
                 fontSize: compact ? 8 : 9,
                 fontWeight: FontWeight.w500,
-                letterSpacing: 1.05,
+                letterSpacing: besideSwitch ? .4 : 1.05,
                 height: 1.15,
                 color: const Color(0xff60636a),
               ),
