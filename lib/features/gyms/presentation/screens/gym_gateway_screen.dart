@@ -733,24 +733,8 @@ class _GymGatewayScreenState extends State<GymGatewayScreen> {
                   child: Container(
                     width: 168.w,
                     height: 44.h,
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [
-                          Color(0xFFFF9A2F),
-                          Color(0xFFFF6A16),
-                          Color(0xFFFF4C12),
-                        ],
-                      ),
-                      borderRadius: BorderRadius.circular(999.r),
-                      boxShadow: [
-                        BoxShadow(
-                          color: primary.withValues(alpha: .24),
-                          blurRadius: 16,
-                          offset: const Offset(0, 7),
-                        ),
-                      ],
-                    ),
-                    child: Center(
+                    decoration: P2PAccentPill.decoration(radius: 999.r),
+                  child: Center(
                       child: loading
                           ? SizedBox(
                               width: 19.w,

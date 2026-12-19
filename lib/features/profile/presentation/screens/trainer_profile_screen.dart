@@ -1,3 +1,4 @@
+import 'package:pler_to_pler_app/core/themes/p2p_design_tokens.dart';
 import 'package:pler_to_pler_app/widgets/account_summary.dart';
 import 'package:pler_to_pler_app/features/settings/presentation/account_surface.dart';
 import 'package:pler_to_pler_app/features/profile/presentation/widgets/trainer_body_stats.dart';
@@ -122,13 +123,14 @@ class ProfileScreen extends StatelessWidget {
                 ToastMessageHelper.show('Code copied');
               },
               heading: true,
-              trailing: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.copy_rounded, color: menu.brand, size: 16),
+              trailing: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                decoration: P2PAccentPill.decoration(radius: 24),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  const Icon(Icons.copy_rounded, color: Colors.white, size: 16),
                   const SizedBox(width: 5),
-                  Text('Copy', style: menu.style(12, true, menu.accent)),
-                ],
+                  Text('Copy', style: menu.style(12, true, Colors.white)),
+                ]),
               ),
             ),
           ])

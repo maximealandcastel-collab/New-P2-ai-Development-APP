@@ -1,3 +1,4 @@
+import 'package:pler_to_pler_app/core/themes/p2p_design_tokens.dart';
 import 'package:pler_to_pler_app/core/utils/helpers/prefs_helper.dart';
 import 'package:pler_to_pler_app/core/themes/app_typography.dart';
 import 'package:pler_to_pler_app/core/constants/enterprise_flags.dart';
@@ -757,7 +758,9 @@ class _DailyWorkoutCalendarState extends State<_DailyWorkoutCalendar> {
                       horizontal: 12.w,
                       vertical: 8.h,
                     ),
-                    decoration: BoxDecoration(
+                    decoration: isTodaySelected && P2PAccentPill.appliesToCurrentBrand
+                        ? P2PAccentPill.decoration(radius: 10.r)
+                        : BoxDecoration(
                       color: isTodaySelected
                           ? dark ? _accent.withOpacity(.14) : TenantBrandService.to.theme.surfaceTint
                           : _surface,
@@ -773,7 +776,7 @@ class _DailyWorkoutCalendarState extends State<_DailyWorkoutCalendar> {
                       style: TextStyle(
                         fontSize: 11.sp,
                         fontWeight: FontWeight.w600,
-                        color: isTodaySelected ? _accent : _ink,
+                        color: isTodaySelected ? (P2PAccentPill.appliesToCurrentBrand ? Colors.white : _accent) : _ink,
                       ),
                     ),
                   ),

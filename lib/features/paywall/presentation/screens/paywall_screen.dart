@@ -1,3 +1,4 @@
+import 'package:pler_to_pler_app/core/themes/p2p_design_tokens.dart';
 import 'package:pler_to_pler_app/widgets/trainer_portraits.dart';
 import 'package:pler_to_pler_app/features/authentication/presentation/screens/onboarding_preview.dart';
 import 'package:pler_to_pler_app/core/themes/app_typography.dart';
@@ -554,7 +555,9 @@ class _PaywallScreenState extends State<PaywallScreen> {
                       duration: const Duration(milliseconds: 180),
                       constraints: const BoxConstraints(minHeight: 39),
                       alignment: Alignment.center,
-                      decoration: BoxDecoration(
+                      decoration: yearly == annual && P2PAccentPill.appliesToCurrentBrand
+                          ? P2PAccentPill.decoration(radius: 29)
+                          : BoxDecoration(
                         borderRadius: BorderRadius.circular(29),
                         gradient: yearly == annual
                             ? LinearGradient(colors: [_ink, colors.primary])
@@ -806,7 +809,7 @@ class _PaywallScreenState extends State<PaywallScreen> {
   Widget _trainerBanner(BuildContext context) {
     final colors = BrandColors.of(context);
     return DecoratedBox(
-      decoration: BoxDecoration(
+      decoration: P2PAccentPill.appliesToCurrentBrand ? P2PAccentPill.decoration(radius: 19) : BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
@@ -955,7 +958,7 @@ class _PaywallScreenState extends State<PaywallScreen> {
             width: double.infinity,
 
             child: DecoratedBox(
-              decoration: BoxDecoration(
+              decoration: P2PAccentPill.appliesToCurrentBrand ? P2PAccentPill.decoration(radius: 48) : BoxDecoration(
                 gradient: LinearGradient(
                   colors: [
                     BrandColors.of(context).primary,

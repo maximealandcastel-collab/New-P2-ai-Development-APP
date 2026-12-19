@@ -121,6 +121,7 @@ class AppThemeData {
 
   static ButtonStyle _primaryButtonStyle(Color primary, Color onPrimary) {
     return ElevatedButton.styleFrom(
+      backgroundBuilder: P2PAccentPill.buttonLayer,
       minimumSize: const Size(44, 48),
       padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 13),
       elevation: 0,
@@ -208,6 +209,7 @@ class AppThemeData {
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
+        backgroundBuilder: P2PAccentPill.buttonLayer,
         minimumSize: const Size(44, 48),
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 13),
         foregroundColor: P2PColors.charcoal,
@@ -220,6 +222,7 @@ class AppThemeData {
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
+        backgroundBuilder: P2PAccentPill.buttonLayer,
         minimumSize: const Size(44, 44),
         foregroundColor: AppColors.primary,
         textStyle: _textTheme.labelLarge,

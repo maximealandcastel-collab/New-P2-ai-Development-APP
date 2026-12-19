@@ -1,3 +1,4 @@
+import 'package:pler_to_pler_app/core/themes/enterprise_gym_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:pler_to_pler_app/core/services/tenant_brand_service.dart';
 
@@ -96,7 +97,7 @@ class P2PGradients {
   static const primary = LinearGradient(
     begin: Alignment.centerLeft,
     end: Alignment.centerRight,
-    colors: [Color(0xFFFFA13A), Color(0xFFFF711C), Color(0xFFFF4E16)],
+    colors: P2PAccentPill.colors,
   );
 }
 
@@ -115,6 +116,49 @@ class P2PAccentPill {
     Color(0xFF633119),
     Color(0xFFCA5D1D),
   ];
+  // Includes pale peach button fills, but excludes neutral, red and gold
+  // surfaces. Transparent buttons are often layered over another control.
+  static bool isOrangeFill(Color color) {
+    if (color.a < .025) return false;
+    final hsv = HSVColor.fromColor(color);
+    return hsv.hue >= 13 && hsv.hue <= 38 &&
+        hsv.saturation >= .05 && hsv.value >= .52;
+  }
+
+  /// Theme layer for Material actions. Ink uses the button's own Material,
+  /// preserving its tap target, custom shape and pressed/focus overlays.
+  static Widget buttonLayer(BuildContext context, Set<WidgetState> states, Widget? child) {
+    final control = context.widget;
+    final content = child ?? const SizedBox.shrink();
+    if (control is! ButtonStyleButton || states.contains(WidgetState.disabled)) {
+      return content;
+    }
+    final fill = control.style?.backgroundColor?.resolve(states);
+    final primary = Theme.of(context).colorScheme.primary;
+    if (fill == null) {
+      if (control is! ElevatedButton && control is! FilledButton) return content;
+    } else if (!isOrangeFill(fill) && (fill != primary || fill.a == 0)) {
+      return content;
+    }
+    final tenant = Theme.of(context).extension<EnterpriseGymTheme>() ??
+        TenantBrandService.to.activeBrand?.theme;
+    final foreground = tenant?.textOnGradient ?? Colors.white;
+    final edge = BorderSide(color: tenant?.borderTint ?? borderColor, width: .8);
+    return Builder(builder: (inner) {
+      final shape = inner.findAncestorWidgetOfExactType<Material>()?.shape;
+      return Ink(
+        decoration: ShapeDecoration(
+          shape: shape is OutlinedBorder ? shape.copyWith(side: edge) : StadiumBorder(side: edge),
+          gradient: tenant?.ctaGradient ?? P2PGradients.primary,
+        ),
+        child: IconTheme.merge(
+          data: IconThemeData(color: foreground),
+          child: DefaultTextStyle.merge(style: TextStyle(color: foreground), child: content),
+        ),
+      );
+    });
+  }
+
   static const borderColor = Color(0xFFEC8238);
   static const glow = <BoxShadow>[
     BoxShadow(

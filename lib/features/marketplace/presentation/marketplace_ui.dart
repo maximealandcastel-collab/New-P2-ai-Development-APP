@@ -1,3 +1,4 @@
+import 'package:pler_to_pler_app/core/themes/p2p_design_tokens.dart';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -139,9 +140,11 @@ class PillButton extends StatelessWidget {
     return Opacity(
       opacity: enabled ? 1 : .45,
       child: Material(
-        color: outlined ? MP.card : MP.brand,
-        shape: StadiumBorder(side: BorderSide(color: MP.brand, width: 1.4)),
-        child: InkWell(
+        color: MP.card,
+        shape: StadiumBorder(side: outlined ? BorderSide(color: MP.brand, width: 1.4) : BorderSide.none),
+        child: Ink(
+          decoration: outlined ? null : P2PAccentPill.decoration(radius: 999),
+          child: InkWell(
           customBorder: const StadiumBorder(),
           onTap: enabled ? onTap : null,
           child: Padding(
@@ -159,6 +162,7 @@ class PillButton extends StatelessWidget {
               ),
             ]),
           ),
+        ),
         ),
       ),
     );
@@ -183,17 +187,17 @@ class ChoiceTile extends StatelessWidget {
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 180),
               padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: selected ? MP.brandSoft : MP.card,
+              decoration: selected ? P2PAccentPill.decoration(radius: 14) : BoxDecoration(
+                color: MP.card,
                 borderRadius: BorderRadius.circular(14),
                 border: Border.all(color: selected ? MP.brand : MP.line, width: selected ? 1.6 : 1),
               ),
               child: Column(children: [
-                Icon(icon, color: selected ? MP.brand : MP.ink, size: 22),
+                Icon(icon, color: selected ? Colors.white : MP.ink, size: 22),
                 const SizedBox(height: 4),
-                Text(title, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5, color: MP.ink)),
+                Text(title, textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5, color: selected ? Colors.white : MP.ink)),
                 const SizedBox(height: 2),
-                Text(subtitle, textAlign: TextAlign.center, style: const TextStyle(fontSize: 10.5, color: MP.muted)),
+                Text(subtitle, textAlign: TextAlign.center, style: TextStyle(fontSize: 10.5, color: selected ? Colors.white : MP.muted)),
               ]),
             ),
           ),

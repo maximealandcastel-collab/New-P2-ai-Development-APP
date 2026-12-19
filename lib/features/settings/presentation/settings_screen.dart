@@ -1,3 +1,4 @@
+import 'package:pler_to_pler_app/core/themes/p2p_design_tokens.dart';
 import 'package:pler_to_pler_app/widgets/account_summary.dart';
 import 'package:pler_to_pler_app/widgets/custom_network_image.dart';
 import 'package:pler_to_pler_app/features/settings/presentation/account_surface.dart';
@@ -168,21 +169,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             horizontal: 10,
                             vertical: 5,
                           ),
-                          decoration: BoxDecoration(
-                            border: Border.all(color: menu.brand),
-                            borderRadius: BorderRadius.circular(24),
-                          ),
+                          decoration: P2PAccentPill.decoration(radius: 24),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Icon(
                                 Icons.edit_outlined,
                                 size: 14,
-                                color: menu.brand,
+                                color: Colors.white,
                               ),
                               Text(
                                 ' Edit',
-                                style: menu.style(12, true, menu.accent),
+                                style: menu.style(12, true, Colors.white),
                               ),
                             ],
                           ),
@@ -346,14 +344,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           flex: 3,
                           child: OutlinedButton.icon(
                             style: OutlinedButton.styleFrom(
-                              foregroundColor: menu.accent,
+                              backgroundColor: menu.brand,
+                              foregroundColor: Colors.white,
                               side: BorderSide(color: menu.brand),
                             ),
                             onPressed: _showLogoutDialog,
                             icon: const Icon(Icons.logout, size: 18),
                             label: Text(
                               'Log Out',
-                              style: menu.style(12, true, menu.accent),
+                              style: menu.style(12, true, Colors.white),
                             ),
                           ),
                         ),

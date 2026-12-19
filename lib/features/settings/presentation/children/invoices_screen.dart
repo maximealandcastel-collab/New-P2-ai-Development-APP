@@ -1,3 +1,4 @@
+import 'package:pler_to_pler_app/core/themes/p2p_design_tokens.dart';
 import 'package:pler_to_pler_app/features/settings/presentation/account_surface.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -141,28 +142,6 @@ Widget _filters(int selected, ValueChanged<int> select) => Padding(
     height: 52,
     child: Stack(
       children: [
-        const Positioned(
-          left: 0,
-          right: 0,
-          bottom: 0,
-          child: Divider(height: 1, color: Color(0xffe6e6e6)),
-        ),
-        AnimatedAlign(
-          alignment: AlignmentDirectional(selected - 1.0, 1),
-          duration: const Duration(milliseconds: 200),
-          curve: Curves.easeOutCubic,
-          child: const FractionallySizedBox(
-            widthFactor: 1 / 3,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [Color(0xffffb76a), Color(0xfff47216)],
-                ),
-              ),
-              child: SizedBox(height: 2.5),
-            ),
-          ),
-        ),
         Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -173,7 +152,13 @@ Widget _filters(int selected, ValueChanged<int> select) => Padding(
                   button: true,
                   child: InkWell(
                     onTap: () => select(i),
-                    child: Center(
+                    borderRadius: BorderRadius.circular(24),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 180),
+                      margin: const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
+                      alignment: Alignment.center,
+                      decoration: i == selected ? P2PAccentPill.decoration(radius: 24)
+                          : BoxDecoration(borderRadius: BorderRadius.circular(24)),
                       child: FittedBox(
                         fit: BoxFit.scaleDown,
                         child: Text(
@@ -181,7 +166,7 @@ Widget _filters(int selected, ValueChanged<int> select) => Padding(
                           style: _type(
                             14,
                             bold: i == selected,
-                            color: i == selected ? _ink : _muted,
+                            color: i == selected ? Colors.white : _muted,
                           ),
                         ),
                       ),

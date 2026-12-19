@@ -1,3 +1,4 @@
+import 'package:pler_to_pler_app/core/themes/p2p_design_tokens.dart';
 import 'package:pler_to_pler_app/core/helpers/toast_message_helper.dart';
 import 'package:pler_to_pler_app/core/themes/app_typography.dart';
 import 'package:flutter/material.dart';
@@ -916,15 +917,12 @@ class _Dashboard extends State<AdminDashboardScreen> {
                     child: Padding(
                       padding: const EdgeInsets.symmetric(vertical: 7),
                       child: Container(
-                        decoration: BoxDecoration(
-                          border: Border.all(
-                            color: trainerFilter == e.key ? brand : _border,
-                          ),
-                          borderRadius: BorderRadius.circular(20),
-                          gradient: trainerFilter == e.key
-                              ? LinearGradient(colors: [_tPrim, menu.accent])
-                              : null,
-                        ),
+                        decoration: trainerFilter == e.key
+                            ? P2PAccentPill.decoration(radius: 20)
+                            : BoxDecoration(
+                                border: Border.all(color: _border),
+                                borderRadius: BorderRadius.circular(20),
+                              ),
                         padding: const EdgeInsets.symmetric(
                           horizontal: 6,
                           vertical: 6,

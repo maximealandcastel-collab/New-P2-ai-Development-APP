@@ -808,8 +808,8 @@ class _SectionTabs extends StatelessWidget {
         child: InkWell(onTap: () => onChanged(i), borderRadius: BorderRadius.circular(14),
           child: AnimatedContainer(duration: const Duration(milliseconds: 200),
             curve: Curves.easeOut, height: 44, alignment: Alignment.center,
-            decoration: BoxDecoration(color: selected == i ? _orange : Colors.transparent,
-              borderRadius: BorderRadius.circular(14)),
+            decoration: selected == i ? P2PAccentPill.decoration(radius: 14)
+              : BoxDecoration(borderRadius: BorderRadius.circular(14)),
             child: Text(labels[i], maxLines: 1, overflow: TextOverflow.ellipsis,
               style: TextStyle(fontSize: 12, fontWeight: selected == i
                 ? FontWeight.w600 : FontWeight.w500,

@@ -1,3 +1,4 @@
+import 'package:pler_to_pler_app/core/themes/p2p_design_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:pler_to_pler_app/core/services/tenant_brand_service.dart';
 import 'package:pler_to_pler_app/core/themes/enterprise_gym_theme.dart';
@@ -33,7 +34,9 @@ class TenantFlowActions extends StatelessWidget {
               child: Ink(
                 height: 44,
                 decoration: primary
-                    ? theme.accentDecoration(radius: 14, glow: false)
+                    ? (P2PAccentPill.appliesToCurrentBrand && Theme.of(context).extension<EnterpriseGymTheme>() == null
+                        ? P2PAccentPill.decoration(radius: 14)
+                        : theme.accentDecoration(radius: 14, glow: false))
                     : BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(14),

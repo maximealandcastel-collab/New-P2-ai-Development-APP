@@ -1,3 +1,4 @@
+import 'package:pler_to_pler_app/core/themes/p2p_design_tokens.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -542,7 +543,7 @@ class _Segmented extends StatelessWidget {
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 160),
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-              decoration: BoxDecoration(color: map == v ? MP.brand : Colors.transparent, borderRadius: BorderRadius.circular(22)),
+              decoration: map == v ? P2PAccentPill.decoration(radius: 22) : BoxDecoration(borderRadius: BorderRadius.circular(22)),
               child: Row(children: [
                 Icon(i, size: 16, color: map == v ? Colors.white : MP.ink),
                 const SizedBox(width: 4),
@@ -567,9 +568,11 @@ class _ModeChip extends StatelessWidget {
   final VoidCallback onTap;
   @override
   Widget build(BuildContext context) => Material(
-        color: active ? MP.brand : MP.card,
-        shape: StadiumBorder(side: BorderSide(color: active ? MP.brand : MP.line)),
-        child: InkWell(
+        color: MP.card,
+        shape: StadiumBorder(side: active ? BorderSide.none : const BorderSide(color: MP.line)),
+        child: Ink(
+          decoration: active ? P2PAccentPill.decoration(radius: 999) : null,
+          child: InkWell(
           customBorder: const StadiumBorder(),
           onTap: onTap,
           child: Padding(
@@ -580,6 +583,7 @@ class _ModeChip extends StatelessWidget {
               Text(label, style: TextStyle(fontWeight: FontWeight.w600, color: active ? Colors.white : MP.ink, fontSize: 12.5)),
             ]),
           ),
+        ),
         ),
       );
 }

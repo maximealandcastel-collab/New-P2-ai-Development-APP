@@ -926,7 +926,7 @@ class _IntensityDurationStep extends StatelessWidget {
                             duration: const Duration(milliseconds: 180),
                             padding: EdgeInsets.symmetric(vertical: 14.h),
                             decoration: isSelected
-                                ? TenantBrandService.to.theme.accentDecoration(radius: 14.r, glow: false)
+                                ? P2PAccentPill.decoration(radius: 14.r)
                                 : BoxDecoration(
                                     color: Colors.white,
                                     borderRadius: BorderRadius.circular(14.r),

@@ -64,7 +64,7 @@ class CustomButton extends StatelessWidget {
         P2PAccentPill.appliesToCurrentBrand &&
         (backgroundColor == null ||
             backgroundColor == primary ||
-            backgroundColor == P2PColors.orange);
+            P2PAccentPill.isOrangeFill(backgroundColor!));
     return CustomContainer(
       elevation: elevation,
       onTap: (isLoading || isDisabled) ? null : onPressed,
@@ -94,7 +94,7 @@ class CustomButton extends StatelessWidget {
               child: CircularProgressIndicator(
                 strokeWidth: 2.w,
                 valueColor: AlwaysStoppedAnimation<Color>(
-                  foregroundColor ?? Theme.of(context).colorScheme.onPrimary,
+                  useAccent ? Colors.white : foregroundColor ?? Theme.of(context).colorScheme.onPrimary,
                 ),
               ),
             )
@@ -109,7 +109,7 @@ class CustomButton extends StatelessWidget {
               Flexible(
                 child: CustomText(
                   text: label ?? '',
-                  color: foregroundColor ?? Theme.of(context).colorScheme.onPrimary,
+                  color: useAccent ? Colors.white : foregroundColor ?? Theme.of(context).colorScheme.onPrimary,
                   fontName: fontName, // null = SF Pro on iOS
                    fontWeight: fontWeight ?? AppFontWeight.label,
                    fontSize: fontSize ?? 14.sp,

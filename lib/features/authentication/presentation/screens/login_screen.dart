@@ -850,25 +850,7 @@ class _SignInButtonState extends State<_SignInButton> {
                 child: Ink(
                   width: 168.w,
                   height: 44.h,
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      begin: Alignment.centerLeft,
-                      end: Alignment.centerRight,
-                      colors: [
-                        Color(0xFFFFA13A),
-                        Color(0xFFFF711C),
-                        Color(0xFFFF4E16),
-                      ],
-                    ),
-                    borderRadius: BorderRadius.circular(999.r),
-                    boxShadow: [
-                      BoxShadow(
-                        color: widget.primary.withValues(alpha: .20),
-                        blurRadius: 14,
-                        offset: const Offset(0, 6),
-                      ),
-                    ],
-                  ),
+                  decoration: P2PAccentPill.decoration(radius: 999.r),
                   child: Center(
                     child: widget.loading
                         ? SizedBox(

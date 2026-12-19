@@ -5,7 +5,6 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
 import 'package:pler_to_pler_app/core/utils/app_colors.dart';
-import 'package:pler_to_pler_app/core/services/tenant_brand_service.dart';
 import 'package:pler_to_pler_app/features/bottom_nav_bar/data/models/nav_item_model.dart';
 import 'package:pler_to_pler_app/features/bottom_nav_bar/presentation/controller/bottom_nav_bar_controller.dart';
 
@@ -75,15 +74,7 @@ class _BottomNavItemState extends State<BottomNavItem>
       }
       _wasSelected = isSelected;
 
-      // Was `index == 2 ? textWhite : textPrimary`, a leftover from a layout
-      // where index 2 was the centre item. The FAB is now a separate widget, so
-      // index 2 is an ordinary tab — Gyms for users, Contents for admins — and
-      // white rendered it invisible against the white frosted bar when selected.
-      final Color selectedColor = TenantBrandService.to.primaryColor;
-      final Color iconColor = isSelected
-          ? TenantBrandService.to.isWhiteLabeled
-              ? Colors.white : selectedColor
-          : AppColors.textSecondary;
+      final iconColor = isSelected ? Colors.white : AppColors.textSecondary;
 
       return ScaleTransition(
         scale: _scale,
@@ -92,13 +83,9 @@ class _BottomNavItemState extends State<BottomNavItem>
           curve: P2PMotion.curve,
           margin: EdgeInsets.symmetric(horizontal: 1.w, vertical: 1.h),
           padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 3.h),
-          decoration: BoxDecoration(
-            color: isSelected && !TenantBrandService.to.isWhiteLabeled
-                ? selectedColor.withOpacity(0.08) : null,
-            gradient: isSelected && TenantBrandService.to.isWhiteLabeled
-                ? TenantBrandService.to.theme.activeNavGradient : null,
-            borderRadius: BorderRadius.circular(P2PRadius.control.r),
-          ),
+          decoration: isSelected
+              ? P2PAccentPill.decoration(radius: P2PRadius.control.r)
+              : BoxDecoration(borderRadius: BorderRadius.circular(P2PRadius.control.r)),
           child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -148,4 +135,3 @@ class _BottomNavItemState extends State<BottomNavItem>
     });
   }
 }
-
