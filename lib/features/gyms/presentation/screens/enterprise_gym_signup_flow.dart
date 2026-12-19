@@ -412,9 +412,14 @@ class _EnterpriseGymSignupFlowState extends State<EnterpriseGymSignupFlow> {
               enableSuggestions: false,
               onChanged: (_) => setState(() {}),
               decoration: InputDecoration(
-                labelText: 'Professional access code',
-                helperText: 'Use the code for ' + widget.gym.name +
-                    ' and your selected role.',
+                labelText: _selectedRole == 'Member'
+                    ? 'Gym sign-up code' : 'Professional access code',
+                helperMaxLines: 3,
+                helperText: _selectedRole == 'Member'
+                    ? 'Enter the member code from ${widget.gym.name}.'
+                    : 'Use the code for ${widget.gym.name} and your selected role.',
+                errorText: _accessCodeController.text.trim().toUpperCase().startsWith('DEMO-')
+                    ? 'Demo codes work only in the gym preview.' : null,
                 prefixIcon: const Icon(Icons.verified_user_outlined),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12.r),
@@ -435,7 +440,8 @@ class _EnterpriseGymSignupFlowState extends State<EnterpriseGymSignupFlow> {
                     borderRadius: BorderRadius.circular(12.r),
                   ),
                 ),
-                onPressed: _accessCodeController.text.trim().length >= 6
+                onPressed: _accessCodeController.text.trim().length >= 6 &&
+                    !_accessCodeController.text.trim().toUpperCase().startsWith('DEMO-')
                     ? _nextStep
                     : null,
                 child: Text(
@@ -454,6 +460,7 @@ class _EnterpriseGymSignupFlowState extends State<EnterpriseGymSignupFlow> {
     final isSelected = _selectedRole == role;
     return GestureDetector(
       onTap: () => setState(() {
+        if (_selectedRole == role) return;
         _selectedRole = role;
         _accessCodeController.clear();
       }),
