@@ -15,7 +15,9 @@ import '../widgets/tenant_image.dart';
 
 class GymApplicationScreen extends StatefulWidget {
   final EnterpriseGymModel? initialGym;
-  const GymApplicationScreen({super.key, this.initialGym});
+  final VoidCallback? onPreviewEnd;
+  const GymApplicationScreen({super.key, this.initialGym, this.onPreviewEnd});
+  bool get preview => onPreviewEnd != null;
   @override
   State<GymApplicationScreen> createState() => _GymApplicationScreenState();
 }
@@ -112,6 +114,17 @@ class _GymApplicationScreenState extends State<GymApplicationScreen> {
   @override
   void initState() {
     super.initState();
+    if (widget.preview) {
+      fields['gymName']!.text = 'Summit Fitness';
+      fields['shortCode']!.text = 'SF';
+      fields['city']!.text = 'Austin';
+      fields['state']!.text = 'TX';
+      fields['representativeName']!.text = 'Alex Johnson';
+      fields['workEmail']!.text = 'alex@example.com';
+      fields['phone']!.text = '5125550145';
+      gymType = types.first;
+      return;
+    }
     final gym = widget.initialGym;
     if (gym != null) {
       selectedBranch = gym;
@@ -237,6 +250,7 @@ class _GymApplicationScreenState extends State<GymApplicationScreen> {
           setState(() => primary.text = hex(suggested));
         }
       }
+      if (widget.preview || !mounted) return;
       final logoUrl = await EnterpriseService.instance.uploadGymLogo(picked.path);
       if (!mounted) return;
       setState(() => fields['logoUrl']!.text = logoUrl);
@@ -252,6 +266,7 @@ class _GymApplicationScreenState extends State<GymApplicationScreen> {
   }
 
   Future<void> loadGyms({bool more = false}) async {
+    if (widget.preview) return;
     final version = ++generation;
     setState(() {
       loading = true;
@@ -293,6 +308,10 @@ class _GymApplicationScreenState extends State<GymApplicationScreen> {
     if (!(form.currentState?.validate() ?? false)) return;
     if (step < 3) {
       go(step + 1);
+      return;
+    }
+    if (widget.preview) {
+      go(4);
       return;
     }
     setState(() {
@@ -354,7 +373,9 @@ class _GymApplicationScreenState extends State<GymApplicationScreen> {
       'PRICING',
     ];
     final descriptions = [
-      'Search for your gym to request a claim. If it’s not listed, submit it for a new branded gym experience.',
+      widget.preview
+          ? 'Try the gym setup with editable sample details. Nothing will be submitted.'
+          : 'Search for your gym to request a claim. If it’s not listed, submit it for a new branded gym experience.',
       'Preview your gym inside P2P. Add your logo, brand colors, and short code.',
       'Help us understand the size and scope of your gym.',
       'No monthly fee. Choose how much of your story we tell.',
@@ -438,6 +459,7 @@ class _GymApplicationScreenState extends State<GymApplicationScreen> {
                       const SizedBox(height: 30),
                     ],
                     if (step == 0) ...[
+                      if (!widget.preview) ...[
                       OutlinedButton.icon(
                         onPressed: _browseFranchises,
                         icon: const Icon(Icons.business_outlined),
@@ -460,6 +482,7 @@ class _GymApplicationScreenState extends State<GymApplicationScreen> {
                         searchLat=position.latitude;searchLng=position.longitude;addressSearch.clear();await loadGyms();
                       }),
                       if(matches.isNotEmpty)const Text('Google Maps'),
+                      ],
 
                       field(
                         'gymName',
@@ -499,7 +522,7 @@ class _GymApplicationScreenState extends State<GymApplicationScreen> {
                               : () => loadGyms(more: true),
                           child: const Text('More gyms'),
                         ),
-                      if (text('gymName').isNotEmpty &&
+                      if (!widget.preview && text('gymName').isNotEmpty &&
                           tenantId == null &&
                           !loading)
                         Container(
@@ -752,13 +775,13 @@ class _GymApplicationScreenState extends State<GymApplicationScreen> {
                             ? null
                             : (value) =>
                                   setState(() => authorized = value ?? false),
-                        title: const Text(
-                          'I am authorized to represent this gym and consent to partnership and licensing review.',
+                        title: Text(
+                          widget.preview ? 'Confirm the sample details for this demo.' : 'I am authorized to represent this gym and consent to partnership and licensing review.',
                           style: TextStyle(color: muted, fontSize: 13),
                         ),
                       ),
-                      const Text(
-                        'Submit your application first. After ownership verification, subscribe with Apple from My Applications. No payment is taken on submission.',
+                      Text(
+                        widget.preview ? 'Preview only. No application, subscription or payment will be created.' : 'Submit your application first. After ownership verification, subscribe with Apple from My Applications. No payment is taken on submission.',
                         style: TextStyle(color: muted, fontSize: 12),
                       ),
                     ],
@@ -767,8 +790,8 @@ class _GymApplicationScreenState extends State<GymApplicationScreen> {
                       const SizedBox(height: 28),
                       caption('PARTNERSHIP SUBMITTED', color: orange),
                       const SizedBox(height: 16),
-                      const Text(
-                        'You’re on your way!',
+                      Text(
+                        widget.preview ? 'Gym preview complete' : 'You’re on your way!',
                         style: TextStyle(
                           color: ink,
                           fontSize: 27,
@@ -777,7 +800,9 @@ class _GymApplicationScreenState extends State<GymApplicationScreen> {
                       ),
                       const SizedBox(height: 16),
                       Text(
-                        'Your branded preview for ${text('gymName')} is ready. Your partnership is pending review; we’ll verify ownership and licensing before activation.',
+                        widget.preview
+                            ? "Your preview for ${text('gymName')} is ready. Nothing was submitted."
+                            : 'Your branded preview for ${text('gymName')} is ready. Your partnership is pending review; we’ll verify ownership and licensing before activation.',
                         style: const TextStyle(
                           color: muted,
                           fontSize: 16,
@@ -818,8 +843,8 @@ class _GymApplicationScreenState extends State<GymApplicationScreen> {
                                     ? 'New gym application'
                                     : 'Existing gym claim',
                               ),
-                              ('Status', 'Pending review'),
-                              ('Reference', receipt ?? ''),
+                              ('Status', widget.preview ? 'Demo only' : 'Pending review'),
+                              if (!widget.preview) ('Reference', receipt ?? ''),
                             ])
                               Padding(
                                 padding: const EdgeInsets.symmetric(
@@ -871,7 +896,7 @@ class _GymApplicationScreenState extends State<GymApplicationScreen> {
                         ),
                       ),
                       onPressed: step == 4
-                          ? () => Navigator.pop(context)
+                          ? (widget.onPreviewEnd ?? () => Navigator.pop(context))
                           : valid && !sending
                           ? next
                           : null,
@@ -886,9 +911,9 @@ class _GymApplicationScreenState extends State<GymApplicationScreen> {
                             )
                           : Text(
                               step == 4
-                                  ? 'Return to P2P Fit ➜'
+                                  ? (widget.preview ? 'Back to User preview ➜' : 'Return to P2P Fit ➜')
                                   : step == 3
-                                  ? 'Submit gym application ➜'
+                                  ? (widget.preview ? 'Finish gym preview ➜' : 'Submit gym application ➜')
                                   : 'Continue ➜',
                               style: const TextStyle(
                                 fontSize: 17,
@@ -1112,7 +1137,7 @@ class _GymApplicationScreenState extends State<GymApplicationScreen> {
                 ),
                 const SizedBox(height: 5),
                 Text(
-                  uploadingLogo ? 'Uploading…' : 'JPG, PNG, or WebP. Tap to choose or replace.',
+                  uploadingLogo ? (widget.preview ? 'Preparing…' : 'Uploading…') : 'JPG, PNG, or WebP. Tap to choose or replace.',
                   style: const TextStyle(color: muted, fontSize: 13),
                 ),
               ],
@@ -1784,3 +1809,4 @@ class _GymApplicationScreenState extends State<GymApplicationScreen> {
     );
   }
 }
+

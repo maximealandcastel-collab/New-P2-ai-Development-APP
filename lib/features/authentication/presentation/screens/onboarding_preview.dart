@@ -1,3 +1,4 @@
+import 'package:pler_to_pler_app/features/gyms/presentation/screens/gym_application_screen.dart';
 import 'profile_created_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -21,14 +22,23 @@ class OnboardingPreview extends StatefulWidget {
   State<OnboardingPreview> createState() => _OnboardingPreviewState();
 }
 
+enum _Role {
+  user('User'),
+  trainer('Trainer'),
+  gym('Gym');
+
+  const _Role(this.label);
+  final String label;
+}
+
 class _OnboardingPreviewState extends State<OnboardingPreview> {
-  bool trainer = false;
+  var current = _Role.user;
   int revision = 0;
 
-  void start(bool role) {
+  void start(_Role role) {
     FocusManager.instance.primaryFocus?.unfocus();
     setState(() {
-      trainer = role;
+      current = role;
       revision++;
     });
   }
@@ -50,27 +60,33 @@ class _OnboardingPreviewState extends State<OnboardingPreview> {
                   color: Colors.orange,
                   size: 18,
                 ),
-                const SizedBox(width: 5),
-                const Flexible(
-                  child: Text(
-                    'Preview',
-                    style: TextStyle(color: Colors.white, fontSize: 12),
+                if (MediaQuery.sizeOf(context).width >= 390 &&
+                    MediaQuery.textScalerOf(context).scale(12) <= 15)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 5),
+                    child: Text(
+                      'Preview',
+                      style: TextStyle(color: Colors.white, fontSize: 12),
+                    ),
                   ),
-                ),
-                for (final role in [false, true])
+                for (final role in _Role.values)
                   Expanded(
                     child: TextButton(
                       style: TextButton.styleFrom(
-                        backgroundColor: trainer == role
+                        backgroundColor: current == role
                             ? const Color(0xffaa4600)
                             : Colors.transparent,
                         foregroundColor: Colors.white,
                         padding: EdgeInsets.zero,
                       ),
                       onPressed: () => start(role),
-                      child: Text(
-                        role ? 'Trainer' : 'User',
-                        style: const TextStyle(fontSize: 13),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          role.label,
+                          maxLines: 1,
+                          style: const TextStyle(fontSize: 13),
+                        ),
                       ),
                     ),
                   ),
@@ -78,7 +94,7 @@ class _OnboardingPreviewState extends State<OnboardingPreview> {
                   tooltip: 'Restart preview',
                   color: Colors.white,
                   icon: const Icon(Icons.refresh),
-                  onPressed: () => start(trainer),
+                  onPressed: () => start(current),
                 ),
                 IconButton(
                   tooltip: 'Return to paywall',
@@ -90,11 +106,18 @@ class _OnboardingPreviewState extends State<OnboardingPreview> {
             ),
           ),
           Expanded(
-            child: _Draft(
-              key: ValueKey(revision),
-              trainer: trainer,
-              finish: () => start(!trainer),
-            ),
+            child: current == _Role.gym
+                ? GymApplicationScreen(
+                    key: ValueKey(revision),
+                    onPreviewEnd: () => start(_Role.user),
+                  )
+                : _Draft(
+                    key: ValueKey(revision),
+                    trainer: current == _Role.trainer,
+                    finish: () => start(
+                      current == _Role.user ? _Role.trainer : _Role.gym,
+                    ),
+                  ),
           ),
         ],
       ),
