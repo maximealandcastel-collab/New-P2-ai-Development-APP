@@ -18,34 +18,53 @@ class PlatformBrandHeader extends StatelessWidget {
       final logo = tenant.logoAssetPath ?? '';
       final header = Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
-        child: Row(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            SizedBox.square(
-              dimension: compact ? 24 : 34,
-              child: TenantImage(
-                logo.isEmpty ? ImagePath.adminLogo : logo,
-                fit: BoxFit.contain,
+            Text(
+              tenant.isWhiteLabeled
+                  ? 'POWERED BY P2P FITTECH AI'
+                  : 'POWERED BY',
+              style: TextStyle(
+                fontSize: compact ? 9 : 10,
+                fontWeight: FontWeight.w600,
+                letterSpacing: 1.05,
+                height: 1.15,
+                color: const Color(0xff60636a),
               ),
             ),
-            Container(
-              margin: EdgeInsets.symmetric(horizontal: compact ? 7 : 9),
-              width: 1.5,
-              height: compact ? 14 : 20,
-              color: tenant.primaryColor,
-            ),
-            Flexible(
-              child: Text(
-                tenant.displayName,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: compact ? 13 : 16,
-                  letterSpacing: -.3,
-                  height: 1.15,
-                  fontWeight: FontWeight.w600,
-                  color: const Color(0xff161619),
+            const SizedBox(height: 3),
+            Row(
+              children: [
+                SizedBox.square(
+                  dimension: compact ? 24 : 34,
+                  child: TenantImage(
+                    logo.isEmpty ? ImagePath.adminLogo : logo,
+                    fit: BoxFit.contain,
+                  ),
                 ),
-              ),
+                Container(
+                  margin: EdgeInsets.symmetric(horizontal: compact ? 7 : 9),
+                  width: 1.5,
+                  height: compact ? 14 : 20,
+                  color: tenant.primaryColor,
+                ),
+                Flexible(
+                  child: Text(
+                    tenant.displayName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: compact ? 13 : 16,
+                      letterSpacing: -.3,
+                      height: 1.15,
+                      fontWeight: FontWeight.w600,
+                      color: const Color(0xff161619),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ],
         ),
