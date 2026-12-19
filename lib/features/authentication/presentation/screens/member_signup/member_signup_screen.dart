@@ -15,7 +15,8 @@ import 'package:pler_to_pler_app/features/gyms/data/services/enterprise_service.
 import 'package:pler_to_pler_app/features/gyms/presentation/widgets/tenant_image.dart';
 
 class MemberSignupScreen extends StatefulWidget {
-  const MemberSignupScreen({super.key, this.onPreviewContinue});
+  const MemberSignupScreen({super.key, this.onPreviewContinue, this.afterPurchase = false});
+  final bool afterPurchase;
   final ValueChanged<Map<String, dynamic>>? onPreviewContinue;
   @override
   State<MemberSignupScreen> createState() => _MemberSignupScreenState();
@@ -194,6 +195,17 @@ class _MemberSignupScreenState extends State<MemberSignupScreen> {
     };
     if (widget.onPreviewContinue != null) {
       widget.onPreviewContinue!(draft);
+      return;
+    }
+    if (widget.afterPurchase) {
+      Get.toNamed(AppRoute.signUpScreen, arguments: {
+        'purchaseRoleSelected': true,
+        'paywallPassed': true,
+        'role': 'User',
+        'memberDraft': draft,
+        if (!noGym && gym?.tenantId != null) 'tenantId': gym!.tenantId,
+        if (!noGym && gym != null) 'gymName': gym!.name,
+      });
       return;
     }
     Get.toNamed(

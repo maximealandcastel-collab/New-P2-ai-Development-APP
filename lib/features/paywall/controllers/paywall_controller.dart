@@ -1,3 +1,5 @@
+import '../presentation/screens/membership_choice.dart';
+import '../../authentication/presentation/screens/member_signup/member_signup_screen.dart';
 import 'package:pler_to_pler_app/features/subscribe/domain/restore_guard.dart';
 import 'package:pler_to_pler_app/features/subscribe/data/models/iap_verify_result_model.dart';
 import 'package:pler_to_pler_app/features/subscribe/domain/store_subscription_products.dart';
@@ -44,6 +46,8 @@ class PaywallController extends GetxController {
   bool get isPreSignup => _preSignup;
 
   void configureDestination(dynamic arguments) {
+    _choosingAccount = false;
+    _checkoutProduct = null;
     _preSignup = arguments is Map && arguments['preSignup'] == true;
     if (arguments is Map) {
       final nextRoute = arguments['nextRoute'];
@@ -73,6 +77,31 @@ class PaywallController extends GetxController {
   void continueSelfGuided() => _openDestination(_selfGuidedDestination);
 
   void _continueToTrainerSelection() => _openDestination(_paidDestination);
+
+  String? _checkoutProduct;
+  bool _choosingAccount = false;
+
+  void _openPurchasedSignup() {
+    _choosingAccount = true;
+    final args = _destinationArguments;
+    final previous = args is Map ? Map<String, dynamic>.from(args) : <String, dynamic>{};
+    Get.off(() => MembershipChoice(
+      startTrainer: previous['trainerEntry'] == true,
+      onContinue: (trainer) {
+        if (!trainer && previous['memberDraft'] == null) {
+          Get.to(() => const MemberSignupScreen(afterPurchase: true));
+          return;
+        }
+        Get.toNamed(AppRoute.signUpScreen, arguments: {
+          if (!trainer) ...previous,
+          'purchaseRoleSelected': true,
+          'trainerEntry': trainer,
+          'paywallPassed': !trainer,
+          'role': trainer ? 'Trainer' : 'User',
+        });
+      },
+    ));
+  }
 
   void closePaywall() => Get.back();
 
@@ -222,13 +251,16 @@ class PaywallController extends GetxController {
     purchaseLoading.value = true;
     try {
       final PurchaseParam param = PurchaseParam(productDetails: product);
+      _checkoutProduct = selectedId;
       final accepted = await _iap.buyNonConsumable(purchaseParam: param);
       if (!accepted) {
+        _checkoutProduct = null;
         purchaseLoading.value = false;
         purchaseError.value =
             "The purchase could not be started. Please try again.";
       }
     } catch (_) {
+      _checkoutProduct = null;
       purchaseLoading.value = false;
       purchaseError.value =
           "The purchase could not be started. Please try again.";
@@ -243,6 +275,7 @@ class PaywallController extends GetxController {
         purchase.productID,
         promotionalProductId: appliedPromoProductId.value,
       )) continue;
+      if (_choosingAccount && CacheService().get<String>('accessToken')?.isNotEmpty != true) return;
       _restoreGuard.onStoreEvent();
       switch (purchase.status) {
         case PurchaseStatus.pending:
@@ -277,12 +310,14 @@ class PaywallController extends GetxController {
           break;
 
         case PurchaseStatus.error:
+          _checkoutProduct = null;
           purchaseLoading.value = false;
           purchaseError.value =
               purchase.error?.message ?? "Purchase failed. Please try again.";
           break;
 
         case PurchaseStatus.canceled:
+          _checkoutProduct = null;
           purchaseLoading.value = false;
           break;
       }
@@ -307,7 +342,15 @@ class PaywallController extends GetxController {
         _pendingPurchase = purchase;
         await CacheService().box.put(_pendingIapKey, body);
         purchaseLoading.value = false;
-        _continueToTrainerSelection();
+        if (_choosingAccount) return false;
+        if (purchase.status == PurchaseStatus.purchased &&
+            purchase.productID == _checkoutProduct &&
+            _paidDestination == AppRoute.signUpScreen) {
+          _checkoutProduct = null;
+          _openPurchasedSignup();
+        } else {
+          _continueToTrainerSelection();
+        }
         return false; // Store transaction stays pending until server verification.
       }
 
@@ -552,6 +595,7 @@ class PaywallController extends GetxController {
 
   Future<void> restorePurchases() async {
     if (purchaseLoading.value) return;
+    _checkoutProduct = null;
     purchaseError.value = '';
     purchaseLoading.value = true;
     await _restoreGuard.run(

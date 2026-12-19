@@ -17,6 +17,7 @@ class SignUpScreen extends StatefulWidget {
 
 class _SignUpScreenState extends State<SignUpScreen> {
   late final SignUpController controller;
+  bool purchaseRoleSelected = false;
   bool obscurePassword = true;
   bool obscureConfirmPassword = true;
 
@@ -24,7 +25,9 @@ class _SignUpScreenState extends State<SignUpScreen> {
   void initState() {
     super.initState();
     controller = SignUpController.to;
-    controller.configureEntry(Get.arguments);
+    final args = Get.arguments;
+    purchaseRoleSelected = args is Map && args['purchaseRoleSelected'] == true;
+    controller.configureEntry(args);
 
   }
 
@@ -68,7 +71,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                   ),
                 ),
                 SizedBox(height: 20.h),
-                _buildRoleToggle(),
+                if (!purchaseRoleSelected) _buildRoleToggle(),
                 if (controller.gymName != null) ...[
                   SizedBox(height: 12.h),
                   ListTile(
