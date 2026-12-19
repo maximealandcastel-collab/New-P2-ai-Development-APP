@@ -20,7 +20,8 @@ import 'package:pler_to_pler_app/features/subscribe/presentation/screens/widgets
 import 'package:pler_to_pler_app/widgets/widgets.dart';
 
 class ProfileScreen extends StatelessWidget {
-  const ProfileScreen({super.key});
+  const ProfileScreen({super.key, this.menuClients});
+  final VoidCallback? menuClients;
 
   @override
   Widget build(BuildContext context) {
@@ -36,6 +37,12 @@ class ProfileScreen extends StatelessWidget {
       final isLoading = controller.loadingState.isLoading;
       final trainer = controller.trainerData;
 
+      if (menuClients != null) {
+        return CustomScrollView(slivers: [
+          if (isLoading) ...TrainerProfileShimmer.contentSlivers()
+          else ..._buildSlivers(context, trainer, controller),
+        ]);
+      }
       final name = trainer?.name?.trim() ?? '';
       return AccountInset(
         child: Scaffold(
@@ -158,6 +165,10 @@ class ProfileScreen extends StatelessWidget {
               // requires a ClientInvoiceModel argument; opening it with none threw
               // a TypeError. The clients *list* is the Clients tab.
               () {
+                if (menuClients != null) {
+                  menuClients!();
+                  return;
+                }
                 Get.until(
                   (route) => route.settings.name == AppRoute.bottonNavBar,
                 );

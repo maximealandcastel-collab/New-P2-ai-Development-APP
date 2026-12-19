@@ -71,6 +71,7 @@ void main() {
 
     // The screen really rendered, rather than passing by rendering nothing.
     expect(find.text('Admin Dashboard'), findsOneWidget);
+    expect(find.text('P2P FitTech AI'), findsNothing);
     expect(find.text('Total Trainers'), findsWidgets);
     expect(
       tester

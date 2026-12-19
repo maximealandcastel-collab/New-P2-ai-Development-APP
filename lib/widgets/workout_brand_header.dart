@@ -1,3 +1,8 @@
+import 'package:pler_to_pler_app/features/bottom_nav_bar/presentation/bottom_nav_bar.dart';
+import 'package:pler_to_pler_app/features/profile/presentation/screens/trainer_profile_screen.dart';
+import 'package:pler_to_pler_app/features/settings/presentation/settings_screen.dart';
+import 'package:pler_to_pler_app/core/routes/app_routes.dart';
+import 'package:pler_to_pler_app/widgets/account_summary.dart';
 import 'package:get/get.dart';
 import 'package:pler_to_pler_app/features/bottom_nav_bar/presentation/controller/bottom_nav_bar_controller.dart';
 import 'package:pler_to_pler_app/features/bottom_nav_bar/data/models/nav_item_model.dart';
@@ -16,7 +21,7 @@ class PlatformBrandHeader extends StatelessWidget {
     builder: (context, _, __) {
       final tenant = TenantBrandService.to;
       final logo = tenant.logoAssetPath ?? '';
-      final header = Padding(
+      final identity = Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -71,6 +76,18 @@ class PlatformBrandHeader extends StatelessWidget {
           ],
         ),
       );
+      final header = Semantics(
+        button: true,
+        label: 'Account menu',
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: openBrandAccountMenu,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 44),
+            child: identity,
+          ),
+        ),
+      );
       // The member home already shows the complete gym identity below the greeting.
       if (compact ||
           !tenant.isWhiteLabeled ||
@@ -89,4 +106,116 @@ class PlatformBrandHeader extends StatelessWidget {
       });
     },
   );
+}
+
+RawDialogRoute<void>? _menuRoute;
+
+void openBrandAccountMenu() {
+  final existing = _menuRoute;
+  if (existing != null && existing.isActive) {
+    if (existing.isCurrent) {
+      existing.navigator?.pop();
+      return;
+    }
+    existing.navigator?.removeRoute(existing);
+  }
+  final shell = BottomNavBarMain.currentShell;
+  final navigator = shell?.navigator;
+  if (shell == null ||
+      !shell.isActive ||
+      navigator == null ||
+      !Get.isRegistered<BottomNavBarController>())
+    return;
+  final tabs = BottomNavBarController.to;
+  void go(NavItemId id) {
+    if (!shell.isActive) return;
+    final index = tabs.indexOfTab(id);
+    if (index < 0) return;
+    navigator.popUntil((route) => identical(route, shell) || route.isFirst);
+    if (shell.isCurrent) tabs.onChange(index);
+  }
+
+  final route = RawDialogRoute<void>(
+    barrierDismissible: true,
+    barrierLabel: 'Close account menu',
+    barrierColor: const Color(0x42000000),
+    transitionDuration: const Duration(milliseconds: 200),
+    transitionBuilder: (_, animation, __, child) => SizeTransition(
+      axisAlignment: -1,
+      sizeFactor: animation.drive(CurveTween(curve: Curves.easeOutCubic)),
+      child: child,
+    ),
+    pageBuilder: (context, _, __) {
+      final style = AccountSummary.of(context);
+      return SafeArea(
+        top: false,
+        child: Align(
+          alignment: Alignment.topLeft,
+          child: FractionallySizedBox(
+            heightFactor: .89,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 480),
+              child: Material(
+                color: Colors.white,
+                elevation: 10,
+                borderRadius: const BorderRadius.vertical(
+                  bottom: Radius.circular(22),
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: Column(
+                  children: [
+                    Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        TextButton.icon(
+                          icon: Icon(Icons.home_outlined, color: style.accent),
+                          label: Text('Home', style: style.style(14, true)),
+                          onPressed: () => go(NavItemId.home),
+                        ),
+
+                        TextButton.icon(
+                          icon: Icon(
+                            Icons.settings_outlined,
+                            color: style.accent,
+                          ),
+                          label: Text('Settings', style: style.style(14, true)),
+                          onPressed: () {
+                            navigator.pop();
+                            if (Get.currentRoute != AppRoute.settingsScreen) {
+                              Get.toNamed(AppRoute.settingsScreen);
+                            }
+                          },
+                        ),
+                        IconButton(
+                          tooltip: 'Close menu',
+                          icon: const Icon(Icons.close),
+                          onPressed: () => navigator.pop(),
+                        ),
+                      ],
+                    ),
+                    Expanded(
+                      child: Obx(() {
+                        final selection = tabs.selectedIndex;
+                        if (selection >= 0 && tabs.clientsTabIndex >= 0) {
+                          return ProfileScreen(
+                            menuClients: () => go(NavItemId.clients),
+                          );
+                        }
+                        return const SettingsScreen(embedded: true);
+                      }),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    },
+  );
+  _menuRoute = route;
+  navigator.push(route).whenComplete(() {
+    if (identical(_menuRoute, route)) _menuRoute = null;
+  });
 }

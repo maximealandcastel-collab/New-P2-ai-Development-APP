@@ -191,29 +191,6 @@ class ProfileCreatedScreen extends StatelessWidget {
                           mainAxisSize: MainAxisSize.min,
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            Image.asset(
-                              'assets/images/logo.png',
-                              height: compact ? 48 : 64,
-                              excludeFromSemantics: true,
-                            ),
-                            const Text.rich(
-                              TextSpan(
-                                text: 'P2P ',
-                                children: [
-                                  TextSpan(
-                                    text: 'FitTech AI',
-                                    style: TextStyle(color: _orange),
-                                  ),
-                                ],
-                              ),
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontSize: 19,
-                                fontWeight: FontWeight.w800,
-                                color: _ink,
-                              ),
-                            ),
-                            SizedBox(height: compact ? 22 : 34),
                             _portrait(compact ? 128 : 166),
                             const SizedBox(height: 24),
                             const Text.rich(

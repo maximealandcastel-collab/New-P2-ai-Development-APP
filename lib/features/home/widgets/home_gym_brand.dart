@@ -1,3 +1,4 @@
+import 'package:pler_to_pler_app/widgets/workout_brand_header.dart';
 import 'package:pler_to_pler_app/core/themes/app_typography.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -48,11 +49,15 @@ class HomeGymBrand extends StatelessWidget {
                       ],
                     ),
                     child: Semantics(
-                      image: true,
-                      label: '${brand.displayName} logo',
-                      child: TenantImage(
-                        brand.logoAssetPath,
-                        fit: BoxFit.contain,
+                      button: true,
+                      label: '${brand.displayName} account menu',
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: openBrandAccountMenu,
+                        child: TenantImage(
+                          brand.logoAssetPath,
+                          fit: BoxFit.contain,
+                        ),
                       ),
                     ),
                   ),

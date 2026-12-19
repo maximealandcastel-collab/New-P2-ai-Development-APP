@@ -3,7 +3,6 @@ import 'package:pler_to_pler_app/widgets/trainer_portraits.dart';
 import 'package:pler_to_pler_app/features/authentication/presentation/screens/onboarding_preview.dart';
 import 'package:pler_to_pler_app/core/themes/app_typography.dart';
 import 'package:pler_to_pler_app/core/themes/brand_colors.dart';
-import 'package:pler_to_pler_app/features/gyms/presentation/widgets/tenant_image.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:pler_to_pler_app/core/services/tenant_brand_service.dart';
@@ -160,7 +159,6 @@ class _PaywallScreenState extends State<PaywallScreen> {
       : _orange;
 
   Widget _header(BuildContext context) {
-    final tenant = TenantBrandService.to;
     final accent = _accent(context);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
@@ -178,61 +176,10 @@ class _PaywallScreenState extends State<PaywallScreen> {
               icon: const Icon(Icons.arrow_back_rounded, size: 21, color: _ink),
             ),
           ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: Row(
-                children: [
-                  if (tenant.isWhiteLabeled)
-                    SizedBox.square(
-                      dimension: 33,
-                      child: ClipOval(
-                        child: TenantImage(
-                          tenant.logoAssetPath ?? 'assets/images/app_logo.png',
-                        ),
-                      ),
-                    )
-                  else
-                    Image.asset(
-                      'assets/images/logo.png',
-                      width: 38,
-                      height: 38,
-                      fit: BoxFit.contain,
-                      excludeFromSemantics: true,
-                    ),
-                  SizedBox(width: tenant.isWhiteLabeled ? 7 : 4),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        tenant.displayName,
-                        style: const TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w900,
-                          color: _ink,
-                        ),
-                      ),
-                      if (!tenant.isWhiteLabeled)
-                        Text(
-                          'TECH AI',
-                          style: TextStyle(
-                            color: accent,
-                            fontSize: 9,
-                            letterSpacing: 1.2,
-                            fontWeight: FontWeight.w900,
-                          ),
-                        ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ),
+          const Spacer(),
           if (controller.isPreSignup) ...[
             const SizedBox(width: 8),
-            Flexible(
+            Flexible(flex: 2,
               child: OutlinedButton(
                 onPressed: _trainerSignup,
                 style: OutlinedButton.styleFrom(

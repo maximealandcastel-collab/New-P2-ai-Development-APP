@@ -2,7 +2,6 @@ import 'package:pler_to_pler_app/core/themes/p2p_design_tokens.dart';
 import 'package:pler_to_pler_app/core/helpers/toast_message_helper.dart';
 import 'package:pler_to_pler_app/core/themes/app_typography.dart';
 import 'package:flutter/material.dart';
-import 'package:pler_to_pler_app/core/services/tenant_brand_service.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:pler_to_pler_app/core/routes/app_routes.dart';
@@ -15,7 +14,6 @@ import 'dart:typed_data';
 import 'package:share_plus/share_plus.dart';
 import 'package:intl/intl.dart';
 import 'package:pler_to_pler_app/widgets/account_summary.dart';
-import 'package:pler_to_pler_app/features/gyms/presentation/widgets/tenant_image.dart';
 import 'package:pler_to_pler_app/features/gyms/data/services/enterprise_service.dart';
 
 const _border = Color(0xffe6e6ea),
@@ -261,7 +259,6 @@ class _Dashboard extends State<AdminDashboardScreen> {
     valueListenable: EnterpriseService.instance.active,
     builder: (ctx, session, _) {
       menu = AccountSummary.of(ctx);
-      final tenant = TenantBrandService.to.activeBrand;
       return Scaffold(
         backgroundColor: Colors.white,
         body: SafeArea(
@@ -318,30 +315,8 @@ class _Dashboard extends State<AdminDashboardScreen> {
                           ]),
                         ),
                       ),
-                      TenantImage(
-                        tenant?.logoAssetPath ??
-                            (menu.tokens == null
-                                ? 'assets/images/p2p_admin_logo.png'
-                                : ''),
-                        width: 38,
-                        height: 38,
-                        fit: BoxFit.contain,
-                      ),
-                      const SizedBox(width: 5),
                       Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              tenant?.displayName ??
-                                  (menu.tokens == null
-                                      ? 'P2P FitTech AI'
-                                      : 'Gym'),
-                              style: type(15, true),
-                            ),
-                            Text('Admin Dashboard', style: type(11)),
-                          ],
-                        ),
+                        child: Text('Admin Dashboard', style: type(16, true)),
                       ),
                       button(
                         Icons.search,

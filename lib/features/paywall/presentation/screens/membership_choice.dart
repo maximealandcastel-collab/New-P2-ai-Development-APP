@@ -31,54 +31,6 @@ class _MembershipChoiceState extends State<MembershipChoice> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        Image.asset(
-                          'assets/images/logo.png',
-                          width: 43,
-                          height: 43,
-                        ),
-                        Container(
-                          width: 1,
-                          height: 32,
-                          color: accent,
-                          margin: const EdgeInsets.symmetric(horizontal: 9),
-                        ),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text.rich(
-                                TextSpan(
-                                  text: 'P2P ',
-                                  children: [
-                                    TextSpan(
-                                      text: 'FitTech AI',
-                                      style: TextStyle(color: accent),
-                                    ),
-                                  ],
-                                ),
-                                style: const TextStyle(
-                                  color: ink,
-                                  fontSize: 19,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              const Text(
-                                'POWERED BY P2P FITTECH AI',
-                                style: TextStyle(
-                                  fontSize: 8,
-                                  letterSpacing: 1.5,
-                                  fontWeight: FontWeight.w600,
-                                  color: muted,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
                     SizedBox(
                       height: (MediaQuery.sizeOf(context).height * .073).clamp(
                         28.0,

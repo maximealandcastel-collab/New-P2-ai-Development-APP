@@ -32,8 +32,33 @@ import 'package:pler_to_pler_app/features/bottom_nav_bar/presentation/widgets/bo
 ///   subscriber → userNavItems    (Home · History · Gyms · Contents · Trainer)
 ///   affiliate  → userNavItems + Earnings tab
 ///   admin      → adminNavItems   (trainer tabs + Admin analytics)
-class BottomNavBarMain extends StatelessWidget {
+class BottomNavBarMain extends StatefulWidget {
   const BottomNavBarMain({super.key});
+
+  // Track the actual shell, including unnamed routes opened with Get.offAll.
+  static ModalRoute<dynamic>? currentShell;
+
+  @override
+  State<BottomNavBarMain> createState() => _BottomNavBarMainState();
+}
+
+class _BottomNavBarMainState extends State<BottomNavBarMain> {
+  ModalRoute<dynamic>? _route;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _route = ModalRoute.of(context);
+    if (_route?.isCurrent == true) BottomNavBarMain.currentShell = _route;
+  }
+
+  @override
+  void dispose() {
+    if (identical(BottomNavBarMain.currentShell, _route)) {
+      BottomNavBarMain.currentShell = null;
+    }
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {

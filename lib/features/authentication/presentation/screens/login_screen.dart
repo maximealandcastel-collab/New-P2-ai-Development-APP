@@ -7,7 +7,6 @@ import 'package:get/get.dart';
 import 'package:pler_to_pler_app/core/enums/loading_state.dart';
 import 'package:pler_to_pler_app/core/routes/app_routes.dart';
 import 'package:pler_to_pler_app/core/themes/p2p_design_tokens.dart';
-import 'package:pler_to_pler_app/core/utils/assets.gen.dart';
 import 'package:pler_to_pler_app/features/authentication/presentation/controllers/login_controller.dart';
 
 class LoginScreen extends StatelessWidget {
@@ -271,69 +270,12 @@ class _BrandHeader extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            Image.asset(
-              Assets.images.logo.path,
-              width: 54.w,
-              height: 54.w,
-              fit: BoxFit.contain,
-            ),
-            SizedBox(width: 10.w),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                RichText(
-                  text: TextSpan(
-                    style: TextStyle(
-                      fontSize: 23.sp,
-                      height: 1,
-                      fontWeight: FontWeight.w700,
-                      color: const Color(0xFF080A12),
-                    ),
-                    children: [
-                      const TextSpan(text: 'P2P '),
-                      TextSpan(
-                        text: 'FIT',
-                        style: TextStyle(color: primary),
-                      ),
-                    ],
-                  ),
-                ),
-                SizedBox(height: 7.h),
-                Text(
-                  'T E C H    A I',
-                  style: TextStyle(
-                    fontSize: 8.sp,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: 3.5,
-                    color: const Color(0xFF181A22),
-                  ),
-                ),
-              ],
-            ),
-            const Spacer(),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Text(
-                  'A\nS T R O N G E R\nY O U\nT O G E T H E R',
-                  textAlign: TextAlign.right,
-                  style: TextStyle(
-                    fontSize: 6.5.sp,
-                    height: 1.42,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: 1.25,
-                    color: const Color(0xFF343640),
-                  ),
-                ),
-                SizedBox(height: 5.h),
-                Container(width: 28.w, height: 2.h, color: primary),
-              ],
-            ),
-          ],
+        Text(
+          'A STRONGER YOU TOGETHER',
+          style: TextStyle(fontSize: 10.sp, fontWeight: FontWeight.w600, letterSpacing: 1.25),
         ),
+        SizedBox(height: 5.h),
+        Container(width: 28.w, height: 2.h, color: primary),
         SizedBox(height: 9.h),
         Text(
           'F I T N E S S   ·   P E O P L E   ·   P R O G R E S S',

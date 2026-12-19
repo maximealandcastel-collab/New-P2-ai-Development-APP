@@ -20,7 +20,8 @@ import 'package:pler_to_pler_app/features/privacy/presentation/screens/legal_pri
 import 'package:pler_to_pler_app/features/settings/presentation/widgets/confirmation_dialog.dart';
 
 class SettingsScreen extends StatefulWidget {
-  const SettingsScreen({super.key});
+  const SettingsScreen({super.key, this.embedded = false});
+  final bool embedded;
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -124,13 +125,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ),
       ),
     );
-    return AccountInset(
-      child: Scaffold(
+    final page = Scaffold(
         backgroundColor: Colors.white,
         body: SafeArea(
           child: Column(
             children: [
-              Padding(
+              if (!widget.embedded) Padding(
                 padding: const EdgeInsets.fromLTRB(12, 4, 12, 6),
                 child: Row(
                   children: [
@@ -376,8 +376,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ],
           ),
         ),
-      ),
-    );
+      );
+    return widget.embedded ? page : AccountInset(child: page);
   }
 
   bool expanded = false;
