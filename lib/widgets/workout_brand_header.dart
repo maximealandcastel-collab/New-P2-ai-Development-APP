@@ -1,3 +1,6 @@
+import 'package:get/get.dart';
+import 'package:pler_to_pler_app/features/bottom_nav_bar/presentation/controller/bottom_nav_bar_controller.dart';
+import 'package:pler_to_pler_app/features/bottom_nav_bar/data/models/nav_item_model.dart';
 import 'package:flutter/material.dart';
 import 'package:pler_to_pler_app/core/services/tenant_brand_service.dart';
 import 'package:pler_to_pler_app/core/utils/constants/image_path.dart';
@@ -13,7 +16,7 @@ class PlatformBrandHeader extends StatelessWidget {
     builder: (context, _, __) {
       final tenant = TenantBrandService.to;
       final logo = tenant.logoAssetPath ?? '';
-      return Padding(
+      final header = Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
         child: Row(
           children: [
@@ -47,6 +50,22 @@ class PlatformBrandHeader extends StatelessWidget {
           ],
         ),
       );
+      // The member home already shows the complete gym identity below the greeting.
+      if (compact ||
+          !tenant.isWhiteLabeled ||
+          !Get.isRegistered<BottomNavBarController>())
+        return header;
+      final tabs = BottomNavBarController.to;
+      return Obx(() {
+        final selected = tabs.selectedIndex;
+        final items = tabs.navItems;
+        final memberHome =
+            items.any((item) => item.id == NavItemId.history) &&
+            selected >= 0 &&
+            selected < items.length &&
+            items[selected].id == NavItemId.home;
+        return memberHome ? const SizedBox.shrink() : header;
+      });
     },
   );
 }

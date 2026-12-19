@@ -1,3 +1,4 @@
+import 'package:pler_to_pler_app/core/utils/helpers/prefs_helper.dart';
 import 'package:pler_to_pler_app/core/themes/app_typography.dart';
 import 'package:pler_to_pler_app/core/constants/enterprise_flags.dart';
 import 'package:pler_to_pler_app/features/gyms/data/models/legacy_kmf_configuration.dart';
@@ -109,7 +110,16 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
                   ]),
                 ),
                 SizedBox(height: 8.h),
-                _DailyWorkoutCalendar(key: _calendarKey),
+                ValueListenableBuilder(
+                  valueListenable: EnterpriseService.instance.active,
+                  builder: (context, _, __) {
+                    final id = TenantBrandService.to.activeBrand?.tenantId;
+                    return _CalendarMode(
+                      key: ValueKey(id), gymId: id,
+                      child: _DailyWorkoutCalendar(key: _calendarKey),
+                    );
+                  },
+                ),
                 _HomeWatchData(key: _watchKey),
                 SizedBox(height: 16.h),
                 const _GymsCard(),
@@ -139,6 +149,8 @@ class _AchievementsPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final gym = TenantBrandService.to.activeBrand;
+    final accent = gym?.primaryColor ?? _gold;
     return Padding(
       padding: EdgeInsets.zero,
       child: Align(
@@ -151,13 +163,18 @@ class _AchievementsPill extends StatelessWidget {
             child: Ink(
               decoration: BoxDecoration(
                 color: _goldSoft,
+                gradient: gym == null ? null : LinearGradient(colors: [
+                  Color.lerp(Colors.black, accent, .12)!,
+                  Color.lerp(Colors.black, accent, .38)!,
+                ]),
+                boxShadow: gym == null ? null : [BoxShadow(color: accent.withOpacity(.2),blurRadius:14,offset:const Offset(0,5))],
                 borderRadius: BorderRadius.circular(18.r),
-                border: Border.all(color: _gold.withOpacity(0.18)),
+                border: Border.all(color: accent.withOpacity(0.18)),
               ),
               child: InkWell(
                 borderRadius: BorderRadius.circular(18.r),
-                splashColor: _gold.withOpacity(0.12),
-                highlightColor: _gold.withOpacity(0.06),
+                splashColor: accent.withOpacity(0.12),
+                highlightColor: accent.withOpacity(0.06),
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute(
                     builder: (_) => const AchievementsScreen(),
@@ -165,13 +182,13 @@ class _AchievementsPill extends StatelessWidget {
                 ),
                 child: Padding(
                   padding:
-                      EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
+                      EdgeInsets.symmetric(horizontal: 12.w, vertical: gym == null ? 8.h : 11.h),
                   child: Row(
-                    mainAxisSize: MainAxisSize.min,
+                    mainAxisSize: gym == null ? MainAxisSize.min : MainAxisSize.max, mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Icon(
                         Icons.emoji_events_rounded,
-                        color: _gold,
+                        color: gym == null ? _gold : Color.lerp(accent,Colors.white,.45),
                         size: 16.sp,
                       ),
                       SizedBox(width: 6.w),
@@ -180,7 +197,7 @@ class _AchievementsPill extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          color: _ink,
+                          color: gym == null ? _ink : Colors.white,
                           fontSize: 11.sp,
                           fontWeight: FontWeight.w600,
                         ),
@@ -191,12 +208,12 @@ class _AchievementsPill extends StatelessWidget {
                         height: 21.w,
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.85),
+                          color: Colors.white.withOpacity(gym == null ? .85 : .13),
                           shape: BoxShape.circle,
                         ),
                         child: Icon(
-                          Icons.workspace_premium_rounded,
-                          color: _gold,
+                          gym == null ? Icons.workspace_premium_rounded : Icons.chevron_right_rounded,
+                          color: gym == null ? _gold : Color.lerp(accent,Colors.white,.45),
                           size: 14.sp,
                         ),
                       ),
@@ -230,6 +247,8 @@ class _ConnectWatchPill extends StatelessWidget {
         label: connected ? 'Manage connected watch' : 'Connect a watch and sync data',
         child: Material(
           color: Colors.white,
+          elevation: TenantBrandService.to.isWhiteLabeled ? 5 : 0,
+          shadowColor: Colors.black26,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(18.r),
             side: BorderSide(color: accent.withOpacity(0.28)),
@@ -258,7 +277,7 @@ class _ConnectWatchPill extends StatelessWidget {
                 SizedBox(width: 7.w),
                 Expanded(child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
+                  mainAxisSize: gym == null ? MainAxisSize.min : MainAxisSize.max, mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(connected ? 'Watch connected' : 'Connect Watch',
                       maxLines: 1, overflow: TextOverflow.ellipsis,
@@ -413,6 +432,51 @@ class _SectionTitle extends StatelessWidget {
 }
 
 // ─── Daily workout progress calendar ─────────────────────────────────────────
+
+class _CalendarMode extends StatefulWidget {
+  const _CalendarMode({super.key,required this.gymId,required this.child});
+  final String? gymId;
+  final Widget child;
+  @override
+  State<_CalendarMode> createState()=>_CalendarModeState();
+}
+class _CalendarModeState extends State<_CalendarMode> {
+  bool dark=false, changed=false;
+  String get storageKey=>'calendar.dark.v1.${widget.gymId}';
+  @override
+  void initState(){
+    super.initState();
+    if(widget.gymId!=null) restore();
+  }
+  Future<void> restore() async {
+    try {
+      final saved=await PrefsHelper.getBool(storageKey);
+      if(mounted && !changed) setState(()=>dark=saved);
+    } catch (_) { /* Keep light mode if device storage is unavailable. */ }
+  }
+  Future<void> toggle() async {
+    setState(() {changed=true; dark=!dark;});
+    try {await PrefsHelper.setBool(storageKey,dark);} catch (_) {
+      if(mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Calendar preference could not be saved.')));
+    }
+  }
+  @override
+  Widget build(BuildContext context)=>_CalendarPalette(dark:dark,toggle:widget.gymId==null?null:toggle, child:widget.child);
+}
+class _CalendarPalette extends InheritedWidget {
+  const _CalendarPalette({required this.dark, required this.toggle, required super.child});
+  final bool dark;
+  final VoidCallback? toggle;
+  static _CalendarPalette of(BuildContext context)=>context.dependOnInheritedWidgetOfExactType<_CalendarPalette>()!;
+  @override
+  bool updateShouldNotify(_CalendarPalette old)=>dark!=old.dark || toggle!=old.toggle;
+  Color get accent {
+    final color=TenantBrandService.to.primaryColor;
+    if(!TenantBrandService.to.isWhiteLabeled) return color;
+    final hue=HSLColor.fromColor(color);
+    return hue.withLightness(dark ? .68 : .30).toColor();
+  }
+}
 class _DailyWorkoutCalendar extends StatefulWidget {
   const _DailyWorkoutCalendar({super.key});
 
@@ -421,12 +485,6 @@ class _DailyWorkoutCalendar extends StatefulWidget {
 }
 
 class _DailyWorkoutCalendarState extends State<_DailyWorkoutCalendar> {
-  Color get _accent => TenantBrandService.to.primaryColor;
-  static const _surface = Color(0xFFFAFAFA);
-  static const _ink = Color(0xFF171717);
-  static const _muted = Color(0xFF777777);
-  static const _line = Color(0xFFE9E9E9);
-
   late DateTime _weekStart;
   late DateTime _selectedDate;
   Map<String, _WorkoutDayProgress> _progressByDate =
@@ -582,6 +640,13 @@ class _DailyWorkoutCalendarState extends State<_DailyWorkoutCalendar> {
   @override
   Widget build(BuildContext context) {
     final today = _dateOnly(DateTime.now());
+    final palette = _CalendarPalette.of(context);
+    final dark = palette.dark;
+    final _accent = palette.accent;
+    final _ink = dark ? Colors.white : const Color(0xff171717);
+    final _muted = dark ? Colors.white70 : const Color(0xff64656a);
+    final _line = dark ? Colors.white12 : const Color(0xffe9e9e9);
+    final _surface = dark ? Colors.white.withOpacity(.055) : const Color(0xfffafafa);
     final selectedProgress = _progressFor(_selectedDate);
     final isTodaySelected = _isSameDate(_selectedDate, today);
 
@@ -590,11 +655,16 @@ class _DailyWorkoutCalendarState extends State<_DailyWorkoutCalendar> {
       padding: EdgeInsets.fromLTRB(14.w, 18.h, 14.w, 16.h),
       decoration: BoxDecoration(
         color: Colors.white,
+        gradient: dark ? RadialGradient(center:const Alignment(1.1,1.5),radius:1.35,colors:[
+          Color.lerp(const Color(0xff071015),_accent,.42)!,
+          Color.lerp(const Color(0xff050b10),_accent,.065)!,
+          Color.lerp(const Color(0xff050b10),_accent,.11)!,
+        ],stops:const [0,.56,1]) : null,
         borderRadius: BorderRadius.circular(24.r),
         border: Border.all(color: _line),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.045),
+            color: Colors.black.withOpacity(dark ? .18 : .055),
             blurRadius: 22,
             offset: const Offset(0, 8),
           ),
@@ -611,7 +681,7 @@ class _DailyWorkoutCalendarState extends State<_DailyWorkoutCalendar> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Daily workout progress',
+                      'Daily Workout Progress',
                       style: TextStyle(
                         fontSize: 18.sp,
                         height: 1.15,
@@ -672,7 +742,10 @@ class _DailyWorkoutCalendarState extends State<_DailyWorkoutCalendar> {
                   ),
                 ),
               ),
-              SizedBox(width: 8.w),
+              if(palette.toggle != null)
+                IconButton(tooltip: dark ? 'Use light calendar' : 'Use dark calendar',
+                  onPressed: palette.toggle, icon:Icon(dark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,color:_accent,size:20)),
+              SizedBox(width: 4.w),
               Semantics(
                 button: true,
                 label: 'Return to today',
@@ -686,7 +759,7 @@ class _DailyWorkoutCalendarState extends State<_DailyWorkoutCalendar> {
                     ),
                     decoration: BoxDecoration(
                       color: isTodaySelected
-                          ? TenantBrandService.to.theme.surfaceTint
+                          ? dark ? _accent.withOpacity(.14) : TenantBrandService.to.theme.surfaceTint
                           : _surface,
                       borderRadius: BorderRadius.circular(10.r),
                       border: Border.all(
@@ -726,7 +799,7 @@ class _DailyWorkoutCalendarState extends State<_DailyWorkoutCalendar> {
             decoration: BoxDecoration(
               color: _surface,
               borderRadius: BorderRadius.circular(13.r),
-              border: Border.all(color: const Color(0xFFF0F0F0)),
+              border: Border.all(color: _line),
             ),
             child: Row(
               children: [
@@ -810,6 +883,7 @@ class _CalendarIconButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final dark = _CalendarPalette.of(context).dark;
     return Semantics(
       button: true,
       label: label,
@@ -820,14 +894,14 @@ class _CalendarIconButton extends StatelessWidget {
           width: 34.w,
           height: 34.w,
           decoration: BoxDecoration(
-            color: const Color(0xFFFAFAFA),
+            color: dark ? Colors.white10 : const Color(0xFFFAFAFA),
             borderRadius: BorderRadius.circular(11.r),
-            border: Border.all(color: const Color(0xFFE9E9E9)),
+            border: Border.all(color: dark ? Colors.white12 : const Color(0xFFE9E9E9)),
           ),
           child: Icon(
             icon,
             size: 19.sp,
-            color: const Color(0xFF202020),
+            color: dark ? Colors.white : const Color(0xFF202020),
           ),
         ),
       ),
@@ -852,7 +926,7 @@ class _CalendarDayCard extends StatelessWidget {
     required this.onTap,
   });
 
-  Color get _accent => TenantBrandService.to.primaryColor;
+
 
   static const _weekdayLabels = [
     'MON',
@@ -866,8 +940,11 @@ class _CalendarDayCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final selectedColor = isSelected ? _accent : const Color(0xFF202020);
-    final backgroundColor = isSelected
+    final palette = _CalendarPalette.of(context);
+    final dark = palette.dark;
+    final _accent = palette.accent;
+    final selectedColor = isSelected ? _accent : dark ? Colors.white : const Color(0xFF202020);
+    final backgroundColor = dark ? (isSelected ? _accent.withOpacity(.17) : Colors.white.withOpacity(.075)) : isSelected
         ? TenantBrandService.to.theme.surfaceTint
         : Colors.white;
     final extraHeight =
@@ -890,7 +967,7 @@ class _CalendarDayCard extends StatelessWidget {
             color: backgroundColor,
             borderRadius: BorderRadius.circular(16.r),
             border: Border.all(
-              color: isSelected ? _accent : const Color(0xFFE9E9E9),
+              color: isSelected ? _accent : dark ? Colors.white12 : const Color(0xFFE9E9E9),
             ),
           ),
           child: Column(
@@ -904,7 +981,7 @@ class _CalendarDayCard extends StatelessWidget {
                   letterSpacing: 0.25,
                   color: isSelected || isToday
                       ? _accent
-                      : const Color(0xFF7A7A7A),
+                      : dark ? Colors.white : const Color(0xFF7A7A7A),
                 ),
               ),
               _CalendarTileLabel(
@@ -922,7 +999,7 @@ class _CalendarDayCard extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 9.2.sp,
                   fontWeight: FontWeight.w400,
-                  color: const Color(0xFF888888),
+                  color: dark ? Colors.white70 : const Color(0xFF737373),
                 ),
               ),
               _ProgressPill(progress: progress, isSelected: isSelected),
@@ -961,7 +1038,8 @@ class _ProgressPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isPerfect = progress.completed == progress.total && progress.total > 0;
-    final statusColor = progress.statusColor;
+    final palette = _CalendarPalette.of(context);
+    final statusColor = palette.dark ? (progress.completed==0 ? Colors.white : palette.accent) : progress.statusColor;
 
     return Container(
       width: double.infinity,
