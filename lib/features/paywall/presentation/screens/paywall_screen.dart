@@ -127,12 +127,8 @@ class _PaywallScreenState extends State<PaywallScreen> {
                           'The complete transformation',
                           'Everything in Personal Trainer plus dedicated nutrition coaching.',
                         ),
-                        if (controller.isPreSignup) ...[
-                          const SizedBox(height: 14),
-                          _trainerBanner(context),
-                        ],
                         const SizedBox(height: 16),
-                        KeyedSubtree(key: _checkoutKey, child: _cta(context)),
+                        KeyedSubtree(key: _checkoutKey, child: _purchaseDetails(context)),
                         const SizedBox(height: 16),
                         _trainerProof(context),
                         const SizedBox(height: 20),
@@ -598,10 +594,18 @@ class _PaywallScreenState extends State<PaywallScreen> {
         button: true,
         selected: selected,
         child: GestureDetector(
-          onTap: controller.purchaseLoading.value
+          onTap: controller.purchaseLoading.value || controller.accessCodeLoading.value
               ? null
               : () {
-                  controller.selectedTier.value = index;
+                  if (free) {
+                    controller.selectedTier.value = 0;
+                    controller.continueSelfGuided();
+                    return;
+                  }
+                  if (!controller.hasPromo) {
+                    controller.selectedTier.value = index;
+                    controller.upgradeNow();
+                  }
                   _show(_checkoutKey);
                 },
           child: Stack(
@@ -806,132 +810,10 @@ class _PaywallScreenState extends State<PaywallScreen> {
     });
   }
 
-  Widget _trainerBanner(BuildContext context) {
-    final colors = BrandColors.of(context);
-    return DecoratedBox(
-      decoration: P2PAccentPill.appliesToCurrentBrand ? P2PAccentPill.decoration(radius: 19) : BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [colors.primary, colors.dark],
-        ),
-        borderRadius: BorderRadius.circular(19),
-        boxShadow: const [_shadow],
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: _trainerSignup,
-          borderRadius: BorderRadius.circular(19),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 12),
-            child: Row(
-              children: [
-                const Icon(
-                  Icons.person_add_alt_1_rounded,
-                  size: 27,
-                  color: Colors.white,
-                ),
-                Container(
-                  width: 1,
-                  height: 40,
-                  margin: const EdgeInsets.symmetric(horizontal: 10),
-                  color: Colors.white60,
-                ),
-                Expanded(
-                  flex: 3,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Become a ${TenantBrandService.to.isWhiteLabeled ? TenantBrandService.to.displayName : 'P2P'} Trainer',
-                        style: const TextStyle(
-                          fontSize: 15,
-                          height: 1.1,
-                          fontWeight: FontWeight.w900,
-                          color: Colors.white,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      const Text(
-                        'Grow your business. Get clients. Be part of a next-gen fitness platform.',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 10.5,
-                          height: 1.25,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 7),
-                Flexible(
-                  flex: 2,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 8,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(24),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Flexible(
-                          child: Text(
-                            'Sign Up Today',
-                            style: TextStyle(
-                              color: colors.dark,
-                              fontSize: 11,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                        ),
-                        Icon(
-                          Icons.arrow_forward_rounded,
-                          color: colors.dark,
-                          size: 14,
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _cta(BuildContext context) {
+  Widget _purchaseDetails(BuildContext context) {
     return Obx(() {
       final tier = controller.selectedTier.value;
       final annual = controller.selectedPlan.value == 'annual';
-      final hasPromo = controller.hasPromo;
-      // When a promo is applied, the price shown must be the real Apple
-      // price of the product it maps to — never the base plan's price —
-      // since that promo product is what will actually be purchased.
-      final ptPrice = hasPromo && controller.promoDisplayPriceStr.isNotEmpty
-          ? controller.promoDisplayPriceStr
-          : (annual
-                ? '${controller.annualPriceStr.value}\u00a0/\u00a0year'
-                : '${controller.monthlyPriceStr.value}\u00a0/\u00a03\u00a0Months');
-      final ecPrice =
-          '${controller.priceForTier(2)}\u00a0/\u00a0${annual ? 'year' : '3\u00a0Months'}';
-      final String ctaText;
-      if (tier == 0) {
-        ctaText = 'Continue Self-Guided';
-      } else if (tier == 1) {
-        ctaText = hasPromo
-            ? 'Redeem code — $ptPrice'
-            : 'Start with Personal Trainer — $ptPrice';
-      } else {
-        ctaText = 'Start Elite Coaching — $ecPrice';
-      }
 
       return Column(
         children: [
@@ -954,100 +836,23 @@ class _PaywallScreenState extends State<PaywallScreen> {
                 textAlign: TextAlign.center,
               ),
             ),
-          SizedBox(
-            width: double.infinity,
-
-            child: DecoratedBox(
-              decoration: P2PAccentPill.appliesToCurrentBrand ? P2PAccentPill.decoration(radius: 48) : BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [
-                    BrandColors.of(context).primary,
-                    BrandColors.of(context).dark,
-                  ],
-                ),
-                borderRadius: BorderRadius.circular(48),
-                boxShadow: [
-                  BoxShadow(
-                    color: BrandColors.of(
-                      context,
-                    ).primary.withValues(alpha: .14),
-                    blurRadius: 12,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
-              ),
-              child: Material(
-                color: Colors.transparent,
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(48),
-                  onTap:
-                      controller.purchaseLoading.value ||
-                          (tier != 0 && !controller.canBuySelectedTier)
-                      ? null
-                      : () {
-                          if (tier == 0) {
-                            controller.continueSelfGuided();
-                          } else {
-                            controller.upgradeNow();
-                          }
-                        },
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 14,
-                    ),
-                    child: controller.purchaseLoading.value
-                        ? const Center(
-                            child: SizedBox.square(
-                              dimension: 23,
-                              child: CircularProgressIndicator(
-                                color: Colors.white,
-                                strokeWidth: 2.5,
-                              ),
-                            ),
-                          )
-                        : Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              const Icon(
-                                Icons.fitness_center_rounded,
-                                color: Colors.white,
-                                size: 21,
-                              ),
-                              Container(
-                                width: 1,
-                                height: 24,
-                                color: Colors.white70,
-                                margin: const EdgeInsets.symmetric(
-                                  horizontal: 6,
-                                ),
-                              ),
-                              Expanded(
-                                child: Text(
-                                  ctaText,
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 12.5,
-                                    letterSpacing: -.15,
-                                    fontWeight: AppFontWeight.display,
-                                  ),
-                                ),
-                              ),
-                              SizedBox(width: 8),
-                              Icon(
-                                Icons.arrow_forward_rounded,
-                                color: Colors.white,
-                                size: 18,
-                              ),
-                            ],
-                          ),
-                  ),
-                ),
-              ),
+          if (controller.purchaseLoading.value)
+            const Padding(
+              padding: EdgeInsets.only(bottom: 12),
+              child: CircularProgressIndicator(),
+            )
+          else if (controller.hasPromo)
+            FilledButton(
+              onPressed: controller.promoDisplayPriceStr.isEmpty ||
+                      controller.appliedPromoProductId.value.isEmpty ||
+                      !controller.canBuySelectedTier
+                  ? null
+                  : controller.upgradeNow,
+              child: Text(controller.promoDisplayPriceStr.isEmpty
+                  ? 'Offer unavailable'
+                  : 'Redeem code — ${controller.promoDisplayPriceStr}'),
             ),
-          ),
-          SizedBox(height: 10),
+          const SizedBox(height: 10),
           Text(
             tier == 0
                 ? 'No subscription is purchased for self-guided access.'
@@ -1338,7 +1143,7 @@ class _PaywallScreenState extends State<PaywallScreen> {
                           ),
                         ),
                         GestureDetector(
-                          onTap: controller.removePromoCode,
+                          onTap: controller.purchaseLoading.value ? null : controller.removePromoCode,
                           child: Text(
                             'Remove',
                             style: TextStyle(
