@@ -179,7 +179,6 @@ class _WorkoutCompletionScreenState extends State<WorkoutCompletionScreen> {
             children: [
               Row(
                 children: [
-                  Image.asset('assets/images/app_logo.png', height: 42.h),
                   const Spacer(),
                   IconButton.filledTonal(
                     onPressed: _finishPrivate,

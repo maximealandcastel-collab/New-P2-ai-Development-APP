@@ -87,6 +87,7 @@ class _EarningsScreenState extends State<EarningsScreen> {
   }
 
   Widget _buildHeader(BuildContext context) {
+    final gymLogo = TenantBrandService.to.logoAssetPath;
     return Padding(
       padding: EdgeInsets.fromLTRB(12.w, 8.h, 12.w, 0),
       child: Column(
@@ -105,13 +106,10 @@ class _EarningsScreenState extends State<EarningsScreen> {
             ],
           ),
           SizedBox(height: 6.h),
-          TenantImage(
-            TenantBrandService.to.logoAssetPath ?? 'assets/images/app_logo.png',
-            height: 54.h,
-            width: 92.w,
-            fit: BoxFit.contain,
-          ),
-          SizedBox(height: 5.h),
+          if (gymLogo != null && gymLogo.isNotEmpty) ...[
+            TenantImage(gymLogo, height: 54.h, width: 92.w, fit: BoxFit.contain),
+            SizedBox(height: 5.h),
+          ],
           Text(
             'Refill Tokens',
             style: TextStyle(

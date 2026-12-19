@@ -79,14 +79,12 @@ class TenantLogo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final path = TenantBrandService.to.logoAssetPath;
-    const fallback = 'assets/images/app_logo.png';
-    Widget img;
-    if (path != null && path.startsWith('http')) {
-      img = Image.network(path, height: height, errorBuilder: (_, __, ___) => Image.asset(fallback, height: height));
-    } else {
-      img = Image.asset(path == null || path.isEmpty ? fallback : path, height: height,
-          errorBuilder: (_, __, ___) => Image.asset(fallback, height: height));
-    }
+    if (path == null || path.isEmpty) return const SizedBox.shrink();
+    Widget unavailable(BuildContext context, Object error, StackTrace? trace) =>
+        const SizedBox.shrink();
+    final img = path.startsWith('http')
+        ? Image.network(path, height: height, errorBuilder: unavailable)
+        : Image.asset(path, height: height, errorBuilder: unavailable);
     return Semantics(label: TenantBrandService.to.displayName, child: img);
   }
 }
