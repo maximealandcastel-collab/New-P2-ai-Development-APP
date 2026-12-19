@@ -1,30 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
-import 'package:pler_to_pler_app/core/services/admin_mode_service.dart';
 import 'package:pler_to_pler_app/core/themes/brand_colors.dart';
 
-// The mode selector lives in the root overlay, above pushed routes.
+// The shared header now reserves its own space above every account route.
 class AccountInset extends StatelessWidget {
   const AccountInset({super.key, required this.child});
   final Widget child;
   @override
-  Widget build(BuildContext context) {
-    if (!Get.isRegistered<AdminModeService>() || !AdminModeService.to.isAdmin)
-      return child;
-    final media = MediaQuery.of(context);
-    final top = media.viewPadding.top + 42 + media.textScaler.scale(36);
-    return ColoredBox(
-      color: Theme.of(context).scaffoldBackgroundColor,
-      child: Padding(
-        padding: EdgeInsets.only(top: top),
-        child: MediaQuery.removePadding(
-          context: context,
-          removeTop: true,
-          child: child,
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => child;
 }
 
 class AccountPanel extends StatelessWidget {

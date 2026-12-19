@@ -1,3 +1,4 @@
+import 'package:pler_to_pler_app/core/services/admin_mode_service.dart';
 import 'package:pler_to_pler_app/widgets/workout_brand_header.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -55,7 +56,13 @@ class _MyAppState extends State<MyApp> {
                       if (mode != 0)
                         SafeArea(
                           bottom: false,
-                          child: PlatformBrandHeader(compact: mode == 1),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              PlatformBrandHeader(compact: mode == 1),
+                              const AdminModeSwitch(),
+                            ],
+                          ),
                         ),
                       Expanded(
                         key: const ValueKey('appNavigator'),
