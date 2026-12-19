@@ -277,7 +277,7 @@ class _ConnectWatchPill extends StatelessWidget {
                 SizedBox(width: 7.w),
                 Expanded(child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: gym == null ? MainAxisSize.min : MainAxisSize.max, mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(connected ? 'Watch connected' : 'Connect Watch',
                       maxLines: 1, overflow: TextOverflow.ellipsis,
