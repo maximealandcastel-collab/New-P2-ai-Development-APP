@@ -27,6 +27,7 @@ class PlatformBrandHeader extends StatelessWidget {
                   ? 'POWERED BY P2P FITTECH AI'
                   : 'POWERED BY',
               style: TextStyle(
+                decoration: TextDecoration.none,
                 fontSize: compact ? 9 : 10,
                 fontWeight: FontWeight.w600,
                 letterSpacing: 1.05,
@@ -56,6 +57,7 @@ class PlatformBrandHeader extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
+                      decoration: TextDecoration.none,
                       fontSize: compact ? 13 : 16,
                       letterSpacing: -.3,
                       height: 1.15,
