@@ -115,7 +115,7 @@ class _MemberSignupScreenState extends State<MemberSignupScreen> {
     try {
       final page = isSingleMode
           ? const EnterprisePage([legacyKmfConfiguration], null)
-          : await EnterpriseService.instance.directory(
+          : await EnterpriseService.instance.signupChoices(
               query: search.text.trim(),
               cursor: more ? cursor : null,
             );

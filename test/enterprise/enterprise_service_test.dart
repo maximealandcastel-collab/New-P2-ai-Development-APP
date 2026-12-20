@@ -86,7 +86,29 @@ void main() {
     },
   );
   test(
-    'directory is public, encoded and paginated without activating a gym',
+    'signed-out discovery rejects requests before contacting the server', () async {
+      final service = EnterpriseService(
+        token: () => null,
+        client: MockClient((_) async => fail('Unexpected directory request')),
+      );
+      final denied = throwsA(isA<EnterpriseException>().having((e) => e.status, 'status', 401));
+      await expectLater(service.directory(), denied);
+      await expectLater(service.searchFacilities('New York'), denied);
+    },
+  );
+  test('signed-in searches include the session', () async {
+    final service = EnterpriseService(
+      token: () => 'member',
+      client: MockClient((request) async {
+        expect(request.headers['Authorization'], 'Bearer member');
+        return ok({'items': []});
+      }),
+    );
+    await service.directory();
+    await service.searchFacilities('New York');
+  });
+  test(
+    'signup choices are encoded and paginated without activating a gym',
     () async {
       final service = EnterpriseService(
         baseUrl: 'https://api.test',
@@ -101,7 +123,7 @@ void main() {
           });
         }),
       );
-      final page = await service.directory(cursor: 'a&b', query: 'ABC Fitness');
+      final page = await service.signupChoices(cursor: 'a&b', query: 'ABC Fitness');
       expect(page.nextCursor, 'next');
       expect(service.active.value, isNull);
     },

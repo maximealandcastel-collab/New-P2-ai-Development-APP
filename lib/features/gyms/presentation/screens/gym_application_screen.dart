@@ -1,3 +1,4 @@
+import 'package:pler_to_pler_app/core/routes/directory_access.dart';
 import 'dart:math' show Random;
 import 'package:pler_to_pler_app/core/themes/app_typography.dart';
 import '../../services/gym_location_service.dart';
@@ -237,6 +238,7 @@ class _GymApplicationScreenState extends State<GymApplicationScreen> {
   }
 
   Future<void> _browseFranchises() async {
+    if (!canBrowseDirectory) return;
     final selected = await Navigator.of(context).push<EnterpriseGymModel>(
       MaterialPageRoute(
         builder: (_) =>
@@ -309,7 +311,7 @@ class _GymApplicationScreenState extends State<GymApplicationScreen> {
   }
 
   Future<void> loadGyms({bool more = false}) async {
-    if (widget.preview) return;
+    if (widget.preview || !canBrowseDirectory) return;
     final version = ++generation;
     setState(() {
       loading = true;
@@ -422,12 +424,15 @@ class _GymApplicationScreenState extends State<GymApplicationScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final allowSearch = !widget.preview && canBrowseDirectory;
     const titles = ['Your gym', 'Who’s setting up the gym?', 'Make it yours'];
     const labels = ['Gym details', 'Gym contact', 'Member experience'];
     final descriptions = [
       widget.preview
           ? 'Try the sample gym or change the details. This demo stays on your device.'
-          : 'Enter your gym’s name and location, or find an existing branch.',
+          : allowSearch
+          ? 'Enter your gym’s name and location, or find an existing branch.'
+          : 'Enter your gym’s name and location.',
       'Choose your role and enter the contact details for this location.',
       'Your logo and theme color will personalize the app members see when they join your gym.',
     ];
@@ -503,7 +508,7 @@ class _GymApplicationScreenState extends State<GymApplicationScreen> {
                       const SizedBox(height: 30),
                     ],
                     if (step == 0) ...[
-                      if (!widget.preview)
+                      if (allowSearch)
                         TextButton.icon(
                           icon: const Icon(Icons.search),
                           label: Text(directoryOpen ? 'Hide search' : 'Find an existing gym'),
@@ -512,7 +517,7 @@ class _GymApplicationScreenState extends State<GymApplicationScreen> {
                             if (directoryOpen) loadGyms();
                           },
                         ),
-                      if (!widget.preview && directoryOpen) ...[
+                      if (allowSearch && directoryOpen) ...[
                         OutlinedButton.icon(
                           onPressed: _browseFranchises,
                           icon: const Icon(Icons.business_outlined),

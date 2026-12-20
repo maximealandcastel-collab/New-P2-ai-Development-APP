@@ -21,7 +21,7 @@ class EnterpriseService {
   Future<List<TenantConfiguration>> searchFacilities(String address, {double? latitude, double? longitude, String? kind}) async {
     if(address.trim().length<3 && (latitude==null || longitude==null)) return const [];
     final query=Uri(queryParameters:{'address':address.trim(),if(kind!=null)'kind':kind,if(latitude!=null)'lat':'$latitude',if(longitude!=null)'lng':'$longitude'}).query;
-    final result=await request('/enterprise/gym-search?$query',authenticated:false);
+    final result=await request('/enterprise/gym-search?$query');
     return (result['items'] as List? ?? []).whereType<Map>().where((item) {
       final locations=item['locations'];
       return locations is List && locations.isNotEmpty && locations.first is Map && locations.first['countryCode']=='US';
@@ -191,7 +191,18 @@ class EnterpriseService {
     return id;
   }
 
+  // Signup only needs a gym affiliation. Keep this separate from in-app discovery.
+  Future<EnterprisePage> signupChoices({String? cursor, String query = ''}) =>
+      _gyms(cursor: cursor, query: query, authenticated: false);
+
   Future<EnterprisePage> directory({
+    String? cursor,
+    String query = '',
+    String? tag,
+  }) => _gyms(cursor: cursor, query: query, tag: tag, authenticated: true);
+
+  Future<EnterprisePage> _gyms({
+    required bool authenticated,
     String? cursor,
     String query = '',
     String? tag,
@@ -205,7 +216,7 @@ class EnterpriseService {
       },
     ).query;
     return EnterprisePage.fromJson(
-      await request('/enterprise/tenants?$params', authenticated: false),
+      await request('/enterprise/tenants?$params', authenticated: authenticated),
     );
   }
 

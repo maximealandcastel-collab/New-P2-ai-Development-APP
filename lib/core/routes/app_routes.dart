@@ -1,3 +1,4 @@
+import 'package:pler_to_pler_app/core/routes/directory_access.dart';
 import 'package:pler_to_pler_app/features/gyms/presentation/screens/gym_gateway_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
@@ -235,10 +236,10 @@ class AppRoute {
     GetPage(name: aiInstructionScreen, page: () => AiInstructionScreen()),
     GetPage(name: paymentDetailsScreen, page: () => PaymentDetailsScreen()),
     GetPage(name: subscribeSelectScreen, page: () => SubscribeSelectScreen()),
-    GetPage(name: bottonNavBar, page: () => BottomNavBarMain()),
-    GetPage(name: findTrainerScreen, page: () => FindTrainerScreen()),
-    GetPage(name: trainerMatchScreen, page: () => const TrainerMatchScreen()),
-    GetPage(name: trainerProfileScreen, page: () => TrainerProfileScreen()),
+    GetPage(name: bottonNavBar, middlewares: [DirectoryAccess(loginScreen)], page: () => BottomNavBarMain()),
+    GetPage(name: findTrainerScreen, middlewares: [DirectoryAccess(loginScreen)], page: () => FindTrainerScreen()),
+    GetPage(name: trainerMatchScreen, middlewares: [DirectoryAccess(loginScreen)], page: () => const TrainerMatchScreen()),
+    GetPage(name: trainerProfileScreen, middlewares: [DirectoryAccess(loginScreen)], page: () => TrainerProfileScreen()),
     GetPage(name: userProfileScreen, page: () => UserProfileScreen()),
     GetPage(name: profileScreen, page: () => ProfileScreen()),
     GetPage(name: paymentRequestScreen, page: () => const PaymentRequestScreen()),
@@ -490,10 +491,10 @@ class AppRoute {
         }
       }),
     ),
-    GetPage(name: marketplaceScreen, page: () => const MarketplaceDiscoveryScreen()),
-    GetPage(name: marketplaceBookingsScreen, page: () => const MarketplaceBookingsScreen()),
-    GetPage(name: marketplaceTrainerManageScreen, page: () => const MarketplaceTrainerManageScreen()),
-    GetPage(name: marketplaceTrainerScreen, page: () => MarketplaceTrainerScreen(trainerId: Get.arguments is String ? Get.arguments as String : '')),
+    GetPage(name: marketplaceScreen, middlewares: [DirectoryAccess(loginScreen)], page: () => const MarketplaceDiscoveryScreen()),
+    GetPage(name: marketplaceBookingsScreen, middlewares: [DirectoryAccess(loginScreen)], page: () => const MarketplaceBookingsScreen()),
+    GetPage(name: marketplaceTrainerManageScreen, middlewares: [DirectoryAccess(loginScreen)], page: () => const MarketplaceTrainerManageScreen()),
+    GetPage(name: marketplaceTrainerScreen, middlewares: [DirectoryAccess(loginScreen)], page: () => MarketplaceTrainerScreen(trainerId: Get.arguments is String ? Get.arguments as String : '')),
     GetPage(
       name: beforeAfterScreen,
       page: () => const BeforeAfterScreen(),

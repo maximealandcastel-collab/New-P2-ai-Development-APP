@@ -1,3 +1,4 @@
+import 'package:pler_to_pler_app/core/routes/directory_access.dart';
 import 'package:pler_to_pler_app/core/themes/app_typography.dart';
 import 'package:pler_to_pler_app/core/themes/p2p_design_tokens.dart';
 import 'package:pler_to_pler_app/core/services/tenant_brand_service.dart';
@@ -137,6 +138,7 @@ class _GymsScreenState extends State<GymsScreen> {
   @override
   void initState() {
     super.initState();
+    if (!canBrowseDirectory) return;
     _searchQuery = widget.initialQuery.trim();
     _searchController.text = _searchQuery;
     _favoriteGymIds = (CacheService().get<List>(_favoriteGymCacheKey) ?? const [])
@@ -384,6 +386,9 @@ class _GymsScreenState extends State<GymsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (!canBrowseDirectory) {
+      return const Scaffold(body: Center(child: Text('Sign in to view gyms.')));
+    }
     final displayed = _displayedGyms;
     final total = _sortedGyms.length;
 
