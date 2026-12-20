@@ -16,7 +16,7 @@ workflows:
       events:
         - push
       branch_patterns:
-        - pattern: elijah-stabilization
+        - pattern: knacode/fittech-review-dec16
           include: true
           source: true
       cancel_previous_builds: true
@@ -26,6 +26,21 @@ workflows:
         - $HOME/.p2p-signing
 
     scripts:
+      - name: Verify Knacode release branch and Community UI
+        script: |
+          set -euo pipefail
+          expected='knacode/fittech-review-dec16'
+          echo "iOS source ${CM_BRANCH:-unknown} @ $(git rev-parse HEAD)"
+          if [[ "${CM_BRANCH:-}" != "$expected" ]]; then
+            echo "Wrong release branch. Select $expected in Codemagic."
+            exit 1
+          fi
+          grep -Fq "label: 'Community'" lib/features/bottom_nav_bar/data/models/nav_item_model.dart
+          grep -Fq 'CommunityForum(' lib/features/contents/presentation/screens/contents_screen.dart
+          grep -Fq "_pill('Feed', 1)" lib/features/contents/presentation/screens/contents_screen.dart
+          test -s lib/features/community/presentation/screens/community_forum.dart
+          echo "Community and Feed source checks passed"
+
       - name: Verify isolated Apple billing environment before signing
         script: |
           set -euo pipefail
