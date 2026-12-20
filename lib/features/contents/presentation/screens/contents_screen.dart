@@ -1,4 +1,5 @@
 import 'dart:developer';
+import 'package:pler_to_pler_app/features/community/presentation/screens/community_forum.dart';
 
 import 'package:pler_to_pler_app/core/themes/app_typography.dart';
 import 'package:flutter/material.dart';
@@ -14,12 +15,7 @@ import 'package:video_player/video_player.dart';
 import 'package:pler_to_pler_app/core/widgets/video_playback_visibility.dart';
 
 // ═══════════════════════════════════════════════════════════════════════════════
-// CONTENTS SCREEN — TikTok-style vertical video feed
-// Dark full-screen vertical swipe feed. Each page shows one exercise video
-// streamed from the backend video library (GET /content/feed).
-// Community tab  → workout reels from all trainers
-// My Trainer tab → videos from the subscriber's assigned trainer
-//
+// Community discussions and Feed (public and assigned trainer videos).
 // Playback follows the selected tab, current route, and app lifecycle. The
 // IndexedStack keeps this screen mounted even when another tab is selected.
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -59,12 +55,11 @@ class ContentsScreen extends StatefulWidget {
 }
 
 class _ContentsScreenState extends State<ContentsScreen> {
-  int _tab = 0; // 0 = Community, 1 = My Trainer
-  final PageController _pageCtrl = PageController();
+  int _tab = 0; // 0 = Community, 1 = Feed
+  final PageController _pageCtrl = PageController(keepPage: false);
 
   bool _loading = true;
-  List<_FeedVideo> _community = const [];
-  List<_FeedVideo> _trainer = const [];
+  List<_FeedVideo> _videos = const [];
 
   /// Index of the page currently centred in the pager. Only this page plays.
   int _currentPage = 0;
@@ -108,8 +103,10 @@ class _ContentsScreenState extends State<ContentsScreen> {
           }
           if (!mounted) return;
           setState(() {
-            _community = parse(data['community']);
-            _trainer = parse(data['trainer']);
+            final seen = <String>{};
+            _videos = [...parse(data['community']), ...parse(data['trainer'])]
+                .where((v) => v.videoUrl != null && seen.add(v.videoUrl!))
+                .toList();
             _loading = false;
           });
           return;
@@ -121,7 +118,6 @@ class _ContentsScreenState extends State<ContentsScreen> {
     if (mounted) setState(() => _loading = false);
   }
 
-  List<_FeedVideo> get _videos => _tab == 0 ? _community : _trainer;
 
   void _switchTab(int tab) {
     if (tab == _tab) return;
@@ -129,14 +125,18 @@ class _ContentsScreenState extends State<ContentsScreen> {
       _tab = tab;
       _currentPage = 0;
     });
-    if (_pageCtrl.hasClients) _pageCtrl.jumpToPage(0);
+    if (_visible && tab == 1) {
+      _vpm?.enterVideoModule();
+    } else {
+      _vpm?.exitVideoModule();
+    }
   }
 
   void _onVisibilityChanged(bool visible) {
     if (visible == _visible) return;
 
     final manager = _vpm;
-    if (visible) {
+    if (visible && _tab == 1) {
       manager?.enterVideoModule();
     } else {
       manager?.exitVideoModule();
@@ -160,16 +160,16 @@ class _ContentsScreenState extends State<ContentsScreen> {
         body: Stack(
           children: [
             // ── Full-screen vertical video pager ──────────────────────────
-            if (_loading)
+            if (_tab == 0)
+              const Positioned.fill(child: CommunityForum())
+            else if (_loading)
               const Center(child: CircularProgressIndicator(color: Colors.white))
             else if (_videos.isEmpty)
               Center(
                 child: Padding(
                   padding: EdgeInsets.symmetric(horizontal: 32.w),
                   child: Text(
-                    _tab == 1
-                        ? 'No trainer videos yet.\nSubscribe to a trainer to see their content.'
-                        : 'No community videos available yet.',
+                    'No videos available yet.',
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       color: Colors.white70,
@@ -200,20 +200,20 @@ class _ContentsScreenState extends State<ContentsScreen> {
               left: 0,
               right: 0,
               child: Center(
-                child: Container(
+                child: FittedBox(fit: BoxFit.scaleDown, child: Container(
                   padding: EdgeInsets.all(3.r),
                   decoration: BoxDecoration(
-                    color: Colors.black54,
+                    color: const Color(0xff252629),
                     borderRadius: BorderRadius.circular(24.r),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       _pill('Community', 0),
-                      _pill('My Trainer', 1),
+                      _pill('Feed', 1),
                     ],
                   ),
-                ),
+                )),
               ),
             ),
           ],

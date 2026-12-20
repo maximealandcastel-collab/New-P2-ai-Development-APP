@@ -70,7 +70,7 @@ class NavItemModel {
     ),
     NavItemModel(
       id: NavItemId.contents,
-      label: 'Contents',
+      label: 'Community',
       icon: Assets.icons.contents.path,
       screen: const ContentsScreen(),
     ),
@@ -113,7 +113,7 @@ class NavItemModel {
     ),
     NavItemModel(
       id: NavItemId.contents,
-      label: 'Contents',
+      label: 'Community',
       icon: Assets.icons.contents.path,
       screen: const ContentsScreen(),
     ),
@@ -159,7 +159,7 @@ class NavItemModel {
     ),
     NavItemModel(
       id: NavItemId.contents,
-      label: 'Contents',
+      label: 'Community',
       icon: Assets.icons.contents.path,
       screen: const ContentsScreen(),
     ),

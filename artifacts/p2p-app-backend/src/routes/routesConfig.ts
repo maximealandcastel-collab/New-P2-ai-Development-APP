@@ -1,3 +1,4 @@
+import { CommunityRoutes } from "../modules/community/community.route";
 import { UserRoutes } from "../modules/user/user.route";
 import { TermsRoutes } from "../modules/settings/Terms/Terms.route";
 import { AboutRoutes } from "../modules/settings/About/About.route";
@@ -58,6 +59,7 @@ import { TrainerMarketplaceRoutes } from "../modules/trainerMarketplace/marketpl
 export const routesConfig = [
   { path: "auth", handler: UserRoutes },
   { path: "category", handler: CategoryRoutes },
+  { path: "community", handler: CommunityRoutes },
   { path: "content", handler: VideoStreamRoutes },
   { path: "content", handler: ContentFeedRoutes },
   { path: "content", handler: ContentRoutes },
