@@ -1,3 +1,4 @@
+import 'package:pler_to_pler_app/core/services/tenant_brand_service.dart';
 import 'package:pler_to_pler_app/core/themes/app_typography.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -20,11 +21,23 @@ class TrainerClientPlansSection extends StatelessWidget {
       final plans = controller.clientPlans;
       if (plans.isEmpty) return const SizedBox.shrink();
 
-      return CustomContainer(
-        radiusAll: 16.r,
-        paddingAll: 14.r,
+      final accent = TenantBrandService.to.primaryColor;
+      return Container(
         width: double.infinity,
-        color: Colors.white,
+        padding: EdgeInsets.all(14.r),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(20.r),
+          border: Border.all(color: accent.withValues(alpha: .82), width: 1.3),
+          boxShadow: [
+            BoxShadow(
+              color: accent.withValues(alpha: .18),
+              blurRadius: 20,
+              spreadRadius: 1,
+              offset: const Offset(0, 6),
+            ),
+          ],
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

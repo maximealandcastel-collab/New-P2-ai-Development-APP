@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+import 'package:pler_to_pler_app/core/services/tenant_brand_service.dart';
 import 'package:pler_to_pler_app/core/themes/app_typography.dart';
 import 'package:flutter/material.dart';
 import 'widgets/home_gym_brand.dart';
@@ -35,49 +37,64 @@ class _TrainerHomeScreenState extends State<TrainerHomeScreen> {
   Widget build(BuildContext context) {
     final homeController = TrainerHomeController.to;
     final clientsController = ClientsController.to;
+    final accent = TenantBrandService.to.primaryColor;
 
-    return RefreshIndicator(
-      color: Theme.of(context).colorScheme.primary,
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      onRefresh: () async {
-        await Future.wait([
-          homeController.refresh(),
-          clientsController.refresh(),
-        ]);
-      },
-      edgeOffset: MediaQuery.heightOf(context) * 0.16,
-      child: CustomScrollView(
-        physics: const AlwaysScrollableScrollPhysics(
-          parent: BouncingScrollPhysics(),
-        ),
-        slivers: [
-          const FeedAppBarSliver(),
-          const SliverToBoxAdapter(child: HomeGymBrand()),
-          SliverPadding(
-            padding: EdgeInsets.fromLTRB(16.w, 14.h, 16.w, 132.h),
-            sliver: SliverList(
-              delegate: SliverChildListDelegate([
-                _buildClientOverviewSection(context, homeController, clientsController),
-                SizedBox(height: 14.h),
-                const RateMyPeelBanner(
-                  margin: EdgeInsets.zero,
-                  compact: true,
-                ),
-                if (_showTrainerNotice) ...[
-                  SizedBox(height: 10.h),
-                  TrainerAlertCard(
-                    onHide: () => setState(() => _showTrainerNotice = false),
-                  ),
-                ],
-                SizedBox(height: 14.h),
-                const TrainerClientPlansSection(),
-                SizedBox(height: 8.h),
-                _buildTodaySessionsSection(context, clientsController),
-              ]),
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: ColoredBox(
+            color: TenantBrandService.to.scaffoldBackground,
+            child: IgnorePointer(
+              child: CustomPaint(
+                painter: _TrainerDashboardWaves(accent),
+              ),
             ),
           ),
-        ],
-      ),
+        ),
+        RefreshIndicator(
+          color: accent,
+          backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+          onRefresh: () async {
+            await Future.wait([
+              homeController.refresh(),
+              clientsController.refresh(),
+            ]);
+          },
+          edgeOffset: MediaQuery.heightOf(context) * 0.16,
+          child: CustomScrollView(
+            physics: const AlwaysScrollableScrollPhysics(
+              parent: BouncingScrollPhysics(),
+            ),
+            slivers: [
+              const FeedAppBarSliver(),
+              const SliverToBoxAdapter(child: HomeGymBrand()),
+              SliverPadding(
+                padding: EdgeInsets.fromLTRB(16.w, 14.h, 16.w, 132.h),
+                sliver: SliverList(
+                  delegate: SliverChildListDelegate([
+                    _buildClientOverviewSection(context, homeController, clientsController),
+                    SizedBox(height: 14.h),
+                    const RateMyPeelBanner(
+                      margin: EdgeInsets.zero,
+                      compact: true,
+                    ),
+                    if (_showTrainerNotice) ...[
+                      SizedBox(height: 10.h),
+                      TrainerAlertCard(
+                        onHide: () => setState(() => _showTrainerNotice = false),
+                      ),
+                    ],
+                    SizedBox(height: 14.h),
+                    const TrainerClientPlansSection(),
+                    SizedBox(height: 8.h),
+                    _buildTodaySessionsSection(context, clientsController),
+                  ]),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 
@@ -89,12 +106,23 @@ class _TrainerHomeScreenState extends State<TrainerHomeScreen> {
       final newCalendarWeek = stats?.newUsersThisWeek?.calendarWeek?.toString() ?? '0';
       final mealsAssigned = stats?.mealsAssigned?.toString() ?? '0';
       final totalWorkoutBlocks = stats?.workoutBlocksStats?.total?.toString() ?? '0';
-      return CustomContainer(
-        radiusAll: 15.r,
-        paddingAll: 12.r,
+      final accent = TenantBrandService.to.primaryColor;
+      return Container(
         width: double.infinity,
-        color: Colors.white,
-        alignment: Alignment.center,
+        padding: EdgeInsets.all(14.r),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(20.r),
+          border: Border.all(color: accent.withValues(alpha: .82), width: 1.3),
+          boxShadow: [
+            BoxShadow(
+              color: accent.withValues(alpha: .18),
+              blurRadius: 20,
+              spreadRadius: 1,
+              offset: const Offset(0, 6),
+            ),
+          ],
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -192,12 +220,23 @@ class _TrainerHomeScreenState extends State<TrainerHomeScreen> {
   }
 
   Widget _buildTodaySessionsSection(BuildContext context, ClientsController clientsController) {
-    return CustomContainer(
-      radiusAll: 16.r,
-      paddingAll: 16.r,
+    final accent = TenantBrandService.to.primaryColor;
+    return Container(
       width: double.infinity,
-      color: Colors.white,
-      alignment: Alignment.center,
+      padding: EdgeInsets.all(16.r),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20.r),
+        border: Border.all(color: accent.withValues(alpha: .82), width: 1.3),
+        boxShadow: [
+          BoxShadow(
+            color: accent.withValues(alpha: .18),
+            blurRadius: 20,
+            spreadRadius: 1,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -289,3 +328,67 @@ class _TrainerHomeScreenState extends State<TrainerHomeScreen> {
 }
 
 enum _AssignmentType { meal, workout }
+
+class _TrainerDashboardWaves extends CustomPainter {
+  const _TrainerDashboardWaves(this.accent);
+  final Color accent;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = math.min(w * .45, 220.0);
+
+    final ambientWash = Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.topRight,
+        end: Alignment.bottomLeft,
+        colors: [
+          accent.withValues(alpha: .16),
+          accent.withValues(alpha: .06),
+          accent.withValues(alpha: .11),
+          accent.withValues(alpha: .05),
+        ],
+        stops: const [0, .28, .68, 1],
+      ).createShader(Rect.fromLTWH(0, 0, w, size.height));
+    canvas.drawRect(Rect.fromLTWH(0, 0, w, size.height), ambientWash);
+
+    void wave(double y, double opacity, bool mirrored) {
+      canvas.save();
+      canvas.translate(mirrored ? w : 0, y);
+      if (mirrored) canvas.scale(-1, 1);
+      for (final back in [true, false]) {
+        final path = Path()
+          ..moveTo(w * .08, h)
+          ..cubicTo(
+            w * .74,
+            h * .91,
+            w * .77,
+            h * (back ? -.18 : .28),
+            w,
+            -h * .08,
+          )
+          ..lineTo(w, h)
+          ..close();
+        final paint = Paint()
+          ..shader = LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              accent.withValues(alpha: opacity * (back ? .4 : 1)),
+              accent.withValues(alpha: 0),
+            ],
+            stops: const [0, .92],
+          ).createShader(Rect.fromLTWH(0, 0, w, h));
+        canvas.drawPath(path, paint);
+      }
+      canvas.restore();
+    }
+
+    for (var i = 0; i * h * 1.9 < size.height; i++) {
+      wave(i * h * 1.9, .24, i.isOdd);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_TrainerDashboardWaves old) => old.accent != accent;
+}
