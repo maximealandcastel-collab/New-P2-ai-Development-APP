@@ -15,12 +15,12 @@ class P2PColors {
   static const charcoal = Color(0xFF171820);
   static const secondaryText = Color(0xFF727580);
   static const tertiaryText = Color(0xFF9A9CA5);
-  static const canvas = Color(0xFFF7F7F8);
-  static const warmCanvas = Color(0xFFFFFBF8);
+  static const canvas = Color(0xFFF2F3F7);
+  static const warmCanvas = Color(0xFFF6F5F8);
   static const surface = Color(0xFFFFFFFF);
-  static const softSurface = Color(0xFFFAFAFB);
-  static const border = Color(0xFFE8E8EC);
-  static const divider = Color(0xFFEDEDF0);
+  static const softSurface = Color(0xFFF7F8FB);
+  static const border = Color(0xFFE6E8F0);
+  static const divider = Color(0xFFEAECF2);
   static const success = Color(0xFF258A4B);
   static const warning = Color(0xFFBE6900);
   static const error = Color(0xFFD84747);
@@ -112,9 +112,9 @@ class P2PAccentPill {
   }
 
   static const colors = <Color>[
-    Color(0xFF201D1D),
-    Color(0xFF633119),
-    Color(0xFFCA5D1D),
+    Color(0xFF28180E),
+    Color(0xFF8C4216),
+    Color(0xFFE67420),
   ];
   // Includes pale peach button fills, but excludes neutral, red and gold
   // surfaces. Transparent buttons are often layered over another control.
@@ -159,11 +159,16 @@ class P2PAccentPill {
     });
   }
 
-  static const borderColor = Color(0xFFEC8238);
+  static const borderColor = Color(0xFFF59A4B);
   static const glow = <BoxShadow>[
     BoxShadow(
-      color: Color(0x1FEC7628),
-      blurRadius: 9,
+      color: Color(0x40F07D24),
+      blurRadius: 14,
+      offset: Offset(0, 4),
+    ),
+    BoxShadow(
+      color: Color(0x14000000),
+      blurRadius: 6,
       offset: Offset(0, 2),
     ),
   ];
@@ -175,7 +180,7 @@ class P2PAccentPill {
         shape: circular ? BoxShape.circle : BoxShape.rectangle,
         borderRadius: circular ? null : BorderRadius.circular(radius),
         gradient: brand.theme.ctaGradient,
-        border: Border.all(color: brand.theme.borderTint, width: .8),
+        border: Border.all(color: brand.theme.borderTint, width: .9),
       );
     }
     return BoxDecoration(
@@ -186,8 +191,65 @@ class P2PAccentPill {
         end: Alignment.centerRight,
         colors: colors,
       ),
-      border: Border.all(color: borderColor, width: 0.8),
+      border: Border.all(color: borderColor, width: 1.0),
       boxShadow: glow,
     );
   }
+}
+
+/// Shared frosted pearl-glass surface treatments used universally across
+/// navigation chrome, segmented pills, orbs, and elevated glass cards.
+class P2PGlass {
+  P2PGlass._();
+
+  static BoxDecoration pill({double radius = 999}) => BoxDecoration(
+        borderRadius: BorderRadius.circular(radius),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            Colors.white.withValues(alpha: 0.82),
+            const Color(0xFFECEEF4).withValues(alpha: 0.72),
+          ],
+        ),
+        border: Border.all(
+          color: Colors.white.withValues(alpha: 0.92),
+          width: 1.2,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF141826).withValues(alpha: 0.06),
+            blurRadius: 18,
+            offset: const Offset(0, 6),
+          ),
+          BoxShadow(
+            color: Colors.white.withValues(alpha: 0.6),
+            blurRadius: 6,
+            offset: const Offset(0, -1),
+          ),
+        ],
+      );
+
+  static BoxDecoration orb() => BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            Colors.white.withValues(alpha: 0.88),
+            const Color(0xFFECEEF4).withValues(alpha: 0.76),
+          ],
+        ),
+        border: Border.all(
+          color: Colors.white.withValues(alpha: 0.95),
+          width: 1.2,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF141826).withValues(alpha: 0.07),
+            blurRadius: 14,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      );
 }

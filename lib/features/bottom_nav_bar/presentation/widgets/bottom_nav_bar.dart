@@ -56,27 +56,43 @@ class BottomNavBar extends StatelessWidget {
 
     return Padding(
       padding: EdgeInsets.fromLTRB(
-        10.w,
+        14.w,
         0,
-        10.w,
-        MediaQuery.of(context).padding.bottom + 5.h,
+        14.w,
+        MediaQuery.of(context).padding.bottom + 6.h,
       ),
       child: Container(
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(22.r),
-          boxShadow: [BoxShadow(color: Colors.black.withOpacity(.035), blurRadius: 12, offset: const Offset(0, 3))],
+          borderRadius: BorderRadius.circular(28.r),
+          boxShadow: [
+            BoxShadow(
+              color: const Color(0xFF141826).withValues(alpha: 0.08),
+              blurRadius: 22,
+              offset: const Offset(0, 8),
+            ),
+          ],
         ),
         child: ClipRRect(
-          borderRadius: BorderRadius.circular(22.r),
+          borderRadius: BorderRadius.circular(28.r),
           child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
+            filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
             child: Container(
               decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.96),
-                borderRadius: BorderRadius.circular(22.r),
-                border: Border.all(color: P2PColors.border, width: .8),
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    Colors.white.withValues(alpha: 0.82),
+                    const Color(0xFFECEEF4).withValues(alpha: 0.74),
+                  ],
+                ),
+                borderRadius: BorderRadius.circular(28.r),
+                border: Border.all(
+                  color: Colors.white.withValues(alpha: 0.94),
+                  width: 1.2,
+                ),
               ),
-              padding: EdgeInsets.symmetric(vertical: 4.h),
+              padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 4.h),
               // Built from navItems.length rather than fixed indices. The old
               // version hardcoded 0-4, which left the 6th tab with no tap target
               // at all — that is trainers' Messages tab and affiliates' Earnings

@@ -34,8 +34,8 @@ import 'package:flutter/material.dart';
 class AppFontWeight {
   AppFontWeight._();
 
-  /// Screen-dominating display text. Was w800/w900.
-  static const FontWeight display = FontWeight.w700;
+  /// Screen-dominating display text. Cleaner, tighter weight.
+  static const FontWeight display = FontWeight.w600;
 
   /// Screen titles and card titles. Was w700/w800.
   static const FontWeight title = FontWeight.w500;

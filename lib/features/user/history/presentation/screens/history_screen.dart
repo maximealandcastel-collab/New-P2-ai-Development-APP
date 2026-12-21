@@ -47,13 +47,13 @@ class HistoryScreen extends StatelessWidget {
                   glassAccent: accent,
                   pinned: true,
                   bottom: PreferredSize(
-                    preferredSize: Size.fromHeight(66.h),
+                    preferredSize: Size.fromHeight(56.h),
                     child: Padding(
-                      padding: EdgeInsets.fromLTRB(16.w, 0, 16.w, 8.h),
+                      padding: EdgeInsets.fromLTRB(16.w, 2.h, 16.w, 6.h),
                       child: Obx(
                         () => Container(
-                          height: 56.h,
-                          padding: EdgeInsets.all(4.r),
+                          height: 46.h,
+                          padding: EdgeInsets.all(3.5.r),
                           decoration: _glass(99),
                           child: Row(
                             children: [
@@ -89,10 +89,10 @@ class HistoryScreen extends StatelessWidget {
                   ),
                 ),
                 SliverPadding(
-                  padding: EdgeInsets.fromLTRB(16.w, 26.h, 16.w, 6.h),
+                  padding: EdgeInsets.fromLTRB(16.w, 14.h, 16.w, 6.h),
                   sliver: SliverToBoxAdapter(
                     child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.end,
+                      crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
                         Expanded(
                           child: Column(
@@ -102,17 +102,17 @@ class HistoryScreen extends StatelessWidget {
                                 'Recent Workouts',
                                 style: TextStyle(
                                   fontSize: 19.sp,
-                                  letterSpacing: -.55,
+                                  letterSpacing: -.45,
                                   height: 1.1,
                                   fontWeight: FontWeight.w400,
-                                  color: const Color(0xFF0F172A),
+                                  color: const Color(0xFF12151C),
                                 ),
                               ),
-                              SizedBox(height: 5.h),
+                              SizedBox(height: 3.h),
                               Text(
                                 'Track and manage your workout plans.',
                                 style: TextStyle(
-                                  fontSize: 11.sp,
+                                  fontSize: 11.5.sp,
                                   height: 1.2,
                                   fontWeight: AppFontWeight.body,
                                   color: const Color(0xFF6B7280),

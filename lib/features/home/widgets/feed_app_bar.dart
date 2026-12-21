@@ -1,4 +1,6 @@
 import 'package:pler_to_pler_app/core/themes/app_typography.dart';
+import 'package:pler_to_pler_app/core/themes/p2p_design_tokens.dart';
+import 'package:pler_to_pler_app/core/services/tenant_brand_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -35,15 +37,16 @@ class FeedAppBarSliver extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final controller = ProfileController.to;
+    final accent = glassAccent ?? TenantBrandService.to.primaryColor;
     return SliverAppBar(
       automaticallyImplyLeading: false,
       pinned: pinned,
       floating: true,
       snap: true,
-      backgroundColor: glassAccent != null ? const Color(0x55FFFFFF) : Theme.of(context).scaffoldBackgroundColor.withValues(alpha: 0.6),
-      scrolledUnderElevation: 10,
-      shadowColor: Theme.of(context).scaffoldBackgroundColor.withValues(alpha: 0.1),
-      surfaceTintColor: Theme.of(context).scaffoldBackgroundColor.withValues(alpha: 0.1),
+      backgroundColor: Colors.transparent,
+      scrolledUnderElevation: 0,
+      shadowColor: Colors.transparent,
+      surfaceTintColor: Colors.transparent,
       flexibleSpace: FlexibleSpaceBar(
         background: Padding(
           padding: EdgeInsets.fromLTRB(
@@ -53,7 +56,7 @@ class FeedAppBarSliver extends StatelessWidget {
             0,
           ),
           child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Obx(() {
                 final user = controller.userData;
@@ -65,22 +68,36 @@ class FeedAppBarSliver extends StatelessWidget {
                       Get.toNamed(AppRoute.userProfileScreen);
                     }
                   },
-                  child: CustomNetworkImage(
-                    key: ValueKey('${user?.profilePicture}_${user?.updatedAt}'),
-                    height: 48.r,
-                    width: 48.r,
-                    boxShape: BoxShape.circle,
-                    border: Border.all(
-                      color: glassAccent ?? Colors.black.withValues(alpha: 0.48),
+                  child: Container(
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      boxShadow: [
+                        BoxShadow(
+                          color: accent.withValues(alpha: 0.28),
+                          blurRadius: 12,
+                          offset: const Offset(0, 3),
+                        ),
+                      ],
                     ),
-                    imageFile: controller.selectedProfilePicture,
-                    imageUrl: user?.profilePicture,
+                    child: CustomNetworkImage(
+                      key: ValueKey('${user?.profilePicture}_${user?.updatedAt}'),
+                      height: 44.r,
+                      width: 44.r,
+                      boxShape: BoxShape.circle,
+                      border: Border.all(
+                        color: accent.withValues(alpha: 0.72),
+                        width: 1.3,
+                      ),
+                      imageFile: controller.selectedProfilePicture,
+                      imageUrl: user?.profilePicture,
+                    ),
                   ),
                 );
               }),
               SizedBox(width: 10.w),
               Expanded(
                 child: Column(
+                  mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Obx(() {
@@ -90,25 +107,21 @@ class FeedAppBarSliver extends StatelessWidget {
                         textOverflow: TextOverflow.ellipsis,
                         text: 'Hi ${controller.userData?.firstName?.isNotEmpty == true ? controller.userData!.firstName! : controller.userData?.preferredName?.isNotEmpty == true ? controller.userData!.preferredName! : "there"}!',
                         fontSize: 18.sp,
-                        fontWeight: glassAccent == null ? AppFontWeight.emphasis : FontWeight.w400,
+                        fontWeight: FontWeight.w400,
                       );
                     }),
-                    // Was a hardcoded 'Let’s Manage your  users' — note the
-                    // doubled space — shown to everyone. This bar is on the
-                    // History and Trainer tabs, so plain subscribers were
-                    // being told to manage users they do not have. Role-aware
-                    // now, and worded to match lib/widgets/app_bar.dart.
                     Obx(() {
                       return CustomText(
-                        top: 2.h,
+                        top: 1.h,
                         text: _isTrainer(controller)
-                            ? 'Let’s manage your clients'
-                            : 'Let’s crush today’s workout',
+                            ? 'Let’s manage your clients.'
+                            : 'Let’s crush today’s workout.',
                         textAlign: TextAlign.start,
                         maxline: 1,
                         textOverflow: TextOverflow.ellipsis,
-                        fontSize: 12.sp,
-                        color: AppColors.textSecondary,
+                        fontSize: 11.5.sp,
+                        fontWeight: AppFontWeight.body,
+                        color: const Color(0xFF6B7280),
                       );
                     }),
                   ],
@@ -124,13 +137,12 @@ class FeedAppBarSliver extends StatelessWidget {
                   return Stack(
                     clipBehavior: Clip.none,
                     children: [
-                      CustomContainer(
-                        paddingAll: 10.r,
-                        color: glassAccent == null ? Colors.white : const Color(0xAAFFFFFF),
-                        shape: BoxShape.circle,
+                      Container(
+                        padding: EdgeInsets.all(9.r),
+                        decoration: P2PGlass.orb(),
                         child: Assets.icons.notification.svg(
-                          height: 24.h,
-                          width: 24.w,
+                          height: 20.h,
+                          width: 20.w,
                         ),
                       ),
                       if (unread > 0)
