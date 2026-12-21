@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -18,17 +19,28 @@ class HistoryScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final controller = HistoryController.to;
+    final accent = TenantBrandService.to.primaryColor;
 
-    return ColoredBox(
-      color: Colors.white,
-      child: SafeArea(
-        bottom: false,
-        child: RefreshIndicator(
-          color: Theme.of(context).colorScheme.primary,
-          backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-          onRefresh: controller.refresh,
-          edgeOffset: MediaQuery.heightOf(context) * 0.2,
-          child: CustomScrollView(
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: ColoredBox(
+            color: TenantBrandService.to.scaffoldBackground,
+            child: IgnorePointer(
+              child: CustomPaint(
+                painter: _HistoryBackdropWaves(accent),
+              ),
+            ),
+          ),
+        ),
+        SafeArea(
+          bottom: false,
+          child: RefreshIndicator(
+            color: accent,
+            backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+            onRefresh: controller.refresh,
+            edgeOffset: MediaQuery.heightOf(context) * 0.2,
+            child: CustomScrollView(
             controller: controller.scrollController,
             physics: const AlwaysScrollableScrollPhysics(
               parent: BouncingScrollPhysics(),
@@ -99,24 +111,39 @@ class HistoryScreen extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
-                              'Recent Workouts',
-                              style: TextStyle(
-                                fontSize: 21.sp,
-                                letterSpacing: -.55,
-                                height: 1.1,
-                                fontWeight: FontWeight.w600,
-                                color: const Color(0xFF17181C),
-                              ),
+                            Row(
+                              children: [
+                                Container(
+                                  width: 4.w,
+                                  height: 20.h,
+                                  decoration: BoxDecoration(
+                                    color: accent,
+                                    borderRadius: BorderRadius.circular(3.r),
+                                  ),
+                                ),
+                                SizedBox(width: 8.w),
+                                Expanded(
+                                  child: Text(
+                                    'Recent Workouts',
+                                    style: TextStyle(
+                                      fontSize: 21.sp,
+                                      letterSpacing: -.55,
+                                      height: 1.1,
+                                      fontWeight: FontWeight.w700,
+                                      color: const Color(0xFF0F172A),
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
-                            SizedBox(height: 4.h),
+                            SizedBox(height: 5.h),
                             Text(
-                              'Track and manage your workout plans',
+                              'Track and manage your workout plans.',
                               style: TextStyle(
                                 fontSize: 12.5.sp,
                                 height: 1.2,
                                 fontWeight: AppFontWeight.body,
-                                color: const Color(0xFF858791),
+                                color: const Color(0xFF6B7280),
                               ),
                             ),
                           ],
@@ -149,6 +176,13 @@ class HistoryScreen extends StatelessWidget {
                               border: Border.all(
                                 color: const Color(0xFFF0F0F2),
                               ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withValues(alpha: 0.05),
+                                  blurRadius: 12,
+                                  offset: const Offset(0, 4),
+                                ),
+                              ],
                             ),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
@@ -191,13 +225,17 @@ class HistoryScreen extends StatelessWidget {
                   case LoadingState.error:
                     return _emptyState(
                       controller,
-                      'Failed to load history. Please try again.',
+                      accent,
+                      title: 'Failed to load history.',
+                      subtitle: 'Please try again.',
                     );
                   case LoadingState.loaded:
                     if (controller.workouts.isEmpty) {
                       return _emptyState(
                         controller,
-                        'No workouts yet. Your generated plans will appear here.',
+                        accent,
+                        title: 'No workouts yet.',
+                        subtitle: 'Your generated plans will appear here.',
                       );
                     }
                     return SliverPadding(
@@ -242,21 +280,35 @@ class HistoryScreen extends StatelessWidget {
             ],
           ),
         ),
-      ),
+        ),
+      ],
     );
   }
 
-  Widget _emptyState(HistoryController controller, String message) {
+  Widget _emptyState(
+    HistoryController controller,
+    Color accent, {
+    required String title,
+    required String subtitle,
+  }) {
     return SliverPadding(
       padding: EdgeInsets.fromLTRB(
         16.w,
-        0,
+        14.h,
         16.w,
-        (140.h).clamp(126.0, 190.0).toDouble(),
+        (132.h).clamp(118.0, 176.0).toDouble(),
       ),
       sliver: SliverFillRemaining(
         hasScrollBody: false,
-        child: EmptyDataWidget(message: message, onRefresh: controller.refresh),
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: _WorkoutsEmptyCard(
+            accent: accent,
+            title: title,
+            subtitle: subtitle,
+            onRefresh: controller.refresh,
+          ),
+        ),
       ),
     );
   }
@@ -418,4 +470,350 @@ class HistoryScreen extends StatelessWidget {
       ),
     );
   }
+}
+
+class _WorkoutsEmptyCard extends StatelessWidget {
+  const _WorkoutsEmptyCard({
+    required this.accent,
+    required this.title,
+    required this.subtitle,
+    required this.onRefresh,
+  });
+
+  final Color accent;
+  final String title;
+  final String subtitle;
+  final Future<void> Function() onRefresh;
+
+  @override
+  Widget build(BuildContext context) {
+    final lightAccent = Color.lerp(accent, const Color(0xFFFFA94D), 0.35) ?? accent;
+    return Container(
+      width: double.infinity,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(24.r),
+        gradient: const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFFFFFCF9), Colors.white],
+        ),
+        border: Border.all(
+          color: accent.withValues(alpha: 0.16),
+          width: 1.2,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: accent.withValues(alpha: 0.12),
+            blurRadius: 24,
+            offset: const Offset(0, 10),
+          ),
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.035),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(24.r),
+        child: Stack(
+          children: [
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              height: 82.h,
+              child: IgnorePointer(
+                child: CustomPaint(
+                  painter: _EmptyCardBottomWaves(accent),
+                ),
+              ),
+            ),
+            Padding(
+              padding: EdgeInsets.fromLTRB(24.w, 40.h, 24.w, 72.h),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  SizedBox(
+                    width: 118.r,
+                    height: 104.r,
+                    child: Stack(
+                      alignment: Alignment.center,
+                      clipBehavior: Clip.none,
+                      children: [
+                        Positioned(
+                          top: 0,
+                          right: 6.r,
+                          child: CustomPaint(
+                            size: Size(28.r, 24.r),
+                            painter: _SparkleAccentPainter(accent),
+                          ),
+                        ),
+                        Container(
+                          width: 84.r,
+                          height: 84.r,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(24.r),
+                            gradient: LinearGradient(
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                              colors: [
+                                Color.lerp(Colors.white, accent, 0.08)!,
+                                Color.lerp(Colors.white, accent, 0.24)!,
+                              ],
+                            ),
+                            border: Border.all(
+                              color: Colors.white.withValues(alpha: 0.9),
+                              width: 1.5,
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: accent.withValues(alpha: 0.20),
+                                blurRadius: 18,
+                                offset: const Offset(0, 8),
+                              ),
+                            ],
+                          ),
+                          child: Icon(
+                            Icons.fitness_center_rounded,
+                            size: 40.sp,
+                            color: accent,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  SizedBox(height: 18.h),
+                  Text(
+                    title,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 20.sp,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.35,
+                      color: const Color(0xFF0F172A),
+                    ),
+                  ),
+                  SizedBox(height: 8.h),
+                  Text(
+                    subtitle,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 13.5.sp,
+                      height: 1.35,
+                      fontWeight: FontWeight.w500,
+                      color: const Color(0xFF6B7280),
+                    ),
+                  ),
+                  SizedBox(height: 24.h),
+                  Semantics(
+                    button: true,
+                    label: 'Refresh workouts',
+                    child: Material(
+                      color: Colors.transparent,
+                      child: Ink(
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(999.r),
+                          gradient: LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: [lightAccent, accent],
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: accent.withValues(alpha: 0.34),
+                              blurRadius: 16,
+                              offset: const Offset(0, 6),
+                            ),
+                          ],
+                        ),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(999.r),
+                          onTap: () {
+                            onRefresh();
+                          },
+                          child: Padding(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: 30.w,
+                              vertical: 13.h,
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  'Refresh',
+                                  style: TextStyle(
+                                    fontSize: 14.5.sp,
+                                    fontWeight: FontWeight.w700,
+                                    color: Colors.white,
+                                    letterSpacing: -0.1,
+                                  ),
+                                ),
+                                SizedBox(width: 8.w),
+                                Icon(
+                                  Icons.refresh_rounded,
+                                  size: 18.sp,
+                                  color: Colors.white,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SparkleAccentPainter extends CustomPainter {
+  const _SparkleAccentPainter(this.accent);
+  final Color accent;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final p1 = Paint()
+      ..color = accent
+      ..strokeWidth = 3.0
+      ..strokeCap = StrokeCap.round;
+    final p2 = Paint()
+      ..color = accent.withValues(alpha: 0.72)
+      ..strokeWidth = 2.8
+      ..strokeCap = StrokeCap.round;
+    final p3 = Paint()
+      ..color = accent.withValues(alpha: 0.45)
+      ..strokeWidth = 2.5
+      ..strokeCap = StrokeCap.round;
+
+    canvas.drawLine(
+      Offset(size.width * 0.16, size.height * 0.12),
+      Offset(size.width * 0.24, size.height * 0.56),
+      p1,
+    );
+    canvas.drawLine(
+      Offset(size.width * 0.62, size.height * 0.22),
+      Offset(size.width * 0.48, size.height * 0.66),
+      p2,
+    );
+    canvas.drawLine(
+      Offset(size.width * 0.94, size.height * 0.62),
+      Offset(size.width * 0.68, size.height * 0.88),
+      p3,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_SparkleAccentPainter old) => old.accent != accent;
+}
+
+class _EmptyCardBottomWaves extends CustomPainter {
+  const _EmptyCardBottomWaves(this.accent);
+  final Color accent;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+
+    final backWave = Path()
+      ..moveTo(0, h * 0.58)
+      ..cubicTo(w * 0.26, h * 0.28, w * 0.54, h * 0.88, w, h * 0.34)
+      ..lineTo(w, h)
+      ..lineTo(0, h)
+      ..close();
+
+    final frontWave = Path()
+      ..moveTo(0, h * 0.78)
+      ..cubicTo(w * 0.34, h * 0.98, w * 0.68, h * 0.42, w, h * 0.18)
+      ..lineTo(w, h)
+      ..lineTo(0, h)
+      ..close();
+
+    final backPaint = Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.centerLeft,
+        end: Alignment.centerRight,
+        colors: [
+          accent.withValues(alpha: 0.24),
+          accent.withValues(alpha: 0.12),
+          accent.withValues(alpha: 0.30),
+        ],
+      ).createShader(Rect.fromLTWH(0, 0, w, h));
+
+    final frontPaint = Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.centerLeft,
+        end: Alignment.centerRight,
+        colors: [
+          accent.withValues(alpha: 0.10),
+          accent.withValues(alpha: 0.22),
+          accent.withValues(alpha: 0.58),
+        ],
+      ).createShader(Rect.fromLTWH(0, 0, w, h));
+
+    canvas.drawPath(backWave, backPaint);
+    canvas.drawPath(frontWave, frontPaint);
+  }
+
+  @override
+  bool shouldRepaint(_EmptyCardBottomWaves old) => old.accent != accent;
+}
+
+class _HistoryBackdropWaves extends CustomPainter {
+  const _HistoryBackdropWaves(this.accent);
+  final Color accent;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = math.min(w * .45, 220.0);
+
+    final ambientWash = Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.topRight,
+        end: Alignment.bottomLeft,
+        colors: [
+          accent.withValues(alpha: .16),
+          accent.withValues(alpha: .05),
+          accent.withValues(alpha: .02),
+        ],
+        stops: const [0, .35, 1],
+      ).createShader(Rect.fromLTWH(0, 0, w, size.height));
+    canvas.drawRect(Rect.fromLTWH(0, 0, w, size.height), ambientWash);
+
+    for (final back in [true, false]) {
+      final path = Path()
+        ..moveTo(w * .34, h)
+        ..cubicTo(
+          w * .64,
+          h * .88,
+          w * .72,
+          h * (back ? -.10 : .30),
+          w,
+          -h * .05,
+        )
+        ..lineTo(w, h)
+        ..close();
+      final paint = Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            accent.withValues(alpha: back ? .22 : .42),
+            accent.withValues(alpha: 0),
+          ],
+          stops: const [0, .92],
+        ).createShader(Rect.fromLTWH(0, 0, w, h));
+      canvas.drawPath(path, paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_HistoryBackdropWaves old) => old.accent != accent;
 }
