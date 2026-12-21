@@ -17,7 +17,9 @@ type Venue = {
 
 export function published(row?: Venue | null) {
   return !!row && row.enabled && row.venuePublished === true &&
-    !!row.venueName.trim() && !!row.venueAddress.trim() &&
+    typeof row.venueName === "string" && !!row.venueName.trim() &&
+    typeof row.venueAddress === "string" && !!row.venueAddress.trim() &&
+    Array.isArray(row.services) && row.services.every(s => !!s) &&
     row.services.some(s => s.mode === "gym") &&
     Number.isFinite(row.latitude) && Number.isFinite(row.longitude) &&
     Math.abs(row.latitude!) <= 90 && Math.abs(row.longitude!) <= 180;
