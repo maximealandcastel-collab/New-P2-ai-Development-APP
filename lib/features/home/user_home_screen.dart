@@ -416,7 +416,14 @@ class _HomeWatchDataState extends State<_HomeWatchData> {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(16.r),
-          border: Border.all(color: const Color(0xFFE9E9E9)),
+          border: Border.all(color: accent.withValues(alpha: .72), width: 1.2),
+          boxShadow: [
+            BoxShadow(
+              color: accent.withValues(alpha: .16),
+              blurRadius: 16,
+              offset: const Offset(0, 5),
+            ),
+          ],
         ),
         child: Row(children: [
           Icon(Icons.watch_outlined, color: accent, size: 19.r),
@@ -668,12 +675,23 @@ class _DailyWorkoutCalendarState extends State<_DailyWorkoutCalendar> {
           Color.lerp(const Color(0xff050b10),_accent,.11)!,
         ],stops:const [0,.56,1]) : null,
         borderRadius: BorderRadius.circular(24.r),
-        border: Border.all(color: _line),
+        border: Border.all(
+          color: dark
+              ? _accent.withValues(alpha: .42)
+              : _accent.withValues(alpha: .82),
+          width: 1.3,
+        ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(dark ? .18 : .055),
+            color: _accent.withValues(alpha: dark ? .20 : .18),
             blurRadius: 22,
-            offset: const Offset(0, 8),
+            spreadRadius: 1,
+            offset: const Offset(0, 6),
+          ),
+          BoxShadow(
+            color: Colors.black.withOpacity(dark ? .18 : .04),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
           ),
         ],
       ),
@@ -1124,6 +1142,7 @@ class _GymsCardState extends State<_GymsCard> {
 
   @override
   Widget build(BuildContext context) {
+    final accent = TenantBrandService.to.primaryColor;
 
     return Container(
       margin: EdgeInsets.symmetric(horizontal: 16.w),
@@ -1131,6 +1150,15 @@ class _GymsCardState extends State<_GymsCard> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(20.r),
+        border: Border.all(color: accent.withValues(alpha: .82), width: 1.3),
+        boxShadow: [
+          BoxShadow(
+            color: accent.withValues(alpha: .18),
+            blurRadius: 20,
+            spreadRadius: 1,
+            offset: const Offset(0, 6),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1253,6 +1281,7 @@ class _GenerateWorkoutBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final accent = TenantBrandService.to.primaryColor;
     return GestureDetector(
       onTap: () async {
         await Navigator.of(context).push(
@@ -1268,11 +1297,13 @@ class _GenerateWorkoutBanner extends StatelessWidget {
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(20.r),
           color: Colors.white,
+          border: Border.all(color: accent.withValues(alpha: .82), width: 1.3),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.08),
-              blurRadius: 14,
-              offset: const Offset(0, 4),
+              color: accent.withValues(alpha: .18),
+              blurRadius: 20,
+              spreadRadius: 1,
+              offset: const Offset(0, 6),
             ),
           ],
         ),
@@ -1378,65 +1409,53 @@ class _TodaysOverviewCard extends StatelessWidget {
         ),
         Container(
           margin: const EdgeInsets.symmetric(horizontal: 14),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
           decoration: BoxDecoration(
             color: Colors.white,
-            borderRadius: BorderRadius.circular(19),
-            border: Border.all(color: accent),
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(color: accent, width: 1.5),
             boxShadow: [
               BoxShadow(
-                color: accent.withValues(alpha: .23),
-                blurRadius: 13,
-                offset: const Offset(0, 4),
+                color: accent.withValues(alpha: .22),
+                blurRadius: 22,
+                spreadRadius: 1,
+                offset: const Offset(0, 6),
+              ),
+              BoxShadow(
+                color: accent.withValues(alpha: .08),
+                blurRadius: 8,
+                offset: const Offset(0, 2),
               ),
             ],
           ),
           child: LayoutBuilder(
             builder: (context, constraints) {
-              final diameter = (constraints.maxWidth * .285)
-                  .clamp(68.0, 116.0)
+              final diameter = (constraints.maxWidth * .31)
+                  .clamp(78.0, 118.0)
                   .toDouble();
+              final clamped = summary.progress.clamp(0.0, 1.0);
               final ring = SizedBox.square(
                 dimension: diameter,
                 child: DecoratedBox(
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        Colors.white,
-                        Colors.white,
-                        Color.alphaBlend(
-                          accent.withValues(alpha: .23),
-                          Colors.white,
-                        ),
-                      ],
-                      stops: const [0, .62, 1],
-                    ),
                     boxShadow: [
                       BoxShadow(
-                        color: accent.withValues(alpha: .19),
-                        blurRadius: 13,
-                        offset: const Offset(0, 8),
+                        color: accent.withValues(alpha: .16),
+                        blurRadius: 18,
+                        spreadRadius: 1,
+                        offset: const Offset(0, 7),
                       ),
                     ],
                   ),
-                  child: Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      Positioned.fill(
-                        child: CircularProgressIndicator(
-                          value: summary.progress,
-                          strokeWidth: diameter * .089,
-                          strokeAlign: -1,
-                          strokeCap: StrokeCap.round,
-                          color: accent,
-                          backgroundColor: const Color(0xffe9eaee),
-                        ),
-                      ),
-                      FractionallySizedBox(
-                        widthFactor: .67,
+                  child: CustomPaint(
+                    painter: _OverviewRingPainter(
+                      progress: clamped,
+                      accent: accent,
+                    ),
+                    child: Center(
+                      child: FractionallySizedBox(
+                        widthFactor: .68,
                         heightFactor: .62,
                         child: FittedBox(
                           fit: BoxFit.scaleDown,
@@ -1444,10 +1463,10 @@ class _TodaysOverviewCard extends StatelessWidget {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Text(
-                                '${(summary.progress * 100).round()}%',
+                                '${(clamped * 100).round()}%',
                                 style: const TextStyle(
                                   fontSize: 23,
-                                  height: 1.14,
+                                  height: 1.1,
                                   fontWeight: FontWeight.w800,
                                   color: Color(0xff080b14),
                                 ),
@@ -1455,7 +1474,7 @@ class _TodaysOverviewCard extends StatelessWidget {
                               const Text(
                                 'Complete',
                                 style: TextStyle(
-                                  fontSize: 11,
+                                  fontSize: 11.5,
                                   fontWeight: FontWeight.w600,
                                   color: Color(0xff71747d),
                                 ),
@@ -1464,7 +1483,7 @@ class _TodaysOverviewCard extends StatelessWidget {
                           ),
                         ),
                       ),
-                    ],
+                    ),
                   ),
                 ),
               );
@@ -1477,14 +1496,14 @@ class _TodaysOverviewCard extends StatelessWidget {
                     'Goal',
                     summary.goal,
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 12),
                   _OverviewRow(
                     const Color(0xff128fe2),
                     Icons.accessibility_new_rounded,
                     'Focus Area',
                     summary.focus,
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 12),
                   _OverviewRow(
                     const Color(0xff0dbf45),
                     Icons.bolt_rounded,
@@ -1504,7 +1523,7 @@ class _TodaysOverviewCard extends StatelessWidget {
                   ring,
                   const SizedBox(
                     width: 28,
-                    height: 108,
+                    height: 124,
                     child: VerticalDivider(
                       thickness: 1,
                       color: Color(0xffd9dbe0),
@@ -1521,6 +1540,71 @@ class _TodaysOverviewCard extends StatelessWidget {
   }
 }
 
+class _OverviewRingPainter extends CustomPainter {
+  const _OverviewRingPainter({required this.progress, required this.accent});
+  final double progress;
+  final Color accent;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final strokeWidth = (size.width * .095).clamp(8.0, 11.5);
+    final radius = size.width / 2 - strokeWidth / 2 - 2;
+    final rect = Rect.fromCircle(center: center, radius: radius);
+
+    canvas.drawCircle(
+      center,
+      radius + strokeWidth / 2,
+      Paint()..color = Colors.white,
+    );
+
+    final trackPaint = Paint()
+      ..shader = const LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [Color(0xffe1e4ea), Color(0xfff2f4f7)],
+      ).createShader(rect)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeWidth;
+    canvas.drawCircle(center, radius, trackPaint);
+
+    canvas.drawCircle(
+      center,
+      radius + strokeWidth / 2 - .5,
+      Paint()
+        ..color = const Color(0xffd4d8e1).withValues(alpha: .6)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.0,
+    );
+
+    final effective = math.max(0.075, progress.clamp(0.0, 1.0));
+    final arcPaint = Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomRight,
+        colors: [
+          Color.lerp(accent, const Color(0xffffa94d), .35) ?? accent,
+          accent,
+        ],
+      ).createShader(rect)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeWidth
+      ..strokeCap = StrokeCap.round;
+
+    canvas.drawArc(
+      rect,
+      -math.pi / 2,
+      2 * math.pi * effective,
+      false,
+      arcPaint,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_OverviewRingPainter old) =>
+      old.progress != progress || old.accent != accent;
+}
+
 class _OverviewRow extends StatelessWidget {
   const _OverviewRow(this.color, this.icon, this.label, this.value);
   final Color color;
@@ -1532,30 +1616,30 @@ class _OverviewRow extends StatelessWidget {
     return Row(
       children: [
         Container(
-          width: 36,
-          height: 36,
+          width: 42,
+          height: 42,
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(11),
-            border: Border.all(color: Colors.white),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: Colors.white, width: 1.2),
             gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
               colors: [
-                Color.lerp(Colors.white, color, .08)!,
-                Color.lerp(Colors.white, color, .23)!,
+                Color.lerp(Colors.white, color, .09)!,
+                Color.lerp(Colors.white, color, .24)!,
               ],
             ),
             boxShadow: [
               BoxShadow(
-                color: color.withValues(alpha: .23),
-                blurRadius: 5,
-                offset: const Offset(0, 3),
+                color: color.withValues(alpha: .22),
+                blurRadius: 8,
+                offset: const Offset(0, 4),
               ),
             ],
           ),
-          child: Icon(icon, size: 21, color: color),
+          child: Icon(icon, size: 22, color: color),
         ),
-        const SizedBox(width: 10),
+        const SizedBox(width: 12),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1571,8 +1655,10 @@ class _OverviewRow extends StatelessWidget {
               ),
               Text(
                 value,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
-                  fontSize: 14.5,
+                  fontSize: 15,
                   height: 1.22,
                   letterSpacing: -.28,
                   fontWeight: FontWeight.w700,
@@ -1595,14 +1681,32 @@ class _DashboardWaves extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final w = size.width;
-    final h = heading ? size.height : math.min(w * .42, 200.0);
+    final h = heading ? size.height : math.min(w * .45, 220.0);
+
+    if (!heading) {
+      // Soft continuous warm orange shaded layer across the full dashboard canvas
+      final ambientWash = Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topRight,
+          end: Alignment.bottomLeft,
+          colors: [
+            accent.withValues(alpha: .16),
+            accent.withValues(alpha: .06),
+            accent.withValues(alpha: .11),
+            accent.withValues(alpha: .05),
+          ],
+          stops: const [0, .28, .68, 1],
+        ).createShader(Rect.fromLTWH(0, 0, w, size.height));
+      canvas.drawRect(Rect.fromLTWH(0, 0, w, size.height), ambientWash);
+    }
+
     void wave(double y, double opacity, bool mirrored) {
       canvas.save();
       canvas.translate(mirrored ? w : 0, y);
       if (mirrored) canvas.scale(-1, 1);
       for (final back in [true, false]) {
         final path = Path()
-          ..moveTo(w * (heading ? .55 : .12), h)
+          ..moveTo(w * (heading ? .55 : .08), h)
           ..cubicTo(
             w * .74,
             h * .91,
@@ -1618,7 +1722,7 @@ class _DashboardWaves extends CustomPainter {
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
             colors: [
-              accent.withValues(alpha: opacity * (back ? .35 : 1)),
+              accent.withValues(alpha: opacity * (back ? .4 : 1)),
               accent.withValues(alpha: 0),
             ],
             stops: const [0, .92],
@@ -1629,10 +1733,10 @@ class _DashboardWaves extends CustomPainter {
     }
 
     if (heading) {
-      wave(0, .83, false);
+      wave(0, .86, false);
     } else {
-      for (var i = 0; i * h * 2.3 < size.height; i++) {
-        wave(i * h * 2.3, .14, i.isOdd);
+      for (var i = 0; i * h * 1.9 < size.height; i++) {
+        wave(i * h * 1.9, .24, i.isOdd);
       }
     }
   }
