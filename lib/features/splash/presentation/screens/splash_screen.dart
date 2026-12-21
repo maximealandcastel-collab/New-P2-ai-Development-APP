@@ -33,53 +33,18 @@ class SplashScreen extends StatelessWidget {
                   fit: StackFit.expand,
                   children: [
                     Align(
-                      alignment: const Alignment(0, -.1),
+                      alignment: const Alignment(0, -.06),
                       child: Obx(() {
                         final index = controller.currentImageIndex.value;
-                        return Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            FadeTransition(
-                              opacity: controller.fadeAnimation,
-                              child: ScaleTransition(
-                                scale: controller.scaleAnimation,
-                                child: Container(
-                                  width: 150 * unit,
-                                  height: 150 * unit,
-                                  decoration: const BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    boxShadow: [
-                                      BoxShadow(
-                                        color: Color(0x19ff9100),
-                                        blurRadius: 20,
-                                        offset: Offset(4, 6),
-                                      ),
-                                    ],
-                                    color: Colors.white,
-                                  ),
-                                  child: Image.asset(splashImages[index], fit: BoxFit.contain),
-                                ),
-                              ),
+                        return FadeTransition(
+                          opacity: controller.fadeAnimation,
+                          child: ScaleTransition(
+                            scale: controller.scaleAnimation,
+                            child: _BrandLogoOrb(
+                              assetPath: splashImages[index],
+                              diameter: 158 * unit,
                             ),
-                            SizedBox(height: 36 * unit),
-                            SizedBox(
-                              width: 200 * unit,
-                              height: 10 * unit,
-                              child: AnimatedBuilder(
-                                animation: controller.animationController,
-                                builder: (context, _) {
-                                  // Each fade-in and fade-out advances one segment.
-                                  final pulse = controller.animationController;
-                                  final segment = pulse.status == AnimationStatus.reverse
-                                      ? 2 - pulse.value
-                                      : pulse.value;
-                                  final progress =
-                                      (2 * index + segment) / (2 * splashImages.length - 1);
-                                  return _LoadingTrack(progress);
-                                },
-                              ),
-                            ),
-                          ],
+                          ),
                         );
                       }),
                     ),
@@ -105,35 +70,121 @@ class SplashScreen extends StatelessWidget {
   }
 }
 
-class _LoadingTrack extends StatelessWidget {
-  const _LoadingTrack(this.progress);
-  final double progress;
+/// Reusable game-console-style branded curtain used when the app is exited
+/// into the switcher and clicked back into, blocking the underlying UI with a
+/// subtle warm gradient, pulsing P2P logo, and bottom "POWERED BY" footer.
+class AppBrandCurtain extends StatefulWidget {
+  const AppBrandCurtain({super.key});
+
+  @override
+  State<AppBrandCurtain> createState() => _AppBrandCurtainState();
+}
+
+class _AppBrandCurtainState extends State<AppBrandCurtain>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _pulse;
+  late final Animation<double> _opacity;
+  late final Animation<double> _scale;
+
+  @override
+  void initState() {
+    super.initState();
+    _pulse = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 620),
+    )..repeat(reverse: true);
+    final curved = CurvedAnimation(parent: _pulse, curve: Curves.easeInOut);
+    _opacity = Tween<double>(begin: 0.42, end: 1.0).animate(curved);
+    _scale = Tween<double>(begin: 0.94, end: 1.02).animate(curved);
+  }
+
+  @override
+  void dispose() {
+    _pulse.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    final radius = BorderRadius.circular(99);
-    return DecoratedBox(
-      decoration: BoxDecoration(color: const Color(0xffeaeaea), borderRadius: radius),
-      child: Align(
-        alignment: Alignment.centerLeft,
-        child: FractionallySizedBox(
-          widthFactor: progress,
-          heightFactor: 1,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              borderRadius: radius,
-              border: Border.all(color: Colors.white, width: .8),
-              gradient: const LinearGradient(
-                colors: [Color(0xffff8500), Color(0xffffa300), Color(0xffffe5ca)],
-                stops: [0, .78, 1],
-              ),
-              boxShadow: const [
-                BoxShadow(color: Color(0x48ff9400), blurRadius: 14, offset: Offset(0, 4)),
-              ],
+    return Material(
+      color: Colors.white,
+      child: Semantics(
+        label: 'P2P FitTech AI',
+        excludeSemantics: true,
+        child: CustomPaint(
+          painter: const _SplashWaves(),
+          child: SafeArea(
+            child: LayoutBuilder(
+              builder: (context, bounds) {
+                final unit = (bounds.maxWidth / 390)
+                    .clamp(0.0, bounds.maxHeight / 560)
+                    .clamp(0.0, 1.4)
+                    .toDouble();
+                return Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    Align(
+                      alignment: const Alignment(0, -.06),
+                      child: FadeTransition(
+                        opacity: _opacity,
+                        child: ScaleTransition(
+                          scale: _scale,
+                          child: _BrandLogoOrb(
+                            assetPath: Assets.images.logo.path,
+                            diameter: 158 * unit,
+                          ),
+                        ),
+                      ),
+                    ),
+                    Positioned(
+                      bottom: bounds.maxHeight * .045,
+                      left: 0,
+                      right: 0,
+                      child: Center(
+                        child: SizedBox(
+                          width: 268 * unit,
+                          child: const FittedBox(child: _SplashCredit()),
+                        ),
+                      ),
+                    ),
+                  ],
+                );
+              },
             ),
           ),
         ),
       ),
+    );
+  }
+}
+
+class _BrandLogoOrb extends StatelessWidget {
+  const _BrandLogoOrb({
+    required this.assetPath,
+    required this.diameter,
+  });
+
+  final String assetPath;
+  final double diameter;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: diameter,
+      height: diameter,
+      decoration: const BoxDecoration(
+        shape: BoxShape.circle,
+        boxShadow: [
+          BoxShadow(
+            color: Color(0x24ff9100),
+            blurRadius: 28,
+            spreadRadius: 2,
+            offset: Offset(0, 8),
+          ),
+        ],
+        color: Colors.white,
+      ),
+      child: Image.asset(assetPath, fit: BoxFit.contain),
     );
   }
 }
@@ -207,6 +258,34 @@ class _SplashWaves extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final w = size.width, h = size.height;
+
+    // Subtle full-screen warm gradient backdrop
+    canvas.drawRect(
+      Rect.fromLTWH(0, 0, w, h),
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topRight,
+          end: Alignment.bottomLeft,
+          colors: [
+            Color(0xfffff5eb),
+            Color(0xffffffff),
+            Color(0xfffff7f0),
+          ],
+          stops: [0, .52, 1],
+        ).createShader(Rect.fromLTWH(0, 0, w, h)),
+    );
+
+    // Soft top-right ambient radial glow
+    canvas.drawRect(
+      Rect.fromLTWH(0, 0, w, h * .45),
+      Paint()
+        ..shader = const RadialGradient(
+          center: Alignment(0.95, -0.85),
+          radius: 1.15,
+          colors: [Color(0x33ff9100), Color(0x00ff9100)],
+        ).createShader(Rect.fromLTWH(0, 0, w, h * .45)),
+    );
+
     final back = Path()
       ..moveTo(0, h * .855)
       ..cubicTo(w * .33, h * .79, w * .54, h * .96, w, h * .66)
@@ -219,9 +298,9 @@ class _SplashWaves extends CustomPainter {
         ..shader = const LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Colors.white, Color(0xfffcf6f0), Colors.white],
-          stops: [0, .69, .9],
-        ).createShader(Rect.fromLTRB(0, h * .66, w, h * .9)),
+          colors: [Color(0x00ffffff), Color(0xfffdf1e4), Colors.white],
+          stops: [0, .69, .95],
+        ).createShader(Rect.fromLTRB(0, h * .66, w, h)),
     );
     final front = Path()
       ..moveTo(0, h * .935)
@@ -235,9 +314,9 @@ class _SplashWaves extends CustomPainter {
         ..shader = const RadialGradient(
           center: Alignment.topRight,
           radius: 1.35,
-          colors: [Color(0xffffba70), Color(0xfffff4e9), Colors.white],
+          colors: [Color(0x70ff9c38), Color(0x28ffdcb5), Color(0x00ffffff)],
           stops: [0, .58, 1],
-        ).createShader(Rect.fromLTRB(0, h * .74, w, h * .86)),
+        ).createShader(Rect.fromLTRB(0, h * .74, w, h)),
     );
   }
 

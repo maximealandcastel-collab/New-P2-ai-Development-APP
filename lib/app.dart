@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'package:pler_to_pler_app/core/services/admin_mode_service.dart';
+import 'package:pler_to_pler_app/features/splash/presentation/screens/splash_screen.dart';
 import 'package:pler_to_pler_app/widgets/workout_brand_header.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -15,9 +17,57 @@ class MyApp extends StatefulWidget {
   State<MyApp> createState() => _MyAppState();
 }
 
-class _MyAppState extends State<MyApp> {
+class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
   final _brand = _BrandObserver();
   final _reels = ReelRouteObserver();
+  bool _showResumeCurtain = false;
+  bool _curtainOpaque = false;
+  bool _wasBackgrounded = false;
+  Timer? _resumeHideTimer;
+  Timer? _resumeUnmountTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _resumeHideTimer?.cancel();
+    _resumeUnmountTimer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.hidden ||
+        state == AppLifecycleState.paused) {
+      _resumeHideTimer?.cancel();
+      _resumeUnmountTimer?.cancel();
+      _wasBackgrounded = true;
+      if (!_showResumeCurtain || !_curtainOpaque) {
+        setState(() {
+          _showResumeCurtain = true;
+          _curtainOpaque = true;
+        });
+      }
+    } else if (state == AppLifecycleState.resumed && _wasBackgrounded) {
+      _wasBackgrounded = false;
+      _resumeHideTimer?.cancel();
+      _resumeUnmountTimer?.cancel();
+      _resumeHideTimer = Timer(const Duration(milliseconds: 900), () {
+        if (!mounted) return;
+        setState(() => _curtainOpaque = false);
+        _resumeUnmountTimer = Timer(const Duration(milliseconds: 340), () {
+          if (!mounted) return;
+          setState(() => _showResumeCurtain = false);
+        });
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -49,25 +99,41 @@ class _MyAppState extends State<MyApp> {
               child: ValueListenableBuilder<int>(
                 valueListenable: _brand.mode,
                 child: child,
-                builder: (context, mode, navigator) => ColoredBox(
-                  color: Colors.white,
-                  child: Column(
-                    children: [
-                      if (mode != 0)
-                        SafeArea(
-                          bottom: false,
-                          child: _TopHeader(compact: mode == 1),
-                        ),
-                      Expanded(
-                        key: const ValueKey('appNavigator'),
-                        child: MediaQuery.removePadding(
-                          context: context,
-                          removeTop: mode != 0,
-                          child: navigator ?? const SizedBox.shrink(),
+                builder: (context, mode, navigator) => Stack(
+                  children: [
+                    ColoredBox(
+                      color: Colors.white,
+                      child: Column(
+                        children: [
+                          if (mode != 0)
+                            SafeArea(
+                              bottom: false,
+                              child: _TopHeader(compact: mode == 1),
+                            ),
+                          Expanded(
+                            key: const ValueKey('appNavigator'),
+                            child: MediaQuery.removePadding(
+                              context: context,
+                              removeTop: mode != 0,
+                              child: navigator ?? const SizedBox.shrink(),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (_showResumeCurtain)
+                      Positioned.fill(
+                        child: AnimatedOpacity(
+                          opacity: _curtainOpaque ? 1.0 : 0.0,
+                          duration: const Duration(milliseconds: 320),
+                          curve: Curves.easeOut,
+                          child: IgnorePointer(
+                            ignoring: !_curtainOpaque,
+                            child: const AppBrandCurtain(),
+                          ),
                         ),
                       ),
-                    ],
-                  ),
+                  ],
                 ),
               ),
             ),
