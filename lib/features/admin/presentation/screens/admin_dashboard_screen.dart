@@ -1,3 +1,5 @@
+import 'package:pler_to_pler_app/features/home/widgets/dashboard_waves.dart';
+import 'package:pler_to_pler_app/core/services/tenant_brand_service.dart';
 import 'package:pler_to_pler_app/core/themes/p2p_design_tokens.dart';
 import 'package:pler_to_pler_app/core/helpers/toast_message_helper.dart';
 import 'package:pler_to_pler_app/core/themes/app_typography.dart';
@@ -260,8 +262,10 @@ class _Dashboard extends State<AdminDashboardScreen> {
     builder: (ctx, session, _) {
       menu = AccountSummary.of(ctx);
       return Scaffold(
-        backgroundColor: Colors.white,
-        body: SafeArea(
+          backgroundColor: TenantBrandService.to.scaffoldBackground,
+          body: CustomPaint(
+            painter: DashboardWaves(TenantBrandService.to.primaryColor),
+            child: SafeArea(
           child: RefreshIndicator(
             color: brand,
             onRefresh: c.loadAll,
@@ -479,6 +483,7 @@ class _Dashboard extends State<AdminDashboardScreen> {
             }),
           ),
         ),
+          ),
       );
     },
   );

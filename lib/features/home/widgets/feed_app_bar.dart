@@ -12,10 +12,11 @@ import 'package:pler_to_pler_app/widgets/custom_network_image.dart';
 import 'package:pler_to_pler_app/widgets/custom_text.dart';
 
 class FeedAppBarSliver extends StatelessWidget {
-  const FeedAppBarSliver({super.key, this.bottom, this.pinned = false});
+  const FeedAppBarSliver({super.key, this.bottom, this.pinned = false, this.glassAccent});
 
   final PreferredSizeWidget? bottom;
   final bool pinned;
+  final Color? glassAccent;
 
   /// Role from ProfileController — the same source lib/widgets/app_bar.dart
   /// uses, so the two app bars finally agree about who is looking at them.
@@ -39,7 +40,7 @@ class FeedAppBarSliver extends StatelessWidget {
       pinned: pinned,
       floating: true,
       snap: true,
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor.withValues(alpha: 0.6),
+      backgroundColor: glassAccent != null ? const Color(0x55FFFFFF) : Theme.of(context).scaffoldBackgroundColor.withValues(alpha: 0.6),
       scrolledUnderElevation: 10,
       shadowColor: Theme.of(context).scaffoldBackgroundColor.withValues(alpha: 0.1),
       surfaceTintColor: Theme.of(context).scaffoldBackgroundColor.withValues(alpha: 0.1),
@@ -70,7 +71,7 @@ class FeedAppBarSliver extends StatelessWidget {
                     width: 48.r,
                     boxShape: BoxShape.circle,
                     border: Border.all(
-                      color: Colors.black.withValues(alpha: 0.48),
+                      color: glassAccent ?? Colors.black.withValues(alpha: 0.48),
                     ),
                     imageFile: controller.selectedProfilePicture,
                     imageUrl: user?.profilePicture,
@@ -89,7 +90,7 @@ class FeedAppBarSliver extends StatelessWidget {
                         textOverflow: TextOverflow.ellipsis,
                         text: 'Hi ${controller.userData?.firstName?.isNotEmpty == true ? controller.userData!.firstName! : controller.userData?.preferredName?.isNotEmpty == true ? controller.userData!.preferredName! : "there"}!',
                         fontSize: 18.sp,
-                        fontWeight: AppFontWeight.emphasis,
+                        fontWeight: glassAccent == null ? AppFontWeight.emphasis : FontWeight.w400,
                       );
                     }),
                     // Was a hardcoded 'Let’s Manage your  users' — note the
@@ -125,7 +126,7 @@ class FeedAppBarSliver extends StatelessWidget {
                     children: [
                       CustomContainer(
                         paddingAll: 10.r,
-                        color: Colors.white,
+                        color: glassAccent == null ? Colors.white : const Color(0xAAFFFFFF),
                         shape: BoxShape.circle,
                         child: Assets.icons.notification.svg(
                           height: 24.h,

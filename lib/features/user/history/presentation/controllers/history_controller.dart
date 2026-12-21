@@ -47,6 +47,16 @@ class HistoryController extends GetxController with PaginatedLoaderUi {
   }
   ScrollController? get scrollController => workoutsList.scrollController;
 
+  // Filtered pages only contain one status. Keep the other badge based on
+  // the last loaded snapshot until its own page is refreshed.
+  int? loadedCount(int tab) {
+    final active = selectedTab;
+    final items = workoutsList.items.toList();
+    if (active == tab) return items.length;
+    final source = active == 0 ? items : _tabCache[tab] ?? _tabCache[0];
+    return source?.where((w) => w.status == _tabStatuses[tab]).length;
+  }
+
   String? get currentStatus => _tabStatuses[selectedTab];
 
   @override
