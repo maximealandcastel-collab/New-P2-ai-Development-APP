@@ -13,7 +13,11 @@ import 'package:pler_to_pler_app/features/gyms/presentation/widgets/tenant_image
 import 'package:pler_to_pler_app/features/gyms/data/services/enterprise_service.dart';
 
 class PlatformBrandHeader extends StatelessWidget {
-  const PlatformBrandHeader({super.key, this.compact = false, this.besideSwitch = false});
+  const PlatformBrandHeader({
+    super.key,
+    this.compact = false,
+    this.besideSwitch = false,
+  });
   final bool compact;
   final bool besideSwitch;
   @override
@@ -22,8 +26,13 @@ class PlatformBrandHeader extends StatelessWidget {
     builder: (context, _, __) {
       final tenant = TenantBrandService.to;
       final logo = tenant.logoAssetPath ?? '';
+      final glow = tenant.primaryColor.withValues(alpha: .48);
+      final halo = BoxShadow(color: glow, blurRadius: compact ? 5 : 8);
       final identity = Padding(
-        padding: EdgeInsets.symmetric(horizontal: besideSwitch ? 5 : 16, vertical: 5),
+        padding: EdgeInsets.symmetric(
+          horizontal: besideSwitch ? 5 : 16,
+          vertical: 5,
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -32,16 +41,32 @@ class PlatformBrandHeader extends StatelessWidget {
               children: [
                 SizedBox.square(
                   dimension: compact ? 24 : 34,
-                  child: TenantImage(
-                    logo.isEmpty ? ImagePath.adminLogo : logo,
-                    fit: BoxFit.contain,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: Colors.white,
+                      boxShadow: [halo],
+                    ),
+                    child: TenantImage(
+                      logo.isEmpty ? ImagePath.adminLogo : logo,
+                      fit: BoxFit.contain,
+                    ),
                   ),
                 ),
                 Container(
-                  margin: EdgeInsets.symmetric(horizontal: besideSwitch ? 3 : compact ? 7 : 9),
+                  margin: EdgeInsets.symmetric(
+                    horizontal: besideSwitch
+                        ? 3
+                        : compact
+                        ? 7
+                        : 9,
+                  ),
                   width: 1.5,
                   height: compact ? 14 : 20,
-                  color: tenant.primaryColor,
+                  decoration: BoxDecoration(
+                    color: tenant.primaryColor,
+                    boxShadow: [halo],
+                  ),
                 ),
                 Flexible(
                   child: Text(
@@ -50,11 +75,18 @@ class PlatformBrandHeader extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       decoration: TextDecoration.none,
-                      fontSize: besideSwitch ? 11 : compact ? 13 : 16,
+                      fontSize: besideSwitch
+                          ? 11
+                          : compact
+                          ? 13
+                          : 16,
                       letterSpacing: -.3,
                       height: 1.15,
                       fontWeight: FontWeight.w600,
                       color: const Color(0xff161619),
+                      shadows: [
+                        Shadow(color: glow, blurRadius: compact ? 4 : 6),
+                      ],
                     ),
                   ),
                 ),

@@ -46,6 +46,7 @@ class UserHomeScreen extends StatefulWidget {
 }
 
 class _UserHomeScreenState extends State<UserHomeScreen> {
+  final _summary = ValueNotifier(const _TodaySummary());
   final _calendarKey = GlobalKey<_DailyWorkoutCalendarState>();
   final _watchKey = GlobalKey<_HomeWatchDataState>();
   Worker? _tabActivationWorker;
@@ -72,6 +73,7 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
   @override
   void dispose() {
     _tabActivationWorker?.dispose();
+    _summary.dispose();
     super.dispose();
   }
 
@@ -86,57 +88,77 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final tenant = TenantBrandService.to;
-    return Scaffold(
-      backgroundColor: tenant.scaffoldBackground,
-      body: SafeArea(
-        child: RefreshIndicator(
-          color: tenant.primaryColor,
-          onRefresh: _refreshHome,
-          child: SingleChildScrollView(
-            physics: const AlwaysScrollableScrollPhysics(
-              parent: BouncingScrollPhysics(),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const FeedAppBar(leadingAvatar: MemberHomeAvatar()),
-                const HomeGymBrand(),
-                Padding(
-                  padding: EdgeInsets.fromLTRB(16.w, 14.h, 16.w, 0),
-                  child: Row(children: [
-                    const Expanded(child: _AchievementsPill()),
-                    SizedBox(width: 8.w),
-                    Expanded(child: _ConnectWatchPill(onReturn: _refreshHome)),
-                  ]),
+    return ValueListenableBuilder(
+      valueListenable: EnterpriseService.instance.active,
+      builder: (context, _, __) {
+        final tenant = TenantBrandService.to;
+        return Scaffold(
+          backgroundColor: tenant.scaffoldBackground,
+          body: SafeArea(
+            child: RefreshIndicator(
+              color: tenant.primaryColor,
+              onRefresh: _refreshHome,
+              child: SingleChildScrollView(
+                physics: const AlwaysScrollableScrollPhysics(
+                  parent: BouncingScrollPhysics(),
                 ),
-                SizedBox(height: 8.h),
-                ValueListenableBuilder(
-                  valueListenable: EnterpriseService.instance.active,
-                  builder: (context, _, __) {
-                    final id = TenantBrandService.to.activeBrand?.tenantId;
-                    return _CalendarMode(
-                      key: ValueKey(id), gymId: id,
-                      child: _DailyWorkoutCalendar(key: _calendarKey),
-                    );
-                  },
+                child: CustomPaint(
+                  painter: _DashboardWaves(tenant.primaryColor),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const FeedAppBar(leadingAvatar: MemberHomeAvatar()),
+                      const HomeGymBrand(),
+                      Padding(
+                        padding: EdgeInsets.fromLTRB(16.w, 14.h, 16.w, 0),
+                        child: Row(
+                          children: [
+                            const Expanded(child: _AchievementsPill()),
+                            SizedBox(width: 8.w),
+                            Expanded(
+                              child: _ConnectWatchPill(onReturn: _refreshHome),
+                            ),
+                          ],
+                        ),
+                      ),
+                      SizedBox(height: 8.h),
+                      ValueListenableBuilder(
+                        valueListenable: EnterpriseService.instance.active,
+                        builder: (context, _, __) {
+                          final id =
+                              TenantBrandService.to.activeBrand?.tenantId;
+                          return _CalendarMode(
+                            key: ValueKey(id),
+                            gymId: id,
+                            child: _DailyWorkoutCalendar(
+                              key: _calendarKey,
+                              onSummary: (value) => _summary.value = value,
+                            ),
+                          );
+                        },
+                      ),
+                      _HomeWatchData(key: _watchKey),
+                      SizedBox(height: 16.h),
+                      const _GymsCard(),
+                      SizedBox(height: 16.h),
+                      _GenerateWorkoutBanner(onWorkoutChanged: _refreshHome),
+                      SizedBox(height: 16.h),
+                      const FeatureCardsRow(),
+                      SizedBox(height: 16.h),
+                      ValueListenableBuilder<_TodaySummary>(
+                        valueListenable: _summary,
+                        builder: (_, summary, __) =>
+                            _TodaysOverviewCard(summary, tenant.primaryColor),
+                      ),
+                      SizedBox(height: 24.h),
+                    ],
+                  ),
                 ),
-                _HomeWatchData(key: _watchKey),
-                SizedBox(height: 16.h),
-                const _GymsCard(),
-                SizedBox(height: 16.h),
-                _GenerateWorkoutBanner(onWorkoutChanged: _refreshHome),
-                SizedBox(height: 16.h),
-                const FeatureCardsRow(),
-                SizedBox(height: 16.h),
-                _SectionTitle("Today's overview"),
-                const _TodaysOverviewCard(),
-                SizedBox(height: 24.h),
-              ],
+              ),
             ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }
@@ -411,27 +433,6 @@ class _HomeWatchDataState extends State<_HomeWatchData> {
   }
 }
 
-// ─── Section title ────────────────────────────────────────────────────────────
-class _SectionTitle extends StatelessWidget {
-  final String text;
-  const _SectionTitle(this.text);
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 12.h),
-      child: Text(
-        text,
-        style: TextStyle(
-          fontSize: 16.sp,
-          fontWeight: FontWeight.w500,
-          color: Colors.black,
-        ),
-      ),
-    );
-  }
-}
-
 // ─── Daily workout progress calendar ─────────────────────────────────────────
 
 class _CalendarMode extends StatefulWidget {
@@ -479,7 +480,8 @@ class _CalendarPalette extends InheritedWidget {
   }
 }
 class _DailyWorkoutCalendar extends StatefulWidget {
-  const _DailyWorkoutCalendar({super.key});
+  const _DailyWorkoutCalendar({super.key, required this.onSummary});
+  final ValueChanged<_TodaySummary> onSummary;
 
   @override
   State<_DailyWorkoutCalendar> createState() => _DailyWorkoutCalendarState();
@@ -601,6 +603,8 @@ class _DailyWorkoutCalendarState extends State<_DailyWorkoutCalendar> {
       final rawWorkouts = (response.body as Map)['data'];
       if (rawWorkouts is! List) return;
 
+      final today = _dateKey(DateTime.now());
+      final workouts = <Map>[];
       final progress = <String, _WorkoutDayProgress>{};
       for (final rawWorkout in rawWorkouts.whereType<Map>()) {
         final rawDate = '${rawWorkout['date']}';
@@ -608,6 +612,7 @@ class _DailyWorkoutCalendarState extends State<_DailyWorkoutCalendar> {
             RegExp(r'^\d{4}-\d{2}-\d{2}').firstMatch(rawDate);
         if (dateMatch == null) continue;
         final key = dateMatch.group(0)!;
+        if (key == today) workouts.add(rawWorkout);
         final plan = rawWorkout['aiPlan'];
         if (plan is! Map) continue;
 
@@ -630,7 +635,8 @@ class _DailyWorkoutCalendarState extends State<_DailyWorkoutCalendar> {
           total: (existing?.total ?? 0) + total,
         );
       }
-      if (mounted) setState(() => _progressByDate = progress);
+      widget.onSummary(_TodaySummary.fromWorkouts(workouts, progress[today]));
+      setState(() => _progressByDate = progress);
   }
 
   _WorkoutDayProgress _progressFor(DateTime date) {
@@ -1287,146 +1293,351 @@ class _GenerateWorkoutBanner extends StatelessWidget {
   }
 }
 
-// ─── Today's overview card ────────────────────────────────────────────────────
-class _TodaysOverviewCard extends StatelessWidget {
-  const _TodaysOverviewCard();
+class _TodaySummary {
+  const _TodaySummary({
+    this.progress = 0,
+    this.goal = '—',
+    this.focus = '—',
+    this.intensity = '—',
+  });
 
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      margin: EdgeInsets.symmetric(horizontal: 16.w),
-      padding: EdgeInsets.all(16.w),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20.r),
-      ),
-      child: Row(
-        children: [
-          // Circular progress
-          SizedBox(
-            width: 80.w,
-            height: 80.w,
-            child: CustomPaint(
-              painter: _CircleProgressPainter(progress: 0.0),
-              child: Center(
-                child: Text(
-                  '0%',
-                  style: TextStyle(
-                    fontSize: 14.sp,
-                    fontWeight: FontWeight.w600,
-                    color: Colors.black,
-                  ),
-                ),
-              ),
-            ),
-          ),
-          SizedBox(width: 20.w),
-          // Stats
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _OverviewRow(
-                  color: const Color(0xFFFFAB4C),
-                  icon: Icons.track_changes,
-                  label: 'Goal',
-                  value: 'Maintain Physique',
-                ),
-                SizedBox(height: 12.h),
-                _OverviewRow(
-                  color: const Color(0xFF5B9BD5),
-                  icon: Icons.accessibility_new,
-                  label: 'Focus Area',
-                  value: 'Full Body',
-                ),
-                SizedBox(height: 12.h),
-                _OverviewRow(
-                  color: const Color(0xFF72C472),
-                  icon: Icons.bolt,
-                  label: 'Intensity',
-                  value: 'Medium',
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
+  final double progress;
+  final String goal, focus, intensity;
+
+  factory _TodaySummary.fromWorkouts(
+    List<Map> workouts,
+    _WorkoutDayProgress? counts,
+  ) {
+    String values(String field) {
+      final items = <String>{};
+      for (final workout in workouts) {
+        final raw = workout[field];
+        for (final item in (raw is List ? raw : [raw]).whereType<String>()) {
+          final words = item.trim().replaceAll('_', ' ').split(RegExp(r'\s+'));
+          if (words.first.isEmpty) continue;
+          items.add(
+            words
+                .map((word) => word[0].toUpperCase() + word.substring(1))
+                .join(' '),
+          );
+        }
+      }
+      return items.isEmpty ? '—' : items.join(', ');
+    }
+
+    return _TodaySummary(
+      progress: counts == null || counts.total == 0
+          ? 0
+          : counts.completed / counts.total,
+      goal: values('goal'),
+      focus: values('focusArea'),
+      intensity: values('workout_intensity'),
     );
   }
 }
 
-class _OverviewRow extends StatelessWidget {
-  final Color color;
-  final IconData icon;
-  final String label;
-  final String value;
-  const _OverviewRow(
-      {required this.color,
-      required this.icon,
-      required this.label,
-      required this.value});
+class _TodaysOverviewCard extends StatelessWidget {
+  const _TodaysOverviewCard(this.summary, this.accent);
+  final _TodaySummary summary;
+  final Color accent;
 
   @override
   Widget build(BuildContext context) {
-    return Row(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Container(
-          width: 32.w,
-          height: 32.w,
-          decoration: BoxDecoration(
-            color: color.withOpacity(0.15),
-            shape: BoxShape.circle,
+        CustomPaint(
+          painter: _DashboardWaves(accent, heading: true),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+            child: Row(
+              children: [
+                Container(
+                  width: 3.5,
+                  height: 17,
+                  decoration: BoxDecoration(
+                    color: accent,
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                const Expanded(
+                  child: Text(
+                    'Today’s Overview',
+                    style: TextStyle(
+                      color: Color(0xff090c14),
+                      fontSize: 19,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -.55,
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
-          child: Icon(icon, color: color, size: 16.sp),
         ),
-        SizedBox(width: 10.w),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(label,
-                style: TextStyle(
-                    fontSize: 10.5.sp,
-                    color: Colors.black45,
-                    fontWeight: FontWeight.w400)),
-            Text(value,
-                style: TextStyle(
-                    fontSize: 12.sp,
-                    color: Colors.black87,
-                    fontWeight: FontWeight.w500)),
-          ],
+        Container(
+          margin: const EdgeInsets.symmetric(horizontal: 14),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(19),
+            border: Border.all(color: accent),
+            boxShadow: [
+              BoxShadow(
+                color: accent.withValues(alpha: .23),
+                blurRadius: 13,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final diameter = (constraints.maxWidth * .285)
+                  .clamp(68.0, 116.0)
+                  .toDouble();
+              final ring = SizedBox.square(
+                dimension: diameter,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Colors.white,
+                        Colors.white,
+                        Color.alphaBlend(
+                          accent.withValues(alpha: .23),
+                          Colors.white,
+                        ),
+                      ],
+                      stops: const [0, .62, 1],
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: accent.withValues(alpha: .19),
+                        blurRadius: 13,
+                        offset: const Offset(0, 8),
+                      ),
+                    ],
+                  ),
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      Positioned.fill(
+                        child: CircularProgressIndicator(
+                          value: summary.progress,
+                          strokeWidth: diameter * .089,
+                          strokeAlign: -1,
+                          strokeCap: StrokeCap.round,
+                          color: accent,
+                          backgroundColor: const Color(0xffe9eaee),
+                        ),
+                      ),
+                      FractionallySizedBox(
+                        widthFactor: .67,
+                        heightFactor: .62,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                '${(summary.progress * 100).round()}%',
+                                style: const TextStyle(
+                                  fontSize: 23,
+                                  height: 1.14,
+                                  fontWeight: FontWeight.w800,
+                                  color: Color(0xff080b14),
+                                ),
+                              ),
+                              const Text(
+                                'Complete',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  color: Color(0xff71747d),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+              final details = Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _OverviewRow(
+                    accent,
+                    Icons.track_changes_rounded,
+                    'Goal',
+                    summary.goal,
+                  ),
+                  const SizedBox(height: 8),
+                  _OverviewRow(
+                    const Color(0xff128fe2),
+                    Icons.accessibility_new_rounded,
+                    'Focus Area',
+                    summary.focus,
+                  ),
+                  const SizedBox(height: 8),
+                  _OverviewRow(
+                    const Color(0xff0dbf45),
+                    Icons.bolt_rounded,
+                    'Intensity',
+                    summary.intensity,
+                  ),
+                ],
+              );
+              if (constraints.maxWidth < 250 ||
+                  MediaQuery.textScalerOf(context).scale(14) > 20) {
+                return Column(
+                  children: [ring, const SizedBox(height: 14), details],
+                );
+              }
+              return Row(
+                children: [
+                  ring,
+                  const SizedBox(
+                    width: 28,
+                    height: 108,
+                    child: VerticalDivider(
+                      thickness: 1,
+                      color: Color(0xffd9dbe0),
+                    ),
+                  ),
+                  Expanded(child: details),
+                ],
+              );
+            },
+          ),
         ),
       ],
     );
   }
 }
 
-class _CircleProgressPainter extends CustomPainter {
-  final double progress;
-  const _CircleProgressPainter({required this.progress});
+class _OverviewRow extends StatelessWidget {
+  const _OverviewRow(this.color, this.icon, this.label, this.value);
+  final Color color;
+  final IconData icon;
+  final String label, value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Container(
+          width: 36,
+          height: 36,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(11),
+            border: Border.all(color: Colors.white),
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                Color.lerp(Colors.white, color, .08)!,
+                Color.lerp(Colors.white, color, .23)!,
+              ],
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: color.withValues(alpha: .23),
+                blurRadius: 5,
+                offset: const Offset(0, 3),
+              ),
+            ],
+          ),
+          child: Icon(icon, size: 21, color: color),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                label,
+                style: const TextStyle(
+                  fontSize: 11.5,
+                  height: 1.3,
+                  color: Color(0xff71747d),
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              Text(
+                value,
+                style: const TextStyle(
+                  fontSize: 14.5,
+                  height: 1.22,
+                  letterSpacing: -.28,
+                  fontWeight: FontWeight.w700,
+                  color: Color(0xff090c14),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _DashboardWaves extends CustomPainter {
+  const _DashboardWaves(this.accent, {this.heading = false});
+  final Color accent;
+  final bool heading;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final center = Offset(size.width / 2, size.height / 2);
-    final radius = size.width / 2 - 6;
-    final bgPaint = Paint()
-      ..color = const Color(0xFFEDEDED)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 8;
-    final fgPaint = Paint()
-      ..color = TenantBrandService.to.primaryColor
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 8
-      ..strokeCap = StrokeCap.round;
-    canvas.drawCircle(center, radius, bgPaint);
-    canvas.drawArc(
-      Rect.fromCircle(center: center, radius: radius),
-      -math.pi / 2,
-      2 * math.pi * progress,
-      false,
-      fgPaint,
-    );
+    final w = size.width;
+    final h = heading ? size.height : math.min(w * .42, 200.0);
+    void wave(double y, double opacity, bool mirrored) {
+      canvas.save();
+      canvas.translate(mirrored ? w : 0, y);
+      if (mirrored) canvas.scale(-1, 1);
+      for (final back in [true, false]) {
+        final path = Path()
+          ..moveTo(w * (heading ? .55 : .12), h)
+          ..cubicTo(
+            w * .74,
+            h * .91,
+            w * .77,
+            h * (back ? -.18 : .28),
+            w,
+            -h * .08,
+          )
+          ..lineTo(w, h)
+          ..close();
+        final paint = Paint()
+          ..shader = LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              accent.withValues(alpha: opacity * (back ? .35 : 1)),
+              accent.withValues(alpha: 0),
+            ],
+            stops: const [0, .92],
+          ).createShader(Rect.fromLTWH(0, 0, w, h));
+        canvas.drawPath(path, paint);
+      }
+      canvas.restore();
+    }
+
+    if (heading) {
+      wave(0, .83, false);
+    } else {
+      for (var i = 0; i * h * 2.3 < size.height; i++) {
+        wave(i * h * 2.3, .14, i.isOdd);
+      }
+    }
   }
 
   @override
-  bool shouldRepaint(_CircleProgressPainter old) => old.progress != progress;
+  bool shouldRepaint(_DashboardWaves old) =>
+      old.accent != accent || old.heading != heading;
 }
