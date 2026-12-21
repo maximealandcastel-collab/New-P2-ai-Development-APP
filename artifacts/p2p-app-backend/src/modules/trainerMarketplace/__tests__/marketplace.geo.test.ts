@@ -14,6 +14,13 @@ test("map requires explicit publication and a physical service", () => {
     expect(published({...gym,...change})).toBe(false);
 });
 
+test("incomplete venue records are skipped without breaking valid map pins", () => {
+  const invalid = [{venueName:null}, {venueAddress:undefined}, {venueAddress:42},
+    {services:null}, {services:[null,{mode:"gym"}]}];
+  const records = invalid.map(fields => ({...gym,...fields} as unknown as typeof gym));
+  expect([...records, gym].filter(published)).toEqual([gym]);
+});
+
 test("home area never becomes a pin or precise distance", () => {
   const home = {...gym, services:[{mode:"home"}]};
   expect(published(home)).toBe(false);
