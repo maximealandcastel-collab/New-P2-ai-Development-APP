@@ -19,6 +19,26 @@ Map<String, dynamic> _booking(Map<String, dynamic> o) => {
     };
 
 void main() {
+  test('receipts distinguish refund pending, verified full refund and free sessions', () {
+    final receipt = <String,dynamic>{'bookingId':'demo','priceCents':5900,'feeCents':0,
+      'totalCents':5900,'currency':'USD','environment':'sandbox','paymentStatus':'refund_pending',
+      'createdAt':'2026-12-20T12:00:00Z'};
+    final pending = BookingReceipt.fromJson(receipt);
+    expect(pending.netCents,5900);
+    expect(pending.sandbox,isTrue);
+    expect(paymentStatusLabel(pending.paymentStatus),'Refund pending');
+    final partial = BookingReceipt.fromJson({...receipt,'refundedCents':100,'netCents':5800});
+    expect(partial.netCents,5800);
+    for (final amount in [-1,5900,6000]) {
+      expect(() => BookingReceipt.fromJson({...receipt,'refundedCents':amount}),throwsFormatException);
+    }
+    final refunded = {...receipt,'paymentStatus':'refunded','refundedCents':5900,'netCents':0};
+    expect(BookingReceipt.fromJson(refunded).netCents,0);
+    expect(BookingReceipt.fromJson({...receipt,'paymentStatus':'not_required','priceCents':0,'totalCents':0}).totalCents,0);
+    for (final invalid in [{'netCents':1},{'refundedCents':100},{'totalCents':null},{'paymentStatus':'paid'}]) {
+      expect(() => BookingReceipt.fromJson({...refunded,...invalid}),throwsFormatException);
+    }
+  });
   test('formatCents', () {
     expect(formatCents(6499), r'$64.99');
     expect(formatCents(123456), r'$1,234.56');
