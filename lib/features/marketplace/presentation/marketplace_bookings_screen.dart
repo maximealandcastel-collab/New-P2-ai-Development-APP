@@ -1,3 +1,4 @@
+import 'package:pler_to_pler_app/widgets/pearl_scaffold.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:pler_to_pler_app/core/routes/app_routes.dart';
@@ -94,7 +95,7 @@ class _S extends State<MarketplaceBookingsScreen> {
       ),
     ]);
     if (widget.embedded) return content;
-    return Scaffold(
+    return PearlScaffold(
       backgroundColor: MP.canvas,
       body: SafeArea(
         child: Column(children: [

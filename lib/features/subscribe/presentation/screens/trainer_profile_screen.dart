@@ -1,3 +1,4 @@
+import 'package:pler_to_pler_app/widgets/pearl_scaffold.dart';
 import 'package:pler_to_pler_app/core/themes/brand_colors.dart';
 import 'package:pler_to_pler_app/core/themes/app_typography.dart';
 import 'package:flutter/material.dart';
@@ -78,7 +79,7 @@ class _TrainerProfileScreenState extends State<TrainerProfileScreen>
       final trainer = _ctrl.trainerDetails;
 
       if (loading) {
-        return Scaffold(
+        return PearlScaffold(
           backgroundColor: Theme.of(context).scaffoldBackgroundColor,
           body: SafeArea(
             child: CustomScrollView(
@@ -88,7 +89,7 @@ class _TrainerProfileScreenState extends State<TrainerProfileScreen>
         );
       }
 
-      return Scaffold(
+      return PearlScaffold(
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         extendBodyBehindAppBar: true,
         body: DefaultTabController(

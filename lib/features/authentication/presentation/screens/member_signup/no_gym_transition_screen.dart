@@ -1,3 +1,4 @@
+import 'package:pler_to_pler_app/widgets/pearl_scaffold.dart';
 import 'package:pler_to_pler_app/core/themes/app_typography.dart';
 import 'package:flutter/material.dart';
 import 'package:pler_to_pler_app/core/utils/assets.gen.dart';
@@ -12,7 +13,7 @@ class NoGymTransitionScreen extends StatelessWidget {
   static const soft = Color(0xFF99A1B1);
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => PearlScaffold(
     backgroundColor: const Color(0xFFF5F5F7),
     body: SafeArea(
       child: Center(

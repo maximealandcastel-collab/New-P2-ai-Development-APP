@@ -1,3 +1,4 @@
+import 'package:pler_to_pler_app/widgets/pearl_scaffold.dart';
 import 'package:pler_to_pler_app/core/themes/brand_colors.dart';
 import 'package:pler_to_pler_app/core/themes/enterprise_gym_theme.dart';
 import 'package:pler_to_pler_app/core/constants/enterprise_flags.dart';
@@ -75,7 +76,7 @@ class _GymLoginPreviewScreenState extends State<GymLoginPreviewScreen> {
       return _WhiteLabelGymLoginScreen(gym: gym);
     }
 
-    return Scaffold(
+    return PearlScaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SafeArea(
         child: SingleChildScrollView(
@@ -488,15 +489,8 @@ class _WhiteLabelGymLoginScreenState extends State<_WhiteLabelGymLoginScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: _pageBackground,
-      body: DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [Colors.white, _pageBackground, _theme.surfaceTint],
-            stops: const [0, .62, 1],
-          ),
-        ),
+      body: CustomPaint(
+        painter: PearlWaves(_brandAccent),
         child: SafeArea(
         child: SingleChildScrollView(
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,

@@ -1,3 +1,4 @@
+import 'package:pler_to_pler_app/widgets/pearl_scaffold.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
@@ -62,7 +63,7 @@ class _GymJoinConfirmationScreenState
   @override
   Widget build(BuildContext context) {
     final gym = _selectedGym;
-    return Scaffold(
+    return PearlScaffold(
         backgroundColor: const Color(0xFFF8F8F9),
         appBar: AppBar(
           title: Text('Confirm your gym',

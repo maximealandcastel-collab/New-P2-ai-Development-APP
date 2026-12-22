@@ -1,3 +1,4 @@
+import 'package:pler_to_pler_app/widgets/pearl_scaffold.dart';
 import 'package:pler_to_pler_app/core/themes/app_typography.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
@@ -326,7 +327,7 @@ class _EnterpriseGymSignupFlowState extends State<EnterpriseGymSignupFlow> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return PearlScaffold(
       backgroundColor: Colors.white,
       appBar: AppBar(
         backgroundColor: Colors.white,

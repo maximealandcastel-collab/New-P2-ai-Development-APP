@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:pler_to_pler_app/widgets/pearl_scaffold.dart';
 import 'package:pler_to_pler_app/core/themes/app_typography.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -127,8 +128,8 @@ class _TrainerMatchScreenState extends State<TrainerMatchScreen>
   Widget build(BuildContext context) {
     final matched = _step >= 3;
 
-    return Scaffold(
-      backgroundColor: const Color(0xFF0D0D0D),
+    return PearlScaffold(
+      backgroundColor: Colors.white,
       body: SafeArea(
         child: Padding(
           padding: EdgeInsets.symmetric(horizontal: 28.w),
@@ -177,7 +178,7 @@ class _TrainerMatchScreenState extends State<TrainerMatchScreen>
                 style: TextStyle(
                   fontSize: 27.sp,
                   fontWeight: AppFontWeight.display,
-                  color: Colors.white,
+                  color: Colors.black87,
                   height: 1.2,
                 ),
               ),
@@ -187,7 +188,7 @@ class _TrainerMatchScreenState extends State<TrainerMatchScreen>
                     ? 'We found someone who fits your goals'
                     : 'Scanning 1,000+ trainers in our network…',
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 13.sp, color: Colors.white54),
+                style: TextStyle(fontSize: 13.sp, color: Colors.black54),
               ),
 
               SizedBox(height: 44.h),
@@ -261,7 +262,7 @@ class _TrainerMatchScreenState extends State<TrainerMatchScreen>
                             onPressed: _tryAnotherMatch,
                             icon: const Icon(Icons.shuffle_rounded),
                             label: const Text('Try another'),
-                            style: TextButton.styleFrom(foregroundColor: Colors.white70),
+                            style: TextButton.styleFrom(foregroundColor: Colors.black87),
                           ),
                           SizedBox(width: 8.w),
                           TextButton.icon(
@@ -303,13 +304,13 @@ class _StepRow extends StatelessWidget {
           height: 30.w,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: done ? Theme.of(context).colorScheme.primary : Colors.white10,
+            color: done ? Theme.of(context).colorScheme.primary : Colors.black12,
             border: Border.all(
               color: done
                   ? Theme.of(context).colorScheme.primary
                   : active
-                      ? Colors.white38
-                      : Colors.white12,
+                      ? Colors.black54
+                      : Colors.black12,
               width: 1.5,
             ),
           ),
@@ -320,7 +321,7 @@ class _StepRow extends StatelessWidget {
                       padding: EdgeInsets.all(7.r),
                       child: CircularProgressIndicator(
                         strokeWidth: 1.8,
-                        color: Colors.white70,
+                        color: Colors.black87,
                       ),
                     )
                   : null,
@@ -332,10 +333,10 @@ class _StepRow extends StatelessWidget {
             style: TextStyle(
               fontSize: 14.sp,
               color: done
-                  ? Colors.white
+                  ? Colors.black87
                   : active
-                      ? Colors.white70
-                      : Colors.white30,
+                      ? Colors.black87
+                      : Colors.black54,
               fontWeight: done ? AppFontWeight.label : AppFontWeight.body,
             ),
           ),
@@ -362,7 +363,7 @@ class _TrainerCard extends StatelessWidget {
     return Container(
       padding: EdgeInsets.all(18.w),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.07),
+        color: Colors.white.withOpacity(0.6),
         borderRadius: BorderRadius.circular(22.r),
         border: Border.all(
             color: Theme.of(context).colorScheme.primary.withOpacity(0.45), width: 1.5),
@@ -395,7 +396,7 @@ class _TrainerCard extends StatelessWidget {
                     style: TextStyle(
                         fontSize: 17.sp,
                         fontWeight: AppFontWeight.title,
-                        color: Colors.white)),
+                        color: Colors.black87)),
                 if (spec != null && spec.isNotEmpty) ...[
                   SizedBox(height: 5.h),
                   Container(
@@ -421,7 +422,7 @@ class _TrainerCard extends StatelessWidget {
                 SizedBox(height: 6.h),
                 Text('Matched to your goals ✓',
                     style: TextStyle(
-                        fontSize: 11.sp, color: Colors.white38)),
+                        fontSize: 11.sp, color: Colors.black54)),
               ],
             ),
           ),
@@ -433,7 +434,7 @@ class _TrainerCard extends StatelessWidget {
   Widget _avatar(BuildContext context) => Container(
         color: Theme.of(context).colorScheme.primary.withOpacity(0.25),
         child: Icon(Icons.person_rounded,
-            color: Colors.white54, size: 34.sp),
+            color: Colors.black54, size: 34.sp),
       );
 }
 
@@ -443,7 +444,7 @@ class _FallbackCard extends StatelessWidget {
     return Container(
       padding: EdgeInsets.all(18.w),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.07),
+        color: Colors.white.withOpacity(0.6),
         borderRadius: BorderRadius.circular(22.r),
         border:
             Border.all(color: Theme.of(context).colorScheme.primary.withOpacity(0.45), width: 1.5),
@@ -459,7 +460,7 @@ class _FallbackCard extends StatelessWidget {
               border: Border.all(color: Theme.of(context).colorScheme.primary, width: 2),
             ),
             child: Icon(Icons.fitness_center_rounded,
-                color: Colors.white70, size: 30.sp),
+                color: Colors.black87, size: 30.sp),
           ),
           SizedBox(width: 16.w),
           Expanded(
@@ -468,7 +469,7 @@ class _FallbackCard extends StatelessWidget {
               style: TextStyle(
                   fontSize: 15.sp,
                   fontWeight: AppFontWeight.label,
-                  color: Colors.white,
+                  color: Colors.black87,
                   height: 1.4),
             ),
           ),

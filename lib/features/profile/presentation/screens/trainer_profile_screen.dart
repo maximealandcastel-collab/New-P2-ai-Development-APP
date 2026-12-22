@@ -1,3 +1,4 @@
+import 'package:pler_to_pler_app/widgets/pearl_scaffold.dart';
 import 'package:pler_to_pler_app/core/themes/p2p_design_tokens.dart';
 import 'package:pler_to_pler_app/widgets/account_summary.dart';
 import 'package:pler_to_pler_app/features/settings/presentation/account_surface.dart';
@@ -45,7 +46,7 @@ class ProfileScreen extends StatelessWidget {
       }
       final name = trainer?.name?.trim() ?? '';
       return AccountInset(
-        child: Scaffold(
+        child: PearlScaffold(
           backgroundColor: Colors.white,
           body: SafeArea(
             child: CustomScrollView(
@@ -302,7 +303,7 @@ class _BodyEditorState extends State<_BodyEditor> {
     final busy = widget.controller.updateLoadingState.isLoading;
     return PopScope(
       canPop: !busy,
-      child: Scaffold(
+      child: PearlScaffold(
         backgroundColor: const Color(0xfff5f5f7),
         appBar: AppBar(title: const Text('Body Stats')),
         body: SafeArea(

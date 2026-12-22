@@ -1,3 +1,4 @@
+import 'package:pler_to_pler_app/widgets/pearl_scaffold.dart';
 import 'package:pler_to_pler_app/core/themes/p2p_design_tokens.dart';
 import 'dart:async';
 
@@ -222,7 +223,7 @@ class _MarketplaceDiscoveryScreenState extends State<MarketplaceDiscoveryScreen>
   @override
   Widget build(BuildContext context) {
     final mapped = _pinCount ?? _items.where((t) => t.offering?.publicPin == true).length;
-    return Scaffold(
+    return PearlScaffold(
       backgroundColor: MP.canvas,
       body: SafeArea(
         child: NotificationListener<ScrollNotification>(

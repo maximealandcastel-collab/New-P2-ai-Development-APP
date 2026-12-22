@@ -1,3 +1,4 @@
+import 'package:pler_to_pler_app/widgets/pearl_scaffold.dart';
 import 'package:pler_to_pler_app/core/themes/app_typography.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -27,12 +28,12 @@ class _GymGatewayScreenState extends State<GymGatewayScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return PearlScaffold(
       backgroundColor: Colors.white,
       body: SafeArea(
         child: Stack(
           children: [
-            const Positioned.fill(child: _EnterpriseBackdrop()),
+
             Positioned(
               top: 112.h,
               right: -102.w,
@@ -729,29 +730,6 @@ class _GymGatewayScreenState extends State<GymGatewayScreen> {
     );
   }
 
-}
-
-class _EnterpriseBackdrop extends StatelessWidget {
-  const _EnterpriseBackdrop();
-
-  @override
-  Widget build(BuildContext context) {
-    return const DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            Color(0xFFFFFFFF),
-            Color(0xFFFFFFFF),
-            Color(0xFFFFFCFA),
-            Color(0xFFFFF8F3),
-          ],
-          stops: [0, .46, .78, 1],
-        ),
-      ),
-    );
-  }
 }
 
 class _EnterpriseSocialButton extends StatelessWidget {

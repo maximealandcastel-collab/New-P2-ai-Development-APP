@@ -1,3 +1,4 @@
+import 'package:pler_to_pler_app/widgets/pearl_scaffold.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../widgets/tenant_image.dart';
 import 'package:flutter/material.dart';
@@ -289,7 +290,7 @@ class _EnterpriseModuleScreenState extends State<EnterpriseModuleScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => PearlScaffold(
     appBar: AppBar(
       title: Text(widget.module.title),
       actions: [
@@ -528,7 +529,7 @@ class _EnterpriseEditorState extends State<EnterpriseEditor> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => PearlScaffold(
     appBar: AppBar(title: Text(widget.title)),
     body: Form(
       key: form,
@@ -674,7 +675,7 @@ class _EnterpriseRecordPickerState extends State<EnterpriseRecordPicker> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => PearlScaffold(
     appBar: AppBar(title: Text('Select ${widget.title}')),
     body: ListView(
       children: [

@@ -1,3 +1,4 @@
+import 'package:pler_to_pler_app/widgets/pearl_scaffold.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:pler_to_pler_app/features/marketplace/data/marketplace_models.dart';
@@ -189,7 +190,7 @@ class _State extends State<MarketplaceBookingDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final b = _b;
-    return Scaffold(
+    return PearlScaffold(
       backgroundColor: MP.canvas,
       body: SafeArea(
         child: Column(children: [

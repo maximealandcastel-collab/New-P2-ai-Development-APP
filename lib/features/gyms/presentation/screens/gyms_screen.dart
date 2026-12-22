@@ -1,3 +1,4 @@
+import 'package:pler_to_pler_app/widgets/pearl_scaffold.dart';
 import 'package:pler_to_pler_app/core/routes/directory_access.dart';
 import 'package:pler_to_pler_app/core/themes/app_typography.dart';
 import 'package:pler_to_pler_app/core/themes/p2p_design_tokens.dart';
@@ -387,12 +388,12 @@ class _GymsScreenState extends State<GymsScreen> {
   @override
   Widget build(BuildContext context) {
     if (!canBrowseDirectory) {
-      return const Scaffold(body: Center(child: Text('Sign in to view gyms.')));
+      return PearlScaffold(body: const Center(child: Text('Sign in to view gyms.')));
     }
     final displayed = _displayedGyms;
     final total = _sortedGyms.length;
 
-    return Scaffold(
+    return PearlScaffold(
       backgroundColor: const Color(0xFFF8F8F9),
       body: SafeArea(
         child: RefreshIndicator(

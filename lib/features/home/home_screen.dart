@@ -77,6 +77,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     final accent = TenantBrandService.to.primaryColor;
     return CustomScaffold(
+      usePearlBackground: false,
       body: RefreshIndicator(
         color: accent,
         onRefresh: _loadDashboard,

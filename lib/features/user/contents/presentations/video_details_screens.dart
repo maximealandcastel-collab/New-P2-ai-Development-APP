@@ -1,3 +1,4 @@
+import 'package:pler_to_pler_app/widgets/pearl_scaffold.dart';
 import 'package:pler_to_pler_app/core/themes/app_typography.dart';
 import 'package:pler_to_pler_app/core/themes/brand_colors.dart';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -114,7 +115,7 @@ class _VideoDetailScreenState extends State<VideoDetailScreen> {
   Widget build(BuildContext context) {
     const totalSeconds = 400; // 6:40
 
-    return Scaffold(
+    return PearlScaffold(
       backgroundColor: Colors.white,
       body: SafeArea(
         child: Column(

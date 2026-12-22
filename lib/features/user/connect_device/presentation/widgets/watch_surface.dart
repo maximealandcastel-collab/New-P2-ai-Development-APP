@@ -1,3 +1,4 @@
+import 'package:pler_to_pler_app/widgets/pearl_scaffold.dart';
 import 'package:flutter/material.dart';
 
 const _ink = Color(0xff111118),
@@ -34,42 +35,7 @@ Widget _frame({
   ),
 );
 
-class _Waves extends CustomPainter {
-  const _Waves();
-  @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width, h = size.height;
-    final pen = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = .42;
-    for (int i = 0; i < 23; i++) {
-      final t = i / 22;
-      pen.color = _orange.withValues(alpha: .55 - .42 * t);
-      canvas.drawPath(
-        Path()
-          ..moveTo(w * (.61 + .21 * t), -4)
-          ..cubicTo(w * .84, 12, w * .89, 51 - 24 * t, w + 3, 68 - 35 * t),
-        pen,
-      );
-      canvas.drawPath(
-        Path()
-          ..moveTo(-3, h - 18 - 34 * t)
-          ..cubicTo(
-            w * .12,
-            h - 18 - 34 * t,
-            w * .16,
-            h + 3 - 22 * t,
-            w * (.29 + .18 * t),
-            h + 2,
-          ),
-        pen,
-      );
-    }
-  }
 
-  @override
-  bool shouldRepaint(_Waves oldDelegate) => false;
-}
 
 class WatchPage extends StatelessWidget {
   const WatchPage({
@@ -136,7 +102,7 @@ class WatchPage extends StatelessWidget {
     return Scaffold(
       backgroundColor: Colors.white,
       body: CustomPaint(
-        painter: const _Waves(),
+        painter: PearlWaves(Theme.of(context).colorScheme.primary),
         child: SafeArea(
           child: Center(
             child: ConstrainedBox(

@@ -1,3 +1,4 @@
+import 'package:pler_to_pler_app/widgets/pearl_scaffold.dart';
 import 'package:flutter/material.dart';
 import '../../data/services/enterprise_service.dart';
 
@@ -55,7 +56,7 @@ class _EnterpriseAccessRecoveryScreenState
   @override
   Widget build(BuildContext context) => PopScope(
     canPop: false,
-    child: Scaffold(
+    child: PearlScaffold(
       appBar: AppBar(
         title: const Text('Finish signing in'),
         automaticallyImplyLeading: false,

@@ -1,3 +1,4 @@
+import 'package:pler_to_pler_app/widgets/pearl_scaffold.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:pler_to_pler_app/core/utils/assets.gen.dart';
@@ -21,7 +22,7 @@ class SplashScreen extends StatelessWidget {
         label: 'Loading P2P FitTech AI',
         excludeSemantics: true,
         child: CustomPaint(
-          painter: const _SplashWaves(),
+          painter: PearlWaves(Theme.of(context).colorScheme.primary),
           child: SafeArea(
             child: LayoutBuilder(
               builder: (context, bounds) {
@@ -112,7 +113,7 @@ class _AppBrandCurtainState extends State<AppBrandCurtain>
         label: 'P2P FitTech AI',
         excludeSemantics: true,
         child: CustomPaint(
-          painter: const _SplashWaves(),
+          painter: PearlWaves(Theme.of(context).colorScheme.primary),
           child: SafeArea(
             child: LayoutBuilder(
               builder: (context, bounds) {
@@ -250,76 +251,4 @@ class _SplashCredit extends StatelessWidget {
       ],
     );
   }
-}
-
-class _SplashWaves extends CustomPainter {
-  const _SplashWaves();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width, h = size.height;
-
-    // Subtle full-screen warm gradient backdrop
-    canvas.drawRect(
-      Rect.fromLTWH(0, 0, w, h),
-      Paint()
-        ..shader = const LinearGradient(
-          begin: Alignment.topRight,
-          end: Alignment.bottomLeft,
-          colors: [
-            Color(0xfffff5eb),
-            Color(0xffffffff),
-            Color(0xfffff7f0),
-          ],
-          stops: [0, .52, 1],
-        ).createShader(Rect.fromLTWH(0, 0, w, h)),
-    );
-
-    // Soft top-right ambient radial glow
-    canvas.drawRect(
-      Rect.fromLTWH(0, 0, w, h * .45),
-      Paint()
-        ..shader = const RadialGradient(
-          center: Alignment(0.95, -0.85),
-          radius: 1.15,
-          colors: [Color(0x33ff9100), Color(0x00ff9100)],
-        ).createShader(Rect.fromLTWH(0, 0, w, h * .45)),
-    );
-
-    final back = Path()
-      ..moveTo(0, h * .855)
-      ..cubicTo(w * .33, h * .79, w * .54, h * .96, w, h * .66)
-      ..lineTo(w, h)
-      ..lineTo(0, h)
-      ..close();
-    canvas.drawPath(
-      back,
-      Paint()
-        ..shader = const LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [Color(0x00ffffff), Color(0xfffdf1e4), Colors.white],
-          stops: [0, .69, .95],
-        ).createShader(Rect.fromLTRB(0, h * .66, w, h)),
-    );
-    final front = Path()
-      ..moveTo(0, h * .935)
-      ..cubicTo(w * .36, h * .75, w * .47, h * .94, w, h * .74)
-      ..lineTo(w, h)
-      ..lineTo(0, h)
-      ..close();
-    canvas.drawPath(
-      front,
-      Paint()
-        ..shader = const RadialGradient(
-          center: Alignment.topRight,
-          radius: 1.35,
-          colors: [Color(0x70ff9c38), Color(0x28ffdcb5), Color(0x00ffffff)],
-          stops: [0, .58, 1],
-        ).createShader(Rect.fromLTRB(0, h * .74, w, h)),
-    );
-  }
-
-  @override
-  bool shouldRepaint(_SplashWaves oldDelegate) => false;
 }

@@ -1,3 +1,4 @@
+import 'package:pler_to_pler_app/widgets/pearl_scaffold.dart';
 import 'package:pler_to_pler_app/features/gyms/presentation/screens/gym_application_screen.dart';
 import 'profile_created_screen.dart';
 import 'package:flutter/material.dart';
@@ -44,7 +45,7 @@ class _OnboardingPreviewState extends State<OnboardingPreview> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => PearlScaffold(
     resizeToAvoidBottomInset: false,
     body: SafeArea(
       bottom: false,

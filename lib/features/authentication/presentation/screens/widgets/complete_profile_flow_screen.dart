@@ -1,3 +1,4 @@
+import 'package:pler_to_pler_app/widgets/pearl_scaffold.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:pler_to_pler_app/core/utils/assets.gen.dart';
@@ -65,7 +66,7 @@ class _CompleteProfileFlowScreenState extends State<CompleteProfileFlowScreen> {
   Widget build(BuildContext context) {
     final showBackButton = _currentIndex > 0;
 
-    return Scaffold(
+    return PearlScaffold(
       appBar: CustomAppBar(
         showLeading: showBackButton,
         leading: showBackButton

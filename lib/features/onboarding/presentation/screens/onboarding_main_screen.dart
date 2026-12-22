@@ -1,4 +1,5 @@
 import 'dart:developer';
+import 'package:pler_to_pler_app/widgets/pearl_scaffold.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -16,7 +17,7 @@ class OnboardingMainScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return PearlScaffold(
       body: Stack(
         children: [
           PageView.builder(
@@ -27,11 +28,17 @@ class OnboardingMainScreen extends StatelessWidget {
               final item = onboardingList[index];
               return Stack(
                 children: [
-                  Image.asset(
-                    item.image,
-                    width: double.infinity,
-                    height: double.infinity,
-                    fit: BoxFit.cover,
+                  Positioned.fill(
+                    child: ShaderMask(
+                      blendMode: BlendMode.dstIn,
+                      shaderCallback: (bounds) => const LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [Colors.white, Colors.white, Colors.transparent],
+                        stops: [0, .36, .72],
+                      ).createShader(bounds),
+                      child: Image.asset(item.image, fit: BoxFit.cover),
+                    ),
                   ),
                   Positioned.fill(
                     child: SafeArea(

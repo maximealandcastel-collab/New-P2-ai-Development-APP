@@ -1,3 +1,4 @@
+import 'package:pler_to_pler_app/widgets/pearl_scaffold.dart';
 import 'package:pler_to_pler_app/core/routes/directory_access.dart';
 import 'dart:math' show Random;
 import 'package:pler_to_pler_app/core/themes/app_typography.dart';
@@ -441,7 +442,7 @@ class _GymApplicationScreenState extends State<GymApplicationScreen> {
       onPopInvokedWithResult: (didPop, result) {
         if (!didPop && !sending) go(step - 1);
       },
-      child: Scaffold(
+      child: PearlScaffold(
         backgroundColor: const Color(0xFFF5F5F7),
         body: SafeArea(
           child: Center(

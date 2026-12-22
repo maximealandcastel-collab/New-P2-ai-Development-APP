@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:pler_to_pler_app/widgets/pearl_scaffold.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -73,7 +74,7 @@ class _GymAppleSubscriptionState extends State<GymAppleSubscriptionScreen> {
   @override
   void dispose(){subscription?.cancel();super.dispose();}
   @override
-  Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('Gym subscription')),body:ListView(padding:const EdgeInsets.all(24),children:[
+  Widget build(BuildContext context)=>PearlScaffold(appBar:AppBar(title:const Text('Gym subscription')),body:ListView(padding:const EdgeInsets.all(24),children:[
     if(product!=null)...[Text(product!.title,style:Theme.of(context).textTheme.headlineSmall),const SizedBox(height:12),Text('${product!.price} per month')],
     const SizedBox(height:20),Text(message),const SizedBox(height:20),
     if(busy)const LinearProgressIndicator(),

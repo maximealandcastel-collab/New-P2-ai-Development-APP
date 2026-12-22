@@ -1,3 +1,4 @@
+import 'package:pler_to_pler_app/widgets/pearl_scaffold.dart';
 import 'package:pler_to_pler_app/core/themes/app_typography.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -170,7 +171,7 @@ class _StaffSignupScreenState extends State<StaffSignupScreen> {
           }
         }
       },
-      child: Scaffold(
+      child: PearlScaffold(
         backgroundColor: const Color(0xFFF5F5F7),
         body: SafeArea(
           child: Center(

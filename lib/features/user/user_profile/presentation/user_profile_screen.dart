@@ -1,3 +1,4 @@
+import 'package:pler_to_pler_app/widgets/pearl_scaffold.dart';
 import 'package:pler_to_pler_app/core/themes/app_typography.dart';
 import 'package:flutter/material.dart';
 import 'package:pler_to_pler_app/core/themes/p2p_design_tokens.dart';
@@ -65,7 +66,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
   @override
   Widget build(BuildContext context) {
     final controller = ProfileController.to;
-    return Scaffold(
+    return PearlScaffold(
       backgroundColor: const Color(0xFFF7F7F8),
       body: Obx(() {
         final user = controller.userData;

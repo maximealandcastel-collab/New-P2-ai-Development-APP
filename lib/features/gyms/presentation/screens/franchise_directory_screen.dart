@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:pler_to_pler_app/widgets/pearl_scaffold.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
@@ -137,7 +138,7 @@ class _FranchiseDirectoryScreenState extends State<FranchiseDirectoryScreen> {
           gym.address.toLowerCase().contains(query));
     }).toList()..sort((a, b) => a.value.first.displayFranchiseName.compareTo(b.value.first.displayFranchiseName));
 
-    return Scaffold(
+    return PearlScaffold(
       backgroundColor: const Color(0xFFF8F8F9),
       appBar: AppBar(
         title: Text(_brandKey == null

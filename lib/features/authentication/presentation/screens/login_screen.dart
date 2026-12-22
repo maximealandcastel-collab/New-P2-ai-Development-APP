@@ -1,5 +1,6 @@
 import 'dart:developer';
 
+import 'package:pler_to_pler_app/widgets/pearl_scaffold.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -18,13 +19,13 @@ class LoginScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final primary = Theme.of(context).colorScheme.primary;
 
-    return Scaffold(
+    return PearlScaffold(
       backgroundColor: Colors.white,
       resizeToAvoidBottomInset: true,
       body: SafeArea(
         child: Stack(
           children: [
-            const Positioned.fill(child: _LoginBackdrop()),
+
             Positioned(
               top: 118.h,
               right: -92.w,
@@ -233,29 +234,6 @@ class LoginScreen extends StatelessWidget {
       '$provider sign-in',
       '$provider sign-in is not available yet. Please use email and password.',
       snackPosition: SnackPosition.BOTTOM,
-    );
-  }
-}
-
-class _LoginBackdrop extends StatelessWidget {
-  const _LoginBackdrop();
-
-  @override
-  Widget build(BuildContext context) {
-    return const DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            Color(0xFFFFFFFF),
-            Color(0xFFFFFFFF),
-            Color(0xFFFFFCFA),
-            Color(0xFFFFF8F3),
-          ],
-          stops: [0, .46, .78, 1],
-        ),
-      ),
     );
   }
 }

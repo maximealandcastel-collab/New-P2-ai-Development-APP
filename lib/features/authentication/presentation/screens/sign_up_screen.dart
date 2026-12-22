@@ -1,3 +1,4 @@
+import 'package:pler_to_pler_app/widgets/pearl_scaffold.dart';
 import 'package:pler_to_pler_app/core/themes/app_typography.dart';
 import 'package:pler_to_pler_app/features/gyms/presentation/screens/gym_onboarding_screen.dart';
 import 'package:pler_to_pler_app/core/themes/brand_colors.dart';
@@ -37,7 +38,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
       return const GymOnboardingScreen();
     }
 
-    return Scaffold(
+    return PearlScaffold(
       backgroundColor: const Color(0xFFFCFCFC),
       body: SafeArea(
         child: Form(
