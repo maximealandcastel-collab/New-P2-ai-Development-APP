@@ -33,7 +33,7 @@ class _MarketplaceDiscoveryScreenState extends State<MarketplaceDiscoveryScreen>
   bool _map = true, _loading = true, _loadingMore = false, _hasMore = false;
   int _page = 1, _generation = 0, _viewRequest = 0;
   int? _pinCount;
-  bool _mapFailed = false;
+  String? _mapFailure;
   String _filter = '';
   int _selectedTrainerPage = 0;
   String? _error;
@@ -66,7 +66,7 @@ class _MarketplaceDiscoveryScreenState extends State<MarketplaceDiscoveryScreen>
       _generation++;
       _viewRequest++;
       _filter = _q.text.trim();
-      _mapFailed = false;
+      _mapFailure = null;
       _pinCount = null;
       if (_trainerCards.hasClients) _trainerCards.jumpTo(0);
       setState(() {
@@ -114,11 +114,23 @@ class _MarketplaceDiscoveryScreenState extends State<MarketplaceDiscoveryScreen>
       if (!mounted || request != _viewRequest) return null;
       setState(() {
         _pinCount = pins.length;
-        _mapFailed = false;
+        _mapFailure = null;
       });
       return pins;
-    } catch (_) {
-      if (mounted && request == _viewRequest) setState(() => _mapFailed = true);
+    } catch (error) {
+      if (mounted && request == _viewRequest) {
+        setState(() {
+          if (error is MarketplaceException && error.missingMapRoute) {
+            _map = false;
+            _viewRequest++;
+            _mapFailure = 'Map unavailable. Showing the trainer list instead.';
+          } else {
+            _mapFailure = error is MarketplaceException
+                ? error.mapHint
+                : 'Map refresh unavailable. Switch to List to browse trainers.';
+          }
+        });
+      }
       return null;
     }
   }
@@ -304,7 +316,11 @@ class _MarketplaceDiscoveryScreenState extends State<MarketplaceDiscoveryScreen>
                       ),
                     ),
                     const SizedBox(width: 8),
-                    _Segmented(map: _map, onChanged: (v) => setState(() => _map = v)),
+                    _Segmented(map: _map, onChanged: (v) => setState(() {
+                      _viewRequest++;
+                      _mapFailure = null;
+                      _map = v;
+                    })),
                   ]),
                   if (_q.text.trim().isNotEmpty)
                     TextButton.icon(
@@ -355,6 +371,11 @@ class _MarketplaceDiscoveryScreenState extends State<MarketplaceDiscoveryScreen>
                 ]),
               ),
             ),
+            if (!_map && _mapFailure != null)
+              SliverToBoxAdapter(child: Padding(
+                padding: const EdgeInsets.fromLTRB(18, 12, 18, 0),
+                child: Text(_mapFailure!),
+              )),
             if (_map)
               SliverToBoxAdapter(
                 child: Padding(
@@ -377,8 +398,8 @@ class _MarketplaceDiscoveryScreenState extends State<MarketplaceDiscoveryScreen>
                     Text(
                       _loading
                           ? 'Loading venues'
-                          : _mapFailed
-                              ? 'Map refresh unavailable. Switch to List to browse trainers.'
+                          : _mapFailure != null
+                              ? _mapFailure!
                               : mapped == 0
                                   ? 'No published venues in view. Browse the list for home visits and virtual sessions.'
                                   : '$mapped ${mapped == 1 ? "trainer" : "trainers"} in view. Tap a pin to explore.',
@@ -397,7 +418,11 @@ class _MarketplaceDiscoveryScreenState extends State<MarketplaceDiscoveryScreen>
                   ),
                   TextButton(
                     onPressed: _map
-                        ? () => setState(() => _map = false)
+                        ? () => setState(() {
+                            _viewRequest++;
+                            _mapFailure = null;
+                            _map = false;
+                          })
                         : () => Get.toNamed(AppRoute.findTrainerScreen),
                     child: Text(
                       _map ? 'Browse trainer list' : 'Full coach catalog',

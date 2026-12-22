@@ -153,6 +153,7 @@ class _State extends State<MarketplaceBookingDetailScreen> {
         title: const Text('Booking record'),
         content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('Booking ${r.bookingId}'),
+          if (r.sandbox) const Text('Sandbox • No real payment'),
           Text('Created ${fmtDate(r.createdAt)} ${fmtTime(r.createdAt)}'),
           const SizedBox(height: 8),
           Text('Session: ${formatCents(r.priceCents, r.currency)}'),
@@ -160,6 +161,10 @@ class _State extends State<MarketplaceBookingDetailScreen> {
           Text('Total: ${formatCents(r.totalCents, r.currency)}', style: const TextStyle(fontWeight: FontWeight.w800)),
           const SizedBox(height: 8),
           Text('Payment: ${paymentStatusLabel(r.paymentStatus)}'),
+          if (r.refundedCents > 0) ...[
+            Text('Refunded: ${formatCents(r.refundedCents, r.currency)}'),
+            Text('Net paid: ${formatCents(r.netCents, r.currency)}'),
+          ],
         ]),
         actions: [TextButton(onPressed: () => Get.back(), child: const Text('Close'))],
       ));
