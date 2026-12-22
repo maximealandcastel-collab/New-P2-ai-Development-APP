@@ -2,7 +2,6 @@ import 'package:pler_to_pler_app/features/home/widgets/dashboard_waves.dart';
 import 'package:pler_to_pler_app/core/services/tenant_brand_service.dart';
 import 'package:pler_to_pler_app/core/themes/app_typography.dart';
 import 'package:flutter/material.dart';
-import 'widgets/home_gym_brand.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:pler_to_pler_app/core/enums/loading_state.dart';
@@ -67,7 +66,6 @@ class _TrainerHomeScreenState extends State<TrainerHomeScreen> {
             ),
             slivers: [
               const FeedAppBarSliver(),
-              const SliverToBoxAdapter(child: HomeGymBrand()),
               SliverPadding(
                 padding: EdgeInsets.fromLTRB(16.w, 14.h, 16.w, 132.h),
                 sliver: SliverList(

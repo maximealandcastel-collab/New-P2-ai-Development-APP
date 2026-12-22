@@ -26,87 +26,77 @@ class PlatformBrandHeader extends StatelessWidget {
     builder: (context, _, __) {
       final tenant = TenantBrandService.to;
       final logo = tenant.logoAssetPath ?? '';
-      final glow = tenant.primaryColor.withValues(alpha: .48);
-      final halo = BoxShadow(color: glow, blurRadius: compact ? 5 : 8);
       final identity = Padding(
         padding: EdgeInsets.symmetric(
           horizontal: besideSwitch ? 5 : 16,
           vertical: 5,
         ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                SizedBox.square(
-                  dimension: compact ? 24 : 34,
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: Colors.white,
-                      boxShadow: [halo],
-                    ),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  SizedBox.square(
+                    dimension: compact ? 23 : 30,
                     child: TenantImage(
                       logo.isEmpty ? ImagePath.adminLogo : logo,
                       fit: BoxFit.contain,
                     ),
                   ),
-                ),
-                Container(
-                  margin: EdgeInsets.symmetric(
-                    horizontal: besideSwitch
-                        ? 3
-                        : compact
-                        ? 7
-                        : 9,
-                  ),
-                  width: 1.5,
-                  height: compact ? 14 : 20,
-                  decoration: BoxDecoration(
-                    color: tenant.primaryColor,
-                    boxShadow: [halo],
-                  ),
-                ),
-                Flexible(
-                  child: Text(
-                    tenant.displayName,
-                    maxLines: besideSwitch ? 3 : 1,
-                    overflow: TextOverflow.ellipsis,
+                  SizedBox(width: compact ? 5 : 7),
+                  Text.rich(
+                    tenant.isWhiteLabeled
+                        ? TextSpan(
+                            text: tenant.displayName,
+                            style: const TextStyle(fontWeight: FontWeight.w600),
+                          )
+                        : TextSpan(
+                            children: [
+                              const TextSpan(
+                                text: 'P2P ',
+                                style: TextStyle(fontWeight: FontWeight.w700),
+                              ),
+                              const TextSpan(text: 'FitTech '),
+                              TextSpan(
+                                text: 'AI',
+                                style: TextStyle(
+                                  color: tenant.primaryColor,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ),
+                    maxLines: 1,
                     style: TextStyle(
                       decoration: TextDecoration.none,
-                      fontSize: besideSwitch
-                          ? 11
-                          : compact
-                          ? 13
-                          : 16,
+                      fontSize: compact ? 12.5 : 16,
+                      fontWeight: FontWeight.w400,
                       letterSpacing: -.3,
                       height: 1.15,
-                      fontWeight: FontWeight.w600,
                       color: const Color(0xff161619),
-                      shadows: [
-                        Shadow(color: glow, blurRadius: compact ? 4 : 6),
-                      ],
                     ),
                   ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 3),
-            Text(
-              tenant.isWhiteLabeled
-                  ? 'POWERED BY P2P FITTECH AI'
-                  : 'POWERED BY',
-              style: TextStyle(
-                decoration: TextDecoration.none,
-                fontSize: compact ? 8 : 9,
-                fontWeight: FontWeight.w500,
-                letterSpacing: besideSwitch ? .4 : 1.05,
-                height: 1.15,
-                color: const Color(0xff60636a),
+                ],
               ),
-            ),
-          ],
+              const SizedBox(height: 3),
+              Text(
+                'POWERED BY P2P FITTECH AI',
+                style: TextStyle(
+                  decoration: TextDecoration.none,
+                  fontSize: compact ? 6 : 7.25,
+                  fontWeight: FontWeight.w500,
+                  letterSpacing: compact ? 1.1 : 1.5,
+                  height: 1.15,
+                  color: const Color(0xff45464b),
+                ),
+              ),
+            ],
+          ),
         ),
       );
       final header = Semantics(
@@ -121,22 +111,7 @@ class PlatformBrandHeader extends StatelessWidget {
           ),
         ),
       );
-      // The member home already shows the complete gym identity below the greeting.
-      if (compact ||
-          !tenant.isWhiteLabeled ||
-          !Get.isRegistered<BottomNavBarController>())
-        return header;
-      final tabs = BottomNavBarController.to;
-      return Obx(() {
-        final selected = tabs.selectedIndex;
-        final items = tabs.navItems;
-        final memberHome =
-            items.any((item) => item.id == NavItemId.history) &&
-            selected >= 0 &&
-            selected < items.length &&
-            items[selected].id == NavItemId.home;
-        return memberHome ? const SizedBox.shrink() : header;
-      });
+      return header;
     },
   );
 }

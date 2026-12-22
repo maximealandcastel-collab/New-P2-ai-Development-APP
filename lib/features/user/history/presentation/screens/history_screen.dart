@@ -58,26 +58,20 @@ class HistoryScreen extends StatelessWidget {
                           child: Row(
                             children: [
                               _buildTabItem(
-                                context,
                                 controller,
                                 'All Workouts',
-
                                 Icons.filter_none_rounded,
                                 0,
                               ),
                               _buildTabItem(
-                                context,
                                 controller,
                                 'Pending',
-
                                 Icons.schedule_rounded,
                                 1,
                               ),
                               _buildTabItem(
-                                context,
                                 controller,
                                 'Complete',
-
                                 Icons.check_circle_outline_rounded,
                                 2,
                               ),
@@ -101,7 +95,7 @@ class HistoryScreen extends StatelessWidget {
                               Text(
                                 'Recent Workouts',
                                 style: TextStyle(
-                                  fontSize: 19.sp,
+                                  fontSize: 17.sp,
                                   letterSpacing: -.45,
                                   height: 1.1,
                                   fontWeight: FontWeight.w400,
@@ -112,7 +106,7 @@ class HistoryScreen extends StatelessWidget {
                               Text(
                                 'Track and manage your workout plans.',
                                 style: TextStyle(
-                                  fontSize: 11.5.sp,
+                                  fontSize: 11.sp,
                                   height: 1.2,
                                   fontWeight: AppFontWeight.body,
                                   color: const Color(0xFF6B7280),
@@ -157,7 +151,7 @@ class HistoryScreen extends StatelessWidget {
                                         ? 'Latest'
                                         : 'Oldest',
                                     style: TextStyle(
-                                      fontSize: 12.sp,
+                                      fontSize: 11.sp,
                                       fontWeight: AppFontWeight.label,
                                       color: const Color(0xFF545761),
                                     ),
@@ -276,7 +270,6 @@ class HistoryScreen extends StatelessWidget {
   }
 
   Widget _buildTabItem(
-    BuildContext context,
     HistoryController controller,
     String label,
     IconData icon,
@@ -304,17 +297,17 @@ class HistoryScreen extends StatelessWidget {
               fit: BoxFit.scaleDown,
               child: Row(
                 children: [
-                  Icon(icon, size: 16.sp, color: color),
-                  SizedBox(width: 7.w),
+                  Icon(icon, size: 15.sp, color: color),
+                  SizedBox(width: 5.w),
                   Text(
                     label,
                     style: TextStyle(
                       color: color,
                       fontSize: 11.sp,
-                      fontWeight: FontWeight.w500,
+                      fontWeight: AppFontWeight.label,
                     ),
                   ),
-                  if (count != null) ...[
+                  if (count != null && count > 0) ...[
                     SizedBox(width: 5.w),
                     Tooltip(
                       message: '$count loaded workouts',
@@ -454,18 +447,18 @@ class _WorkoutsEmptyCard extends StatelessWidget {
             SizedBox(height: 20.h),
             SizedBox(
               width: 210.r,
-              height: 150.r,
+              height: 132.r,
               child: Stack(
                 alignment: Alignment.center,
                 children: [
                   Transform.rotate(
                     angle: -.58,
                     child: Container(
-                      width: 202.r,
+                      width: 184.r,
                       height: 54.r,
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.all(
-                          Radius.elliptical(101.r, 27.r),
+                          Radius.elliptical(92.r, 27.r),
                         ),
                         border: Border.all(color: Colors.white, width: 1.4),
                         boxShadow: [
@@ -485,8 +478,8 @@ class _WorkoutsEmptyCard extends StatelessWidget {
                     ),
                   ),
                   Container(
-                    width: 84.r,
-                    height: 84.r,
+                    width: 72.r,
+                    height: 72.r,
                     decoration: _glass(23.r).copyWith(
                       gradient: const LinearGradient(
                         begin: Alignment.topLeft,
@@ -503,7 +496,7 @@ class _WorkoutsEmptyCard extends StatelessWidget {
                       child: Icon(
                         Icons.fitness_center_rounded,
                         color: Colors.white,
-                        size: 42.r,
+                        size: 36.r,
                       ),
                     ),
                   ),
@@ -516,7 +509,7 @@ class _WorkoutsEmptyCard extends StatelessWidget {
                 title,
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  fontSize: 19.sp,
+                  fontSize: 17.sp,
                   fontWeight: FontWeight.w400,
                   color: const Color(0xff191824),
                 ),
@@ -529,7 +522,9 @@ class _WorkoutsEmptyCard extends StatelessWidget {
                 subtitle,
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  fontSize: 12.sp,
+                  fontSize: 11.sp,
+                  height: 1.3,
+                  fontWeight: AppFontWeight.body,
                   color: const Color(0xff464455),
                 ),
               ),
@@ -541,13 +536,17 @@ class _WorkoutsEmptyCard extends StatelessWidget {
                 onPressed: onRefresh,
                 style: TextButton.styleFrom(
                   foregroundColor: Colors.white,
-                  minimumSize: Size(144.w, 44),
+                  minimumSize: Size(132.w, 44),
+                  textStyle: TextStyle(
+                    fontSize: 11.sp,
+                    fontWeight: AppFontWeight.label,
+                  ),
                 ),
                 icon: const Icon(Icons.refresh_rounded),
                 label: const Text('Refresh'),
               ),
             ),
-            SizedBox(height: 50.h),
+            SizedBox(height: 32.h),
           ],
         ),
       ),
