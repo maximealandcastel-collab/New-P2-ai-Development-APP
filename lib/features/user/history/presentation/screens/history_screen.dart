@@ -1,3 +1,4 @@
+import 'package:pler_to_pler_app/features/bottom_nav_bar/presentation/controller/bottom_nav_bar_controller.dart';
 import 'package:pler_to_pler_app/widgets/pearl_scaffold.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -19,6 +20,8 @@ class HistoryScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final controller = HistoryController.to;
+    final trainer = Get.isRegistered<BottomNavBarController>() &&
+        BottomNavBarController.to.clientsTabIndex >= 0;
     final accent = TenantBrandService.to.primaryColor;
 
     return Stack(
@@ -27,7 +30,12 @@ class HistoryScreen extends StatelessWidget {
           child: ColoredBox(
             color: TenantBrandService.to.scaffoldBackground,
             child: IgnorePointer(
-              child: CustomPaint(painter: PearlWaves(accent)),
+              child: CustomPaint(
+                painter: PearlWaves(
+                  accent,
+                  arc: trainer ? PearlArc.cardLeft : PearlArc.lowerRight,
+                ),
+              ),
             ),
           ),
         ),
@@ -440,116 +448,113 @@ class _WorkoutsEmptyCard extends StatelessWidget {
       width: double.infinity,
       decoration: _glass(30.r),
       clipBehavior: Clip.antiAlias,
-      child: CustomPaint(
-        painter: PearlWaves(accent, panel: true),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            SizedBox(height: 20.h),
-            SizedBox(
-              width: 210.r,
-              height: 132.r,
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  Transform.rotate(
-                    angle: -.58,
-                    child: Container(
-                      width: 184.r,
-                      height: 54.r,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.all(
-                          Radius.elliptical(92.r, 27.r),
-                        ),
-                        border: Border.all(color: Colors.white, width: 1.4),
-                        boxShadow: [
-                          BoxShadow(
-                            color: accent.withValues(alpha: .35),
-                            blurRadius: 18,
-                          ),
-                        ],
-                        gradient: LinearGradient(
-                          colors: [
-                            accent.withValues(alpha: .4),
-                            Colors.white24,
-                            Colors.white10,
-                          ],
-                        ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SizedBox(height: 20.h),
+          SizedBox(
+            width: 210.r,
+            height: 132.r,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                Transform.rotate(
+                  angle: -.58,
+                  child: Container(
+                    width: 184.r,
+                    height: 54.r,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.all(
+                        Radius.elliptical(92.r, 27.r),
                       ),
-                    ),
-                  ),
-                  Container(
-                    width: 72.r,
-                    height: 72.r,
-                    decoration: _glass(23.r).copyWith(
-                      gradient: const LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
+                      border: Border.all(color: Colors.white, width: 1.4),
+                      boxShadow: [
+                        BoxShadow(
+                          color: accent.withValues(alpha: .35),
+                          blurRadius: 18,
+                        ),
+                      ],
+                      gradient: LinearGradient(
                         colors: [
-                          Color(0xfffaf7ff),
-                          Color(0xffa49aa9),
-                          Color(0xffffd5b7),
+                          accent.withValues(alpha: .4),
+                          Colors.white24,
+                          Colors.white10,
                         ],
                       ),
                     ),
-                    child: Transform.rotate(
-                      angle: .7854,
-                      child: Icon(
-                        Icons.fitness_center_rounded,
-                        color: Colors.white,
-                        size: 36.r,
-                      ),
+                  ),
+                ),
+                Container(
+                  width: 72.r,
+                  height: 72.r,
+                  decoration: _glass(23.r).copyWith(
+                    gradient: const LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        Color(0xfffaf7ff),
+                        Color(0xffa49aa9),
+                        Color(0xffffd5b7),
+                      ],
                     ),
                   ),
-                ],
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              child: Text(
-                title,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 17.sp,
-                  fontWeight: FontWeight.w400,
-                  color: const Color(0xff191824),
-                ),
-              ),
-            ),
-            SizedBox(height: 8.h),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              child: Text(
-                subtitle,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 11.sp,
-                  height: 1.3,
-                  fontWeight: AppFontWeight.body,
-                  color: const Color(0xff464455),
-                ),
-              ),
-            ),
-            SizedBox(height: 22.h),
-            DecoratedBox(
-              decoration: _glass(99, accent: accent),
-              child: TextButton.icon(
-                onPressed: onRefresh,
-                style: TextButton.styleFrom(
-                  foregroundColor: Colors.white,
-                  minimumSize: Size(132.w, 44),
-                  textStyle: TextStyle(
-                    fontSize: 11.sp,
-                    fontWeight: AppFontWeight.label,
+                  child: Transform.rotate(
+                    angle: .7854,
+                    child: Icon(
+                      Icons.fitness_center_rounded,
+                      color: Colors.white,
+                      size: 36.r,
+                    ),
                   ),
                 ),
-                icon: const Icon(Icons.refresh_rounded),
-                label: const Text('Refresh'),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Text(
+              title,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 17.sp,
+                fontWeight: FontWeight.w400,
+                color: const Color(0xff191824),
               ),
             ),
-            SizedBox(height: 32.h),
-          ],
-        ),
+          ),
+          SizedBox(height: 8.h),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Text(
+              subtitle,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 11.sp,
+                height: 1.3,
+                fontWeight: AppFontWeight.body,
+                color: const Color(0xff464455),
+              ),
+            ),
+          ),
+          SizedBox(height: 22.h),
+          DecoratedBox(
+            decoration: _glass(99, accent: accent),
+            child: TextButton.icon(
+              onPressed: onRefresh,
+              style: TextButton.styleFrom(
+                foregroundColor: Colors.white,
+                minimumSize: Size(132.w, 44),
+                textStyle: TextStyle(
+                  fontSize: 11.sp,
+                  fontWeight: AppFontWeight.label,
+                ),
+              ),
+              icon: const Icon(Icons.refresh_rounded),
+              label: const Text('Refresh'),
+            ),
+          ),
+          SizedBox(height: 32.h),
+        ],
       ),
     );
   }
