@@ -1,3 +1,4 @@
+import 'package:pler_to_pler_app/widgets/pearl_scaffold.dart';
 import 'package:pler_to_pler_app/core/themes/brand_colors.dart';
 
 
@@ -73,7 +74,7 @@ class _CreateExercisePlanScreenState extends State<CreateExercisePlanScreen> {
 
   // --- LOADING SCREEN (Auto Generate) ---
   Widget _buildLoadingScreen() {
-    return Scaffold(
+    return PearlScaffold(
       body: Center(
         child: Padding(
           padding: EdgeInsets.all(24.r),

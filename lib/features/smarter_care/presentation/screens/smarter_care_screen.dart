@@ -1,3 +1,4 @@
+import 'package:pler_to_pler_app/widgets/pearl_scaffold.dart';
 import 'package:pler_to_pler_app/core/themes/brand_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -74,32 +75,10 @@ class SmarterCareScreen extends StatelessWidget {
       ),
     );
     final topInset = MediaQuery.paddingOf(context).top;
-    return Scaffold(
+    return PearlScaffold(
       backgroundColor: paper,
       body: Stack(
         children: [
-          // ── Orange gradient blob at the top ─────────────────────
-          Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
-            height: 334.h,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: RadialGradient(
-                  center: const Alignment(0, -0.54),
-                  radius: 0.75,
-                  colors: [
-                    accent,
-                    Color.lerp(accent, paper, 0.32)!,
-                    Color.lerp(accent, paper, 0.66)!,
-                    paper,
-                  ],
-                  stops: const [0, 0.22, 0.6, 1],
-                ),
-              ),
-            ),
-          ),
           SafeArea(
             child: SingleChildScrollView(
               padding: EdgeInsets.fromLTRB(24.w, 0, 24.w, 32.h),

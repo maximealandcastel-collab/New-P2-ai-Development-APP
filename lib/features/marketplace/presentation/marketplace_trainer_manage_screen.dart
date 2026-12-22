@@ -1,3 +1,4 @@
+import 'package:pler_to_pler_app/widgets/pearl_scaffold.dart';
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:pler_to_pler_app/features/marketplace/data/marketplace_models.dart';
@@ -247,7 +248,7 @@ class _M extends State<MarketplaceTrainerManageScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => PearlScaffold(
         backgroundColor: MP.canvas,
         body: SafeArea(
           child: Column(children: [

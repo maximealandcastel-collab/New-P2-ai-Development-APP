@@ -1,3 +1,4 @@
+import 'package:pler_to_pler_app/widgets/pearl_scaffold.dart';
 import 'package:pler_to_pler_app/features/settings/presentation/account_surface.dart';
 import 'package:pler_to_pler_app/core/themes/app_typography.dart';
 import 'package:pler_to_pler_app/core/themes/brand_colors.dart';
@@ -43,7 +44,7 @@ class _LegalPrivacyScreenState extends State<LegalPrivacyScreen> {
         : _termsOfService;
 
     return AccountInset(
-      child: Scaffold(
+      child: PearlScaffold(
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         body: SafeArea(
           child: Column(

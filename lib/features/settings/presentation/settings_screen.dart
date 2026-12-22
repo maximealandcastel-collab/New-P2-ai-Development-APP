@@ -1,3 +1,4 @@
+import 'package:pler_to_pler_app/widgets/pearl_scaffold.dart';
 import 'package:pler_to_pler_app/core/themes/p2p_design_tokens.dart';
 import 'package:pler_to_pler_app/widgets/account_summary.dart';
 import 'package:pler_to_pler_app/widgets/custom_network_image.dart';
@@ -125,7 +126,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ),
       ),
     );
-    final page = Scaffold(
+    final page = PearlScaffold(
         backgroundColor: Colors.white,
         body: SafeArea(
           child: Column(

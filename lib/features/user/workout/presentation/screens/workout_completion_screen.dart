@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:pler_to_pler_app/widgets/pearl_scaffold.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -171,7 +172,7 @@ class _WorkoutCompletionScreenState extends State<WorkoutCompletionScreen> {
 
     return PopScope(
       canPop: false,
-      child: Scaffold(
+      child: PearlScaffold(
         backgroundColor: const Color(0xFFF8F8F9),
         body: SafeArea(
           child: ListView(

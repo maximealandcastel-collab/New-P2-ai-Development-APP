@@ -1,3 +1,4 @@
+import 'package:pler_to_pler_app/widgets/pearl_scaffold.dart';
 import 'package:pler_to_pler_app/core/themes/brand_colors.dart';
 import 'package:pler_to_pler_app/core/services/tenant_brand_service.dart';
 import 'package:pler_to_pler_app/core/themes/enterprise_gym_theme.dart';
@@ -48,7 +49,7 @@ class FindTrainerScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final controller = Get.find<SubscribeController>();
 
-    return Scaffold(
+    return PearlScaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SafeArea(
         child: NestedScrollView(

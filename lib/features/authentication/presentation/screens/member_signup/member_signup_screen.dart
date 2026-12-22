@@ -1,3 +1,4 @@
+import 'package:pler_to_pler_app/widgets/pearl_scaffold.dart';
 import 'package:pler_to_pler_app/features/authentication/presentation/screens/widgets/onboarding_intro.dart';
 import 'package:pler_to_pler_app/features/authentication/presentation/screens/widgets/onboarding_quote.dart';
 import 'package:pler_to_pler_app/core/themes/app_typography.dart';
@@ -250,7 +251,7 @@ class _MemberSignupScreenState extends State<MemberSignupScreen> {
       onPopInvokedWithResult: (didPop, result) {
         if (!didPop) changeStep(step - 1);
       },
-      child: Scaffold(
+      child: PearlScaffold(
         backgroundColor: step >= 3 && gym != null
             ? Color.alphaBlend(accent.withValues(alpha: .08), Colors.white)
             : const Color(0xFFF5F5F7),

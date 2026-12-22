@@ -1,3 +1,4 @@
+import 'package:pler_to_pler_app/widgets/pearl_scaffold.dart';
 import 'package:pler_to_pler_app/widgets/account_summary.dart';
 import '../widgets/gym_options.dart';
 import 'package:pler_to_pler_app/widgets/logout_dialog.dart';
@@ -62,7 +63,7 @@ class _EnterpriseSessionState extends State<EnterpriseSessionScreen>
     valueListenable: EnterpriseService.instance.active,
     builder: (context, session, _) {
       if (session == null)
-        return Scaffold(
+        return PearlScaffold(
           appBar: AppBar(title: const Text('Gym session')),
           body: Center(
             child: Column(
@@ -99,7 +100,7 @@ class _EnterpriseSessionState extends State<EnterpriseSessionScreen>
           // for the same tenant and permissions instead of reloading every minute.
           key: ValueKey('${session.tenant.id}:${session.roles.join(",")}:${session.capabilities.join(",")}'),
           onGenerateRoute: (_) => MaterialPageRoute(
-            builder: (pageContext) => Scaffold(
+            builder: (pageContext) => PearlScaffold(
               appBar: AppBar(
                 title: Text(session.tenant.name),
                 actions: [
@@ -164,7 +165,7 @@ class _EnterpriseMembershipScreenState
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => PearlScaffold(
     appBar: AppBar(title: const Text('Select a gym')),
     body: FutureBuilder<EnterprisePage>(
       future: _memberships,
@@ -267,7 +268,7 @@ class _EnterpriseJoinScreenState extends State<EnterpriseJoinScreen> {
     final theme = EnterpriseGymTheme.fromColors(
       primary: displayGym.brandColor, secondary: displayGym.accentColor);
     const ink = EnterpriseGymTheme.signatureBlack;
-    return Scaffold(
+    return PearlScaffold(
       backgroundColor: Colors.white,
       appBar: AppBar(
         backgroundColor: Colors.white,
@@ -355,7 +356,7 @@ class EnterpriseMemberHome extends StatelessWidget {
       const EnterpriseModule('My subscriptions', 'subscriptions'),
       const EnterpriseModule('Content', 'content'),
     ];
-    return Scaffold(
+    return PearlScaffold(
       appBar: AppBar(
         title: Text(tenant.name),
         actions: [

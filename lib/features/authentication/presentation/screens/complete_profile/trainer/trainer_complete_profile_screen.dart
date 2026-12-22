@@ -1,3 +1,4 @@
+import 'package:pler_to_pler_app/widgets/pearl_scaffold.dart';
 import 'package:pler_to_pler_app/features/profile/presentation/widgets/trainer_body_stats.dart';
 import 'package:pler_to_pler_app/features/authentication/presentation/screens/widgets/onboarding_intro.dart';
 import 'package:pler_to_pler_app/features/authentication/presentation/screens/widgets/onboarding_quote.dart';
@@ -196,7 +197,7 @@ class _TrainerState extends State<TrainerCompleteProfileScreen> {
         onPopInvokedWithResult: (popped, _) {
           if (!popped && !busy && step > 0) go(step - 1);
         },
-        child: Scaffold(
+        child: PearlScaffold(
           backgroundColor: const Color(0xfff5f5f7),
           body: SafeArea(
             child: Align(

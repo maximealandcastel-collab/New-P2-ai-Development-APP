@@ -1,3 +1,4 @@
+import 'package:pler_to_pler_app/widgets/pearl_scaffold.dart';
 import 'package:flutter/material.dart';
 import 'package:pler_to_pler_app/widgets/custom_network_image.dart';
 
@@ -170,7 +171,7 @@ class ProfileCreatedScreen extends StatelessWidget {
     final name = firstName.trim();
     return PopScope(
       canPop: preview,
-      child: Scaffold(
+      child: PearlScaffold(
         backgroundColor: Colors.white,
         body: SafeArea(
           child: LayoutBuilder(

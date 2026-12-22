@@ -1,3 +1,4 @@
+import 'package:pler_to_pler_app/widgets/pearl_scaffold.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:pler_to_pler_app/core/constants/api_constants.dart';
@@ -43,7 +44,7 @@ class _CreateMealPlanScreenState extends State<CreateMealPlanScreen> {
   InputDecoration decoration(String hint) => InputDecoration(hintText: hint, filled: true, fillColor: Colors.white, border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)));
 
   @override Widget build(BuildContext context) {
-    return Scaffold(
+    return PearlScaffold(
       appBar: AppBar(title: const Text('Create meal plan')),
       body: ListView(padding: const EdgeInsets.all(16), children: [
         Container(padding: const EdgeInsets.all(14), decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)), child: Row(children: [

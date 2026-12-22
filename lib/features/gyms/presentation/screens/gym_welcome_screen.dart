@@ -1,3 +1,4 @@
+import 'package:pler_to_pler_app/widgets/pearl_scaffold.dart';
 import 'package:pler_to_pler_app/core/themes/app_typography.dart';
 import 'staff_signup_screen.dart';
 import 'package:flutter/material.dart';
@@ -54,7 +55,7 @@ class _GymWelcomeScreenState extends State<GymWelcomeScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => PearlScaffold(
     backgroundColor: const Color(0xFFF5F5F7),
     body: SafeArea(
       child: Center(

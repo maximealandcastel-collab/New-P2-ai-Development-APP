@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:pler_to_pler_app/widgets/pearl_scaffold.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -218,7 +219,7 @@ class _ChatScreenState extends State<ChatScreen> {
         ? person!.profileImage
         : _args.otherUserImage;
 
-    return Scaffold(
+    return PearlScaffold(
       backgroundColor: const Color(0xFFF3F3F5),
       appBar: _buildAppBar(displayName, image),
       body: SafeArea(

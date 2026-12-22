@@ -1,3 +1,4 @@
+import 'package:pler_to_pler_app/widgets/pearl_scaffold.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:pler_to_pler_app/core/routes/app_routes.dart';
@@ -107,7 +108,7 @@ class _MarketplaceTrainerScreenState extends State<MarketplaceTrainerScreen> {
   @override
   Widget build(BuildContext context) {
     final t = _t;
-    return Scaffold(
+    return PearlScaffold(
       backgroundColor: MP.canvas,
       body: SafeArea(
         child: Column(children: [

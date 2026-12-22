@@ -1,3 +1,4 @@
+import 'package:pler_to_pler_app/widgets/pearl_scaffold.dart';
 import 'package:flutter/material.dart';
 import 'package:pler_to_pler_app/core/themes/p2p_design_tokens.dart';
 import 'package:pler_to_pler_app/core/services/tenant_brand_service.dart';
@@ -175,7 +176,7 @@ class _MealPlanScreenState extends State<MealPlanScreen> {
   Widget build(BuildContext context) {
     final data = store;
     if (data == null) {
-      return Scaffold(
+      return PearlScaffold(
         appBar: AppBar(title: const Text('Nutrition')),
         body: Center(child: error == null
             ? const CircularProgressIndicator(color: _orange)
@@ -191,7 +192,7 @@ class _MealPlanScreenState extends State<MealPlanScreen> {
       total += MealMacros.total(data.readMeal(date, meal));
     }
     final progress = goal.calories <= 0 ? 0.0 : total.calories / goal.calories;
-    return Scaffold(
+    return PearlScaffold(
       backgroundColor: Colors.white,
       appBar: AppBar(
         backgroundColor: Colors.white,
@@ -360,7 +361,7 @@ class _MealBuilderState extends State<_MealBuilder> {
   Widget build(BuildContext context) {
     final suggestions = _suggestionsFor(widget.meal);
     final savedMeal = widget.store.readSavedMeal(widget.meal);
-    return Scaffold(
+    return PearlScaffold(
       backgroundColor: _surface,
       appBar: AppBar(backgroundColor: Colors.white, foregroundColor: _ink,
         surfaceTintColor: Colors.white,
@@ -463,7 +464,7 @@ class _MealReviewState extends State<_MealReview> {
   @override
   Widget build(BuildContext context) {
     final totals = MealMacros.total(widget.entries);
-    return Scaffold(
+    return PearlScaffold(
       backgroundColor: _surface,
       appBar: AppBar(backgroundColor: Colors.white, foregroundColor: _ink,
         surfaceTintColor: Colors.white,
@@ -576,7 +577,7 @@ class _AddFoodState extends State<_AddFood> {
       food.name.toLowerCase().contains(search.text.trim().toLowerCase()) &&
       (filter == 'All' || filter == 'Favorites' && favorites.contains(food.name) ||
         food.category == filter)).toList();
-    return Scaffold(
+    return PearlScaffold(
       backgroundColor: _surface,
       appBar: AppBar(
         backgroundColor: Colors.white, foregroundColor: _ink,

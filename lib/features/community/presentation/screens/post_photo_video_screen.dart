@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:pler_to_pler_app/widgets/pearl_scaffold.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart' hide FormData, MultipartFile;
@@ -310,7 +311,7 @@ class _P2PPostComposerState extends State<P2PPostComposer> {
     final orange = BrandColors.of(context).primary;
     final tenantTheme = TenantBrandService.to.activeBrand?.theme;
     final hasMedia = _photo != null || _video != null;
-    return Scaffold(
+    return PearlScaffold(
       backgroundColor: P2PColors.surface,
       appBar: AppBar(
         backgroundColor: P2PColors.surface,

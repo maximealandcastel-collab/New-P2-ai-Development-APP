@@ -1,3 +1,4 @@
+import 'package:pler_to_pler_app/widgets/pearl_scaffold.dart';
 import 'package:pler_to_pler_app/core/themes/p2p_design_tokens.dart';
 import 'package:pler_to_pler_app/widgets/trainer_portraits.dart';
 import 'package:pler_to_pler_app/features/authentication/presentation/screens/onboarding_preview.dart';
@@ -83,7 +84,7 @@ class _PaywallScreenState extends State<PaywallScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return PearlScaffold(
       backgroundColor: Colors.white,
       body: SafeArea(
         child: Center(

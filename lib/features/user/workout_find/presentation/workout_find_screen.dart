@@ -1,3 +1,4 @@
+import 'package:pler_to_pler_app/widgets/pearl_scaffold.dart';
 import 'package:pler_to_pler_app/features/gyms/data/services/enterprise_service.dart';
 import 'package:pler_to_pler_app/features/user/workout/data/models/facility_workout_filter.dart';
 import 'package:pler_to_pler_app/core/themes/brand_colors.dart';
@@ -284,7 +285,7 @@ class _WorkoutFinderFlowState extends State<WorkoutFinderFlow> {
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) _back();
       },
-      child: Scaffold(
+      child: PearlScaffold(
         backgroundColor: _step == 7 ? Colors.white : Theme.of(context).scaffoldBackgroundColor,
         body: SafeArea(
           child: Column(
