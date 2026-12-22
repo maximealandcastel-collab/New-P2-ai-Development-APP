@@ -44,6 +44,9 @@ class HistoryScreen extends StatelessWidget {
               ),
               slivers: [
                 FeedAppBarSliver(
+                  brandTitle: TenantBrandService.to.isWhiteLabeled
+                      ? null
+                      : const _HistoryBrandTitle(),
                   glassAccent: accent,
                   pinned: true,
                   bottom: PreferredSize(
@@ -415,6 +418,70 @@ class HistoryScreen extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _HistoryBrandTitle extends StatelessWidget {
+  const _HistoryBrandTitle();
+
+  @override
+  Widget build(BuildContext context) {
+    return FittedBox(
+      alignment: Alignment.centerLeft,
+      fit: BoxFit.scaleDown,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Image.asset(
+                'assets/images/app_logo.png',
+                width: 34.r,
+                height: 34.r,
+                excludeFromSemantics: true,
+              ),
+              SizedBox(width: 8.w),
+              Text.rich(
+                TextSpan(
+                  children: [
+                    const TextSpan(
+                      text: 'P2P ',
+                      style: TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                    const TextSpan(text: 'FitTech '),
+                    TextSpan(
+                      text: 'AI',
+                      style: TextStyle(
+                        color: TenantBrandService.to.primaryColor,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+                style: TextStyle(
+                  fontSize: 18.sp,
+                  fontWeight: FontWeight.w400,
+                  color: const Color(0xFF15151A),
+                  letterSpacing: -.35,
+                ),
+              ),
+            ],
+          ),
+          SizedBox(height: 3.h),
+          Text(
+            'POWERED BY P2P FITTECH AI',
+            style: TextStyle(
+              color: const Color(0xFF34343B),
+              fontSize: 7.sp,
+              fontWeight: AppFontWeight.label,
+              letterSpacing: 1.85.w,
+            ),
+          ),
+        ],
       ),
     );
   }
