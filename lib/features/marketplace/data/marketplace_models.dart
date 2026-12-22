@@ -416,6 +416,8 @@ String statusLabel(String s) => switch (s) {
 String paymentStatusLabel(String s) => switch (s) {
       'not_required' => 'No payment required',
       'paid' => 'Paid',
+      'refund_pending' => 'Refund pending',
+      'refunded' => 'Refunded',
       'unpaid' => 'Unpaid',
       'pending' => 'Payment pending',
       _ => s.isEmpty ? 'Unknown' : s,
@@ -524,10 +526,15 @@ class BookingList {
 }
 
 class BookingReceipt {
+  final int refundedCents;
+  final bool sandbox;
+  int get netCents => totalCents - refundedCents;
   final String bookingId, paymentStatus, currency;
   final int priceCents, feeCents, totalCents;
   final DateTime createdAt;
   const BookingReceipt({
+    this.refundedCents = 0,
+    this.sandbox = false,
     required this.bookingId,
     required this.paymentStatus,
     required this.currency,
@@ -538,7 +545,23 @@ class BookingReceipt {
   });
   factory BookingReceipt.fromJson(dynamic j) {
     final m = _map(j);
+    final total = m['totalCents'];
+    final price = m['priceCents'];
+    final fee = m['feeCents'];
+    final refund = m['refundedCents'] ?? 0;
+    final status = m['paymentStatus'];
+    if (total is! int || fee is! int || price is! int || refund is! int ||
+        price < 0 || fee < 0 || price + fee != total || m['currency'] != 'USD' ||
+        !const {'not_required', 'paid', 'refund_pending', 'refunded'}.contains(status) ||
+        (status == 'not_required') != (total == 0) ||
+        refund < 0 || refund > total ||
+        (status == 'refund_pending' ? refund >= total : refund != (status == 'refunded' ? total : 0)) ||
+        (m.containsKey('netCents') && m['netCents'] != total - refund)) {
+      throw const FormatException('Booking receipt totals could not be verified.');
+    }
     return BookingReceipt(
+      refundedCents: refund,
+      sandbox: m['environment'] == 'sandbox',
       bookingId: _s(m['bookingId']),
       paymentStatus: _s(m['paymentStatus']),
       currency: _s(m['currency']).isEmpty ? 'USD' : _s(m['currency']),

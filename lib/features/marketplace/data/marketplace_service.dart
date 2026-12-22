@@ -11,8 +11,22 @@ import 'package:pler_to_pler_app/services/api_urls.dart';
 class MarketplaceException implements Exception {
   final String message;
   final int? statusCode;
-  const MarketplaceException(this.message, {this.statusCode});
+  final bool networkFailure;
+  const MarketplaceException(this.message, {this.statusCode, this.networkFailure = false});
   bool get isConflict => statusCode == 409;
+  bool get missingMapRoute => statusCode == 404 &&
+      message == 'Route Not Found for /api/v1/trainer-marketplace/map';
+  String get mapHint {
+    if (networkFailure) return 'Map offline. Check your connection and try again.';
+    return switch (statusCode) {
+      401 => 'Sign in again to refresh the trainer map.',
+      403 => 'Map access is unavailable for this account.',
+      404 => 'Map service unavailable. Switch to List to browse trainers.',
+      429 => 'Too many map requests. Wait a moment and try again.',
+      408 || 504 => 'Map timed out. Try again or switch to List.',
+      _ => 'Map refresh unavailable. Switch to List to browse trainers.',
+    };
+  }
   @override
   String toString() => message;
 }
@@ -68,7 +82,7 @@ class MarketplaceService {
           statusCode: 408);
     } catch (e) {
       if (e is ArgumentError) rethrow;
-      throw const MarketplaceException('Network unavailable. Check your connection and try again.');
+      throw const MarketplaceException('Network unavailable. Check your connection and try again.', networkFailure: true);
     }
     return decodeEnvelope(res.statusCode, res.body);
   }
@@ -119,12 +133,26 @@ class MarketplaceService {
   }
 
   Future<List<Map<String, dynamic>>> mapPins(List<double> bounds, String q, String? mode) async {
-    final data = await _send('GET', '/map', query: {
+    final query = {
       'west': '${bounds[0]}', 'south': '${bounds[1]}',
       'east': '${bounds[2]}', 'north': '${bounds[3]}',
       if (q.trim().isNotEmpty) 'q': q.trim(),
       if (mode != null) 'mode': mode,
-    });
+    };
+    // Only retry a transient viewport read. Never replay a booking or payment.
+    dynamic data;
+    try {
+      data = await _send('GET', '/map', query: query);
+    } on MarketplaceException catch (error) {
+      if (!error.networkFailure && !const {408, 502, 503, 504}.contains(error.statusCode)) {
+        rethrow;
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 350));
+      data = await _send('GET', '/map', query: query);
+    }
+    if (data is! Map || data['pins'] is! List) {
+      throw const MarketplaceException('Map data unavailable. Switch to List to browse trainers.');
+    }
     return [
       for (final pin in (data['pins'] as List).whereType<Map>())
         if (pin['id'] is String && (pin['id'] as String).trim().isNotEmpty &&
