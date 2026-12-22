@@ -19,211 +19,164 @@ class LoginScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final primary = Theme.of(context).colorScheme.primary;
 
-    return PearlScaffold(
-      backgroundColor: Colors.white,
-      resizeToAvoidBottomInset: true,
-      body: SafeArea(
-        child: Stack(
-          children: [
-
-            Positioned(
-              top: 118.h,
-              right: -92.w,
-              child: IgnorePointer(
-                child: Opacity(
-                  opacity: .085,
-                  child: Image.asset(
-                    'assets/images/training_styles/weight_lifting.png',
-                    width: 276.w,
-                    height: 456.h,
-                    fit: BoxFit.cover,
-                    alignment: Alignment.center,
-                    errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+    return SignInScaffold(
+      child: SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(
+          28.w, 16.h, 28.w, 24.h + MediaQuery.paddingOf(context).bottom,
+        ),
+        physics: const BouncingScrollPhysics(),
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        child: Form(
+          key: controller.loginFormKey,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _BrandHeader(primary: primary),
+              SizedBox(height: 18.h),
+              Container(
+                width: 30.w,
+                height: 2.h,
+                color: primary,
+              ),
+              SizedBox(height: 14.h),
+              _WelcomeHero(primary: primary),
+              SizedBox(height: 22.h),
+              _RoleSelector(
+                controller: controller,
+                primary: primary,
+              ),
+              SizedBox(height: 20.h),
+              const _FieldTitle('EMAIL'),
+              SizedBox(height: 8.h),
+              _CompactLoginField(
+                controller: controller.emailController,
+                hintText: 'Enter your email address',
+                icon: Icons.mail_outline_rounded,
+                keyboardType: TextInputType.emailAddress,
+                textInputAction: TextInputAction.next,
+              ),
+              SizedBox(height: 20.h),
+              const _FieldTitle('PASSWORD'),
+              SizedBox(height: 8.h),
+              _CompactLoginField(
+                controller: controller.passwordController,
+                hintText: 'Enter your password',
+                icon: Icons.lock_outline_rounded,
+                isPassword: true,
+                textInputAction: TextInputAction.done,
+                onSubmitted: (_) => controller.login(),
+              ),
+              SizedBox(height: 16.h),
+              Row(
+                children: [
+                  _RememberToggle(
+                    controller: controller,
+                    primary: primary,
                   ),
-                ),
-              ),
-            ),
-            Positioned(
-              top: 86.h,
-              left: 0,
-              right: 0,
-              height: 560.h,
-              child: IgnorePointer(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.centerLeft,
-                      end: Alignment.centerRight,
-                      colors: [
-                        Colors.white,
-                        Colors.white.withValues(alpha: .98),
-                        Colors.white.withValues(alpha: .94),
-                        Colors.white.withValues(alpha: .66),
-                      ],
-                      stops: const [0, .52, .78, 1],
+                  const Spacer(),
+                  InkWell(
+                    borderRadius: BorderRadius.circular(10.r),
+                    onTap: () => Get.toNamed(AppRoute.forgotScreen),
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(minHeight: 44.h),
+                      child: Align(
+                        alignment: Alignment.center,
+                        child: Text(
+                          'Forgot password?',
+                          style: TextStyle(
+                            fontSize: 12.sp,
+                            fontWeight: FontWeight.w500,
+                            color: primary,
+                          ),
+                        ),
+                      ),
                     ),
                   ),
-                ),
+                ],
               ),
-            ),
-            SingleChildScrollView(
-              padding: EdgeInsets.fromLTRB(28.w, 16.h, 28.w, 24.h),
-              physics: const BouncingScrollPhysics(),
-              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-              child: Form(
-                key: controller.loginFormKey,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _BrandHeader(primary: primary),
-                    SizedBox(height: 18.h),
-                    Container(
-                      width: 30.w,
-                      height: 2.h,
-                      color: primary,
+              SizedBox(height: 26.h),
+              Obx(() {
+                final loading =
+                    controller.loginState == LoadingState.loading;
+                return _SignInButton(
+                  loading: loading,
+                  primary: primary,
+                  onPressed: controller.login,
+                );
+              }),
+              SizedBox(height: 30.h),
+              Row(
+                children: [
+                  const Expanded(
+                    child: Divider(color: Color(0xFFDADCE1)),
+                  ),
+                  Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 14.w),
+                    child: Text(
+                      'O R   C O N T I N U E   W I T H',
+                      style: TextStyle(
+                        fontSize: 7.7.sp,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: 1.8,
+                        color: const Color(0xFF777985),
+                      ),
                     ),
-                    SizedBox(height: 14.h),
-                    _WelcomeHero(primary: primary),
-                    SizedBox(height: 22.h),
-                    _RoleSelector(
-                      controller: controller,
-                      primary: primary,
-                    ),
-                    SizedBox(height: 20.h),
-                    const _FieldTitle('EMAIL'),
-                    SizedBox(height: 8.h),
-                    _CompactLoginField(
-                      controller: controller.emailController,
-                      hintText: 'Enter your email address',
-                      icon: Icons.mail_outline_rounded,
-                      keyboardType: TextInputType.emailAddress,
-                      textInputAction: TextInputAction.next,
-                    ),
-                    SizedBox(height: 20.h),
-                    const _FieldTitle('PASSWORD'),
-                    SizedBox(height: 8.h),
-                    _CompactLoginField(
-                      controller: controller.passwordController,
-                      hintText: 'Enter your password',
-                      icon: Icons.lock_outline_rounded,
-                      isPassword: true,
-                      textInputAction: TextInputAction.done,
-                      onSubmitted: (_) => controller.login(),
-                    ),
-                    SizedBox(height: 16.h),
-                    Row(
-                      children: [
-                        _RememberToggle(
-                          controller: controller,
-                          primary: primary,
-                        ),
-                        const Spacer(),
-                        InkWell(
-                          borderRadius: BorderRadius.circular(10.r),
-                          onTap: () => Get.toNamed(AppRoute.forgotScreen),
-                          child: ConstrainedBox(
-                            constraints: BoxConstraints(minHeight: 44.h),
-                            child: Align(
-                              alignment: Alignment.center,
-                              child: Text(
-                                'Forgot password?',
-                                style: TextStyle(
-                                  fontSize: 12.sp,
-                                  fontWeight: FontWeight.w500,
-                                  color: primary,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    SizedBox(height: 26.h),
-                    Obx(() {
-                      final loading =
-                          controller.loginState == LoadingState.loading;
-                      return _SignInButton(
-                        loading: loading,
-                        primary: primary,
-                        onPressed: controller.login,
-                      );
-                    }),
-                    SizedBox(height: 30.h),
-                    Row(
-                      children: [
-                        const Expanded(
-                          child: Divider(color: Color(0xFFDADCE1)),
-                        ),
-                        Padding(
-                          padding: EdgeInsets.symmetric(horizontal: 14.w),
-                          child: Text(
-                            'O R   C O N T I N U E   W I T H',
-                            style: TextStyle(
-                              fontSize: 7.7.sp,
-                              fontWeight: FontWeight.w600,
-                              letterSpacing: 1.8,
-                              color: const Color(0xFF777985),
-                            ),
-                          ),
-                        ),
-                        const Expanded(
-                          child: Divider(color: Color(0xFFDADCE1)),
-                        ),
-                      ],
-                    ),
-                    SizedBox(height: 20.h),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        _SocialCircleButton(
-                          icon: Icon(
-                            Icons.apple,
-                            color: Colors.black,
-                            size: 25.sp,
-                          ),
-                          onTap: () => _socialUnavailable('Apple'),
-                        ),
-                        SizedBox(width: 18.w),
-                        _SocialCircleButton(
-                          icon: SvgPicture.asset(
-                            'assets/icons/google_g.svg',
-                            width: 23.r,
-                            height: 23.r,
-                          ),
-                          onTap: () => _socialUnavailable('Google'),
-                        ),
-                        SizedBox(width: 18.w),
-                        _SocialCircleButton(
-                          icon: Icon(
-                            Icons.facebook_rounded,
-                            color: const Color(0xFF0866FF),
-                            size: 24.sp,
-                          ),
-                          onTap: () => _socialUnavailable('Meta'),
-                        ),
-                      ],
-                    ),
-                    SizedBox(height: 25.h),
-                    _CreateAccountCard(
-                      primary: primary,
-                      onTap: () {
-                        log('Pre-signup paywall');
-                        Get.toNamed(
-                          AppRoute.paywallScreen,
-                          arguments: {
-                            'preSignup': true,
-                            'nextRoute': AppRoute.signUpScreen,
-                            'freeRoute': AppRoute.signUpScreen,
-                          },
-                        );
-                      },
-                    ),
-                    SizedBox(height: 28.h),
-                  ],
-                ),
+                  ),
+                  const Expanded(
+                    child: Divider(color: Color(0xFFDADCE1)),
+                  ),
+                ],
               ),
-            ),
-          ],
+              SizedBox(height: 20.h),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  _SocialCircleButton(
+                    icon: Icon(
+                      Icons.apple,
+                      color: Colors.black,
+                      size: 25.sp,
+                    ),
+                    onTap: () => _socialUnavailable('Apple'),
+                  ),
+                  SizedBox(width: 18.w),
+                  _SocialCircleButton(
+                    icon: SvgPicture.asset(
+                      'assets/icons/google_g.svg',
+                      width: 23.r,
+                      height: 23.r,
+                    ),
+                    onTap: () => _socialUnavailable('Google'),
+                  ),
+                  SizedBox(width: 18.w),
+                  _SocialCircleButton(
+                    icon: Icon(
+                      Icons.facebook_rounded,
+                      color: const Color(0xFF0866FF),
+                      size: 24.sp,
+                    ),
+                    onTap: () => _socialUnavailable('Meta'),
+                  ),
+                ],
+              ),
+              SizedBox(height: 25.h),
+              _CreateAccountCard(
+                primary: primary,
+                onTap: () {
+                  log('Pre-signup paywall');
+                  Get.toNamed(
+                    AppRoute.paywallScreen,
+                    arguments: {
+                      'preSignup': true,
+                      'nextRoute': AppRoute.signUpScreen,
+                      'freeRoute': AppRoute.signUpScreen,
+                    },
+                  );
+                },
+              ),
+              SizedBox(height: 28.h),
+            ],
+          ),
         ),
       ),
     );

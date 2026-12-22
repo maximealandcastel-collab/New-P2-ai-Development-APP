@@ -1,5 +1,43 @@
 import 'package:flutter/material.dart';
 
+/// Blend the white platform header into the full sign-in viewport.
+class SignInScaffold extends StatelessWidget {
+  const SignInScaffold({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final accent = Theme.of(context).colorScheme.primary;
+    return Scaffold(
+      backgroundColor: Colors.white,
+      body: DecoratedBox(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Colors.white, Color(0xFFF9F8FB), Color(0xFFE6E4EE), Color(0xFFCAC8D6)],
+            stops: [0, .22, .68, 1],
+          ),
+        ),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: RadialGradient(
+              center: const Alignment(.92, -.46),
+              radius: .26,
+              colors: [
+                accent.withValues(alpha: .13),
+                accent.withValues(alpha: 0),
+              ],
+            ),
+          ),
+          child: SizedBox.expand(child: SafeArea(bottom: false, child: child)),
+        ),
+      ),
+    );
+  }
+}
+
 /// The History surface for ordinary pages. Keep each screen's own scaffold
 /// controls, keyboard insets, and scroll constraints.
 class PearlScaffold extends Scaffold {
