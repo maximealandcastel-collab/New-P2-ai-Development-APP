@@ -307,7 +307,7 @@ class HistoryScreen extends StatelessWidget {
                       fontWeight: AppFontWeight.label,
                     ),
                   ),
-                  if (count != null) ...[
+                  if (count != null && count > 0) ...[
                     SizedBox(width: 5.w),
                     Tooltip(
                       message: '$count loaded workouts',
