@@ -87,13 +87,10 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
         navigatorObservers: [_reels, _brand],
         builder: (context, child) {
           final mediaQuery = MediaQuery.of(context);
-          final userTextScale = mediaQuery.textScaler.scale(1);
 
           return MediaQuery(
             data: mediaQuery.copyWith(
-              // Apply the same subtle size reduction to every route, including
-              // screens that still provide an explicit TextStyle font size.
-              textScaler: TextScaler.linear(userTextScale * 0.95),
+              textScaler: _AppTextScaler(mediaQuery.textScaler),
             ),
             child: KeyboardDismissOnTap(
               child: ValueListenableBuilder<int>(
@@ -189,4 +186,28 @@ class _TopHeader extends StatelessWidget {
       ]);
     });
   });
+}
+
+/// Keep the existing scale for small labels. Gradually tighten larger type
+/// before applying the device's accessibility scaling curve.
+class _AppTextScaler extends TextScaler {
+  const _AppTextScaler(this.system);
+
+  final TextScaler system;
+
+  @override
+  double scale(double fontSize) {
+    final progress = ((fontSize - 12) / 12).clamp(0.0, 1.0);
+    return system.scale(fontSize * (.95 - .06 * progress));
+  }
+
+  @override
+  double get textScaleFactor => scale(14) / 14;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _AppTextScaler && other.system == system;
+
+  @override
+  int get hashCode => system.hashCode;
 }

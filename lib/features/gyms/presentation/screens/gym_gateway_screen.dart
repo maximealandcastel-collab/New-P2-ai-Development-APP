@@ -91,7 +91,7 @@ class _GymGatewayScreenState extends State<GymGatewayScreen> {
                   'T E C H    A I',
                   style: TextStyle(
                     fontSize: 8.sp,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w500,
                     letterSpacing: 3.5,
                     color: const Color(0xFF181A22),
                   ),
@@ -108,7 +108,7 @@ class _GymGatewayScreenState extends State<GymGatewayScreen> {
                   style: TextStyle(
                     fontSize: 6.5.sp,
                     height: 1.42,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w500,
                     letterSpacing: 1.25,
                     color: const Color(0xFF343640),
                   ),
@@ -121,7 +121,7 @@ class _GymGatewayScreenState extends State<GymGatewayScreen> {
         ),
         SizedBox(height: 9.h),
         Text(
-          'F I T N E S S   ·   P E O P L E   ·   P R O G R E S S',
+          'FITNESS · PEOPLE · PROGRESS',
           style: TextStyle(
             fontSize: 7.2.sp,
             fontWeight: FontWeight.w500,
@@ -140,7 +140,7 @@ class _GymGatewayScreenState extends State<GymGatewayScreen> {
         Text(
           'Welcome to P2P Fitness',
           style: TextStyle(
-            fontSize: 28.sp,
+            fontSize: 25.sp,
             fontWeight: FontWeight.w500,
             color: const Color(0xFF090B14),
             letterSpacing: -.8,
@@ -195,7 +195,7 @@ class _GymGatewayScreenState extends State<GymGatewayScreen> {
                       'Claim Your Gym',
                       style: TextStyle(
                         fontSize: 13.5.sp,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w500,
                         color: const Color(0xFF171820),
                       ),
                     ),
@@ -227,7 +227,7 @@ class _GymGatewayScreenState extends State<GymGatewayScreen> {
                         'Claim gym',
                         style: TextStyle(
                           fontSize: 10.5.sp,
-                          fontWeight: FontWeight.w600,
+                          fontWeight: FontWeight.w500,
                           color: Colors.white,
                         ),
                       ),
@@ -241,7 +241,7 @@ class _GymGatewayScreenState extends State<GymGatewayScreen> {
                     'TARGETED PARTNERSHIP',
                     style: TextStyle(
                       fontSize: 6.5.sp,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w500,
                       letterSpacing: .7,
                       color: const Color(0xFF777984),
                     ),
@@ -501,7 +501,7 @@ class _GymGatewayScreenState extends State<GymGatewayScreen> {
                                 Text(
                                   'Log in',
                                   style: TextStyle(
-                                    fontSize: 14.sp,
+                                    fontSize: 13.sp,
                                     fontWeight: FontWeight.w500,
                                     color: Colors.white,
                                   ),
@@ -552,10 +552,10 @@ class _GymGatewayScreenState extends State<GymGatewayScreen> {
               Padding(
                 padding: EdgeInsets.symmetric(horizontal: 12.w),
                 child: Text(
-                  'O R   C O N T I N U E   W I T H',
+                  'OR CONTINUE WITH',
                   style: TextStyle(
                     fontSize: 7.2.sp,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w500,
                     letterSpacing: 1.55,
                     color: const Color(0xFF777985),
                   ),
@@ -663,7 +663,7 @@ class _GymGatewayScreenState extends State<GymGatewayScreen> {
                     title,
                     style: TextStyle(
                       fontSize: 10.sp,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w500,
                       color: const Color(0xFF20212A),
                     ),
                   ),

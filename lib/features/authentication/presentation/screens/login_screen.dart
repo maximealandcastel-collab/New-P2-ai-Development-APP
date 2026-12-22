@@ -113,10 +113,10 @@ class LoginScreen extends StatelessWidget {
                   Padding(
                     padding: EdgeInsets.symmetric(horizontal: 14.w),
                     child: Text(
-                      'O R   C O N T I N U E   W I T H',
+                      'OR CONTINUE WITH',
                       style: TextStyle(
                         fontSize: 7.7.sp,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w500,
                         letterSpacing: 1.8,
                         color: const Color(0xFF777985),
                       ),
@@ -203,13 +203,13 @@ class _BrandHeader extends StatelessWidget {
       children: [
         Text(
           'A STRONGER YOU TOGETHER',
-          style: TextStyle(fontSize: 10.sp, fontWeight: FontWeight.w600, letterSpacing: 1.25),
+          style: TextStyle(fontSize: 10.sp, fontWeight: FontWeight.w500, letterSpacing: 1.25),
         ),
         SizedBox(height: 5.h),
         Container(width: 28.w, height: 2.h, color: primary),
         SizedBox(height: 9.h),
         Text(
-          'F I T N E S S   ·   P E O P L E   ·   P R O G R E S S',
+          'FITNESS · PEOPLE · PROGRESS',
           style: TextStyle(
             fontSize: 7.2.sp,
             fontWeight: FontWeight.w500,
@@ -242,10 +242,10 @@ class _WelcomeHero extends StatelessWidget {
                 child: RichText(
                   text: TextSpan(
                     style: TextStyle(
-                      fontSize: P2PResponsive.phoneFont(context, 32),
+                      fontSize: P2PResponsive.phoneFont(context, 28),
                       height: 1.05,
                       fontWeight: FontWeight.w500,
-                      letterSpacing: -1,
+                      letterSpacing: -.6,
                       color: const Color(0xFF090B14),
                     ),
                     children: [
@@ -270,7 +270,7 @@ class _WelcomeHero extends StatelessWidget {
               ),
               SizedBox(height: 13.h),
               Text(
-                'T R A I N .   C O N N E C T .   A C H I E V E .',
+                'TRAIN. CONNECT. ACHIEVE.',
                 maxLines: 1,
                 style: TextStyle(
                   fontSize: 7.4.sp,
@@ -304,11 +304,11 @@ class _WelcomeHero extends StatelessWidget {
               ),
               SizedBox(height: 8.h),
               Text(
-                'F I T N E S S\nB U I L D S\nC O M M U N I T Y',
+                'FITNESS\nBUILDS\nCOMMUNITY',
                 style: TextStyle(
                   fontSize: 5.8.sp,
                   height: 1.45,
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight.w500,
                   letterSpacing: 1.15,
                   color: const Color(0xFF8A8C95),
                 ),
@@ -332,7 +332,7 @@ class _FieldTitle extends StatelessWidget {
       text,
       style: TextStyle(
         fontSize: 9.5.sp,
-        fontWeight: FontWeight.w600,
+        fontWeight: FontWeight.w500,
         letterSpacing: 2.4,
         color: const Color(0xFF777985),
       ),
@@ -742,7 +742,7 @@ class _SignInButtonState extends State<_SignInButton> {
                               Text(
                                 'Sign in',
                                 style: TextStyle(
-                                  fontSize: 14.sp,
+                                  fontSize: 13.sp,
                                   fontWeight: FontWeight.w500,
                                   color: Colors.white,
                                 ),

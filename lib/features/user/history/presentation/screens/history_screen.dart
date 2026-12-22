@@ -104,7 +104,7 @@ class HistoryScreen extends StatelessWidget {
                               Text(
                                 'Recent Workouts',
                                 style: TextStyle(
-                                  fontSize: 17.sp,
+                                  fontSize: 16.sp,
                                   letterSpacing: -.45,
                                   height: 1.1,
                                   fontWeight: FontWeight.w400,
@@ -371,7 +371,7 @@ class HistoryScreen extends StatelessWidget {
                 'Assigned clients',
                 style: TextStyle(
                   fontSize: 18.sp,
-                  fontWeight: FontWeight.w600,
+                  fontWeight: AppFontWeight.section,
                   color: const Color(0xFF17181C),
                 ),
               ),
@@ -516,7 +516,7 @@ class _WorkoutsEmptyCard extends StatelessWidget {
               title,
               textAlign: TextAlign.center,
               style: TextStyle(
-                fontSize: 17.sp,
+                fontSize: 16.sp,
                 fontWeight: FontWeight.w400,
                 color: const Color(0xff191824),
               ),
