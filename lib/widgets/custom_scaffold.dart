@@ -6,11 +6,13 @@ class CustomScaffold extends StatelessWidget {
   const CustomScaffold(
       {super.key,
       this.appBar,
+      this.usePearlBackground = true,
       this.body,
       this.floatingActionButton,
       this.bottomNavigationBar,
       this.paddingSide, this.resizeToAvoidBottomInset, this.endDrawer});
 
+  final bool usePearlBackground;
   final PreferredSizeWidget? appBar;
   final Widget? body;
   final Widget? floatingActionButton;
@@ -21,20 +23,18 @@ class CustomScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return PearlScaffold(
-       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      appBar: appBar,
-      body: KeyboardDismissOnTap(
-        child: SafeArea(
-          child: Padding(
-            padding: EdgeInsets.only(
-              left: paddingSide ?? 20.w,
-              right: paddingSide ?? 20.w,
-            ),
-            child: body,
-          ),
+    final content = KeyboardDismissOnTap(
+      child: SafeArea(
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: paddingSide ?? 20.w),
+          child: body,
         ),
       ),
+    );
+    return Scaffold(
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      appBar: appBar,
+      body: usePearlBackground ? PearlBody(child: content) : content,
       floatingActionButton: floatingActionButton,
       endDrawer: endDrawer,
       bottomNavigationBar: bottomNavigationBar,

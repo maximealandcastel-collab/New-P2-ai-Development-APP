@@ -14,11 +14,11 @@ class PearlScaffold extends Scaffold {
     super.extendBodyBehindAppBar,
     super.resizeToAvoidBottomInset,
     required Widget body,
-  }) : super(body: _PearlBody(child: body));
+  }) : super(body: PearlBody(child: body));
 }
 
-class _PearlBody extends StatelessWidget {
-  const _PearlBody({required this.child});
+class PearlBody extends StatelessWidget {
+  const PearlBody({super.key, required this.child});
 
   final Widget child;
 
