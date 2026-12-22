@@ -38,7 +38,7 @@ const booking = new Schema({
   startsAt: Date, endsAt: Date, durationMinutes: Number,
   priceCents: Number, feeCents: Number, totalCents: Number, currency: String,
   status: { type: String, enum: ["pending", "confirmed", "en_route", "in_progress", "completed", "cancelled", "rejected"], default: "pending", index: true },
-  paymentStatus: { type: String, enum: ["not_required"], required: true },
+  paymentStatus: { type: String, enum: ["not_required", "paid", "refund_pending", "refunded"], required: true },
   shareFitnessContext: { type: Boolean, default: false },
   idempotencyKey: { type: String, required: true, select: false },
   requestHash: { type: String, required: true, select: false },

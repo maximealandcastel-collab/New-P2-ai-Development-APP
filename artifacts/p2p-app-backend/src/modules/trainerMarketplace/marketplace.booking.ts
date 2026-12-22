@@ -1,6 +1,7 @@
 import { NotificationModel } from "../notifications/notification.model";
 import { createHash } from "crypto";
 import mongoose, { ClientSession, Types } from "mongoose";
+import { openSandboxPayments } from "./marketplace.sandbox";
 import { TrainerBookingModel, TrainerOfferingModel } from "./marketplace.model";
 import { Viewer, trainerFor } from "./marketplace.catalog";
 import { activeBookingStatuses, reservedOverlap, quoteAmounts, assertTransition, bookingSchema, fail, quoteSchema } from "./marketplace.policy";
@@ -57,6 +58,7 @@ export async function hasBookingAccess(viewer: Viewer, session?: ClientSession) 
   return !managed && user.subscriptionTier !== "free" && !!user.subscriptionTier &&
     !!user.subscriptionEndDate && new Date(user.subscriptionEndDate) > now;
 }
+const checkoutDisabled = "Paid session checkout is not configured. No payment has been taken.";
 export async function buildQuote(viewer: Viewer, raw: unknown, session?: ClientSession, allowedReservation?: string) {
   const input = quoteSchema.parse(raw);
   const trainer = await trainerFor(viewer, input.trainerId, session);
@@ -82,7 +84,7 @@ export async function buildQuote(viewer: Viewer, raw: unknown, session?: ClientS
     blockers.push("This trainer account is not available for bookings.");
   if (!(await hasBookingAccess(viewer, session))) blockers.push("An active app subscription is required to book a trainer.");
   const amounts = quoteAmounts(service.priceCents, service.currency);
-  if (amounts.totalCents > 0) blockers.push("Paid session checkout is not configured. No payment has been taken.");
+  if (amounts.totalCents > 0) blockers.push(checkoutDisabled);
   if (slot.mode === "home") {
     if (!offering.homeVisitsApproved) blockers.push("Home visits require approved safety and insurance checks.");
     // No address-geocoding/travel/clearance integration has been configured.
@@ -143,12 +145,18 @@ async function overlap(viewer: Viewer, trainerId: any, start: Date, end: Date, s
   if (row) fail(409, "This time conflicts with an existing appointment.");
 }
 export async function createBooking(viewer: Viewer, raw: unknown) {
+  return commitBooking(viewer, raw);
+}
+
+// Internal sandbox path only. Public booking requests never supply a payment ID.
+async function commitBooking(viewer: Viewer, raw: unknown, capturedId?: string) {
   const input = bookingSchema.parse(raw);
   const { idempotencyKey, ...quoteInput } = input;
   const requestHash = createHash("sha256").update(JSON.stringify(quoteInput)).digest("hex");
   const previous = await TrainerBookingModel.findOne({ customerId: viewer.user._id, idempotencyKey })
     .select("+requestHash +venueAddress");
   if (previous) {
+    if (capturedId && String(previous._id) !== capturedId) return fail(409, "Payment conflict.");
     if (previous.requestHash !== requestHash) return fail(409, "This request key was used for a different booking.");
     if ((previous.tenantId || null) !== viewer.tenantId) return fail(404, "Booking not found.");
     return bookingView(previous, viewer);
@@ -164,14 +172,29 @@ export async function createBooking(viewer: Viewer, raw: unknown) {
     const duplicate = await TrainerBookingModel.findOne({ customerId: viewer.user._id, idempotencyKey })
       .select("+requestHash +venueAddress").session(session);
     if (duplicate) {
+      if (capturedId && String(duplicate._id) !== capturedId) return fail(409, "Payment conflict.");
       if ((duplicate.tenantId || null) !== viewer.tenantId) return fail(404, "Booking not found.");
       if (duplicate.requestHash !== requestHash) return fail(409, "This request key was used for another booking.");
       return bookingView(duplicate, viewer);
     }
     const quote = await buildQuote(currentViewer, quoteInput, session);
-    if (!quote.canBook) return fail(409, quote.blockers.join(" "));
+    if (capturedId) {
+      if (quote.mode !== "gym" || quote.totalCents <= 0 || quote.blockers.length !== 1 ||
+          quote.blockers[0] !== checkoutDisabled) return fail(409, "Paid appointment no longer available.");
+      const capture = await mongoose.connection.collection("trainer_sandbox_captures").findOne({
+        bookingId: capturedId, tenantId: viewer.tenantId, amountCents: quote.totalCents,
+        currency: quote.currency, status: "captured",
+      }, { session });
+      if (!capture) return fail(409, "Payment verification required.");
+      const bound = await mongoose.connection.collection("trainer_sandbox_orders").updateOne({
+        bookingId: capturedId, customerId: String(viewer.user._id), requestHash, idempotencyKey,
+        merchantId: capture.merchantId, chargeId: capture.paymentId, state: "bound",
+        startsAt: quote.startsAt, endsAt: quote.endsAt,
+      }, { $set: { state: "booked" } }, { session });
+      if (!bound.modifiedCount) return fail(409, "Checkout details changed.");
+    } else if (!quote.canBook) return fail(409, quote.blockers.join(" "));
     await overlap(viewer, quote.trainerId, quote.startsAt, quote.endsAt, session);
-    const id = new Types.ObjectId();
+    const id = new Types.ObjectId(capturedId);
     const reserved = await TrainerOfferingModel.updateOne({
       trainerId: quote.trainerId, tenantId: viewer.tenantId, enabled: true,
       slots: { $elemMatch: { id: quote.slotId, reservedBy: null } },
@@ -182,7 +205,7 @@ export async function createBooking(viewer: Viewer, raw: unknown) {
     const [row] = await TrainerBookingModel.create([{
       _id: id, ...quote, trainerUserId: trainer.userId, customerId: viewer.user._id,
       customerName: `${currentCustomer.firstName || ""} ${currentCustomer.lastName || ""}`.trim() || "Member",
-      tenantId: viewer.tenantId, status: "pending", paymentStatus: "not_required",
+      tenantId: viewer.tenantId, status: "pending", paymentStatus: capturedId ? "paid" : "not_required",
       shareFitnessContext: input.shareFitnessContext, idempotencyKey, requestHash,
     }], { session });
     await notifyParticipant(row, viewer, "requested", session);
@@ -204,8 +227,14 @@ export async function changeBookingStatus(viewer: Viewer, id: string, status: st
     if (["in_progress", "completed", "en_route"].includes(status) && row.startsAt &&
       row.startsAt.getTime() > Date.now() + earlyWindow)
       return fail(409, "It is too early to start this appointment.");
+    const refund = row.paymentStatus === "paid" && ["cancelled","rejected"].includes(status);
+    if (refund) {
+      const queued = await mongoose.connection.collection("trainer_sandbox_orders").updateOne(
+        { bookingId: id, state: "booked" }, { $set: { state: "refund_pending" } }, { session });
+      if (!queued.modifiedCount) return fail(409, "Payment record unavailable.");
+    }
     const changed = await TrainerBookingModel.findOneAndUpdate({ _id: row._id, status: row.status },
-      { $set: { status } }, { new: true, session }).select("+venueAddress");
+      { $set: { status, ...(refund ? { paymentStatus: "refund_pending" } : {}) } }, { new: true, session }).select("+venueAddress");
     if (!changed) return fail(409, "Booking changed. Reload before trying again.");
     if (["cancelled", "rejected"].includes(status))
       await TrainerOfferingModel.updateOne({ trainerId: row.trainerId,
@@ -230,7 +259,11 @@ export async function rescheduleBooking(viewer: Viewer, id: string, slotId: stri
     const quote = await buildQuote({ ...viewer, user: customer }, { trainerId: String(row.trainerId), slotId,
       venueCategory: row.venueCategory, address: row.venueAddress,
       shareFitnessContext: row.shareFitnessContext }, session, String(row._id));
-    if (!quote.canBook) return fail(409, quote.blockers.join(" "));
+    if (row.paymentStatus === "paid") {
+      if (quote.mode !== "gym" || quote.totalCents !== row.totalCents || quote.currency !== row.currency ||
+          quote.blockers.length !== 1 || quote.blockers[0] !== checkoutDisabled)
+        return fail(409, "Choose an eligible appointment at the same price.");
+    } else if (!quote.canBook) return fail(409, quote.blockers.join(" "));
     // The booked customer's conflicts, not the trainer actor's, must be checked.
     await lockApprovedTrainer(viewer, row.trainerId, row.trainerUserId, session);
     await overlap({ ...viewer, user: customer }, row.trainerId, quote.startsAt, quote.endsAt, session, id);
@@ -265,6 +298,28 @@ export async function bookingReceipt(viewer: Viewer, id: string) {
   const row = await participantBooking(viewer, id);
   // Never render an incomplete or inconsistent ledger entry as a free receipt.
   const {priceCents, feeCents, totalCents, currency, paymentStatus} = row;
+  if (paymentStatus !== "not_required") {
+    const order = await mongoose.connection.collection("trainer_sandbox_orders").findOne({
+      bookingId: String(row._id), customerId: String(row.customerId), tenantId: viewer.tenantId,
+      state: paymentStatus === "paid" ? "booked" : paymentStatus,
+    });
+    const refunded = paymentStatus === "refunded";
+    const capture = order && await mongoose.connection.collection("trainer_sandbox_captures").findOne({
+      bookingId: order.bookingId, merchantId: order.merchantId, paymentId: order.chargeId,
+      tenantId: viewer.tenantId, amountCents: totalCents, currency, status: refunded ? "refunded" : "captured",
+    });
+    if (!capture || !Number.isSafeInteger(totalCents) || !totalCents || totalCents < 0 ||
+        priceCents !== totalCents || feeCents !== 0 || currency !== "USD" ||
+        !["paid","refund_pending","refunded"].includes(paymentStatus))
+      return fail(409, "Payment receipt requires reconciliation.");
+    const refundedCents = refunded ? totalCents : order?.refundedCents ?? 0;
+    if (!Number.isSafeInteger(refundedCents) || refundedCents < 0 ||
+        (!refunded && refundedCents >= totalCents) || (paymentStatus === "paid" && refundedCents !== 0))
+      return fail(409, "Refund totals could not be verified.");
+    return { bookingId: String(row._id), paymentStatus, priceCents, feeCents, totalCents, currency,
+      createdAt: row.createdAt, refundedCents, netCents: totalCents - refundedCents,
+      environment: "sandbox" };
+  }
   if (![priceCents, feeCents, totalCents].every(n => Number.isSafeInteger(n) && Number(n) >= 0) ||
       priceCents == null || feeCents == null || totalCents !== priceCents + feeCents ||
       currency !== "USD" || paymentStatus !== "not_required" || totalCents !== 0) {
@@ -273,4 +328,123 @@ export async function bookingReceipt(viewer: Viewer, id: string) {
   return { bookingId: String(row._id), paymentStatus: row.paymentStatus,
     priceCents: row.priceCents, feeCents: row.feeCents, totalCents: row.totalCents,
     currency: row.currency, createdAt: row.createdAt };
+}
+
+// No public route. A trusted checkout worker supplies the sandbox charge reference.
+// Scope the entire rehearsal to an isolated test database.
+export async function sandboxBookingFlow(merchant: {id:string; sandboxKey:string}, request: typeof fetch) {
+  const db = mongoose.connection;
+  if (process.env.NODE_ENV !== "test" || !db.name.startsWith("fittech_test_"))
+    throw Error("Isolated booking rehearsal only");
+  const payments = await openSandboxPayments(db, merchant, request);
+  const orders = db.collection("trainer_sandbox_orders");
+  await orders.createIndex({bookingId:1},{unique:true});
+  await orders.createIndex({merchantId:1,chargeId:1},{unique:true});
+  await orders.createIndex({customerId:1,idempotencyKey:1},{unique:true});
+  return {
+    async prepare(viewer: Viewer, raw: unknown, chargeId: string) {
+      const {idempotencyKey,...input} = bookingSchema.parse(raw);
+      if (!/^[a-zA-Z0-9_-]{1,128}$/.test(chargeId)) return fail(400,"Invalid charge reference.");
+      const quote = await buildQuote(viewer,input);
+      if (quote.mode !== "gym" || quote.totalCents <= 0 || quote.blockers.length !== 1 ||
+          quote.blockers[0] !== checkoutDisabled) return fail(409,"Checkout unavailable.");
+      const key = {customerId:String(viewer.user._id),idempotencyKey};
+      const requestHash = createHash("sha256").update(JSON.stringify(input)).digest("hex");
+      const binding = {...key,requestHash,merchantId:merchant.id,chargeId,tenantId:viewer.tenantId,
+        startsAt:quote.startsAt,endsAt:quote.endsAt,totalCents:quote.totalCents};
+      const order = await orders.findOneAndUpdate(binding,{$setOnInsert:{
+        ...binding,bookingId:String(new Types.ObjectId()),state:"bound",
+      }},{upsert:true,returnDocument:"after"});
+      if (!order || order.state !== "bound") return fail(409,"Checkout already processed.");
+      await payments.bind({...quote,bookingId:order.bookingId,merchantId:merchant.id,tenantId:viewer.tenantId},chargeId);
+      return order.bookingId as string;
+    },
+    async complete(viewer: Viewer, raw: unknown, chargeId: string) {
+      const {idempotencyKey,...input} = bookingSchema.parse(raw);
+      const order = await orders.findOne({merchantId:merchant.id,chargeId,customerId:String(viewer.user._id),
+        tenantId:viewer.tenantId,idempotencyKey,requestHash:createHash("sha256").update(JSON.stringify(input)).digest("hex")});
+      if (!order || !["bound","booked"].includes(order.state)) return fail(409,"Checkout unavailable.");
+      if (order.state === "booked") return bookingView(await participantBooking(viewer,order.bookingId),viewer);
+      const capture = await payments.reconcile(chargeId);
+      if (!capture || capture.bookingId !== order.bookingId) return fail(409,"Capture not verified.");
+      try {
+        return await commitBooking(viewer,raw,order.bookingId);
+      } catch (error) {
+        // A capture without a reservation must remain visible for compensation.
+        await orders.updateOne({_id:order._id,state:"bound"},{$set:{state:"refund_pending"}});
+        throw error;
+      }
+    },
+    // At most one dispatch. An uncertain provider result requires reconciliation,
+    // never an automatic second refund. This does not mark a refund as settled.
+    async requestRefund(bookingId: string, send: (instruction: {
+      chargeId:string; amountCents:number; currency:string; idempotencyKey:string;
+    }) => Promise<void>) {
+      return dispatchSandboxRefund(bookingId,merchant.id,send);
+    },
+    async reconcileRefund(bookingId: string) {
+      const order = await orders.findOne({bookingId,merchantId:merchant.id,state:{$in:["refund_pending","refunded"]}});
+      if (!order) return fail(409,"No refund pending.");
+      if (order.state === "refunded") return "refunded";
+      const response = await request("https://scl-sandbox.dev.clover.com/v1/charges/"+order.chargeId,{
+        method:"GET",redirect:"error",signal:AbortSignal.timeout(8000),
+        headers:{Authorization:"Bearer "+merchant.sandboxKey,Accept:"application/json"},
+      });
+      if (!response.ok) return "refund_pending";
+      const c = await response.json();
+      if (!c || c.id !== order.chargeId || c.livemode !== false || c.amount !== order.totalCents ||
+          typeof c.currency !== "string" || c.currency.toUpperCase() !== "USD" ||
+          !Number.isSafeInteger(c.amount_refunded) || c.amount_refunded <= 0 ||
+          c.amount_refunded > order.totalCents) return "refund_pending";
+      if (c.amount_refunded < order.totalCents) {
+        // Provider totals are cumulative. An older callback must not reverse a credit.
+        await orders.updateOne({_id:order._id,state:"refund_pending"},
+          {$max:{refundedCents:c.amount_refunded}});
+        return "refund_pending";
+      }
+      if (c.refunded !== true) return "refund_pending";
+      return withTransaction(async session => {
+        const done = await orders.updateOne({_id:order._id,state:"refund_pending"},
+          {$set:{state:"refunded",refundedCents:order.totalCents,refundedAt:new Date()}},{session});
+        if (!done.modifiedCount) return "refunded";
+        const ledger = await db.collection("trainer_sandbox_captures").updateOne({
+          bookingId,merchantId:merchant.id,paymentId:order.chargeId,tenantId:order.tenantId,
+          amountCents:order.totalCents,currency:"USD",status:"captured",
+        },{$set:{status:"refunded"}},{session});
+        if (!ledger.modifiedCount) return fail(409,"Capture mismatch.");
+        const booking = await TrainerBookingModel.findById(bookingId).session(session);
+        if (booking) {
+          if (booking.paymentStatus !== "refund_pending" || booking.totalCents !== order.totalCents ||
+              !["cancelled","rejected"].includes(booking.status)) return fail(409,"Booking mismatch.");
+          booking.paymentStatus = "refunded";
+          await booking.save({session});
+        }
+        return "refunded";
+      });
+    },
+  };
+}
+
+async function dispatchSandboxRefund(bookingId:string, merchantId:string, send:(instruction:{
+  chargeId:string; amountCents:number; currency:string; idempotencyKey:string;
+})=>Promise<void>) {
+  const db = mongoose.connection;
+  const orders = db.collection("trainer_sandbox_orders");
+  const instruction = await withTransaction(async session => {
+    const order = await orders.findOneAndUpdate({
+      bookingId,merchantId,state:"refund_pending",refundRequestedAt:{$exists:false},
+      refundedCents:{$exists:false},
+    },{$set:{refundRequestedAt:new Date()}},{returnDocument:"after",session});
+    if (!order) return null;
+    const capture = await db.collection("trainer_sandbox_captures").findOne({
+      bookingId,merchantId,paymentId:order.chargeId,tenantId:order.tenantId,
+      amountCents:order.totalCents,currency:"USD",status:"captured",
+    },{session});
+    if (!capture) return fail(409,"Cannot refund an unverified payment.");
+    return {chargeId:String(order.chargeId),amountCents:Number(order.totalCents),
+      currency:"USD",idempotencyKey:"refund-"+bookingId};
+  });
+  if (!instruction) return false;
+  await send(instruction);
+  return true;
 }
