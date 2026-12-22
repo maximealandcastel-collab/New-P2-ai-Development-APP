@@ -111,22 +111,7 @@ class PlatformBrandHeader extends StatelessWidget {
           ),
         ),
       );
-      // The member home already shows the complete gym identity below the greeting.
-      if (compact ||
-          !tenant.isWhiteLabeled ||
-          !Get.isRegistered<BottomNavBarController>())
-        return header;
-      final tabs = BottomNavBarController.to;
-      return Obx(() {
-        final selected = tabs.selectedIndex;
-        final items = tabs.navItems;
-        final memberHome =
-            items.any((item) => item.id == NavItemId.trainer) &&
-            selected >= 0 &&
-            selected < items.length &&
-            items[selected].id == NavItemId.home;
-        return memberHome ? const SizedBox.shrink() : header;
-      });
+      return header;
     },
   );
 }
