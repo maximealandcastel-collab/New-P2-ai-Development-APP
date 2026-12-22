@@ -48,7 +48,14 @@ class NavItemModel {
   static int indexOf(List<NavItemModel> items, NavItemId id) =>
       items.indexWhere((e) => e.id == id);
 
-  /// Trainer nav — Home · Clients · Gyms · Contents · Request · Messages
+  static final _historyTab = NavItemModel(
+    id: NavItemId.history,
+    label: 'History',
+    icon: Assets.icons.history.path,
+    screen: const HistoryScreen(),
+  );
+
+  /// Trainer nav — Home · Clients · Gyms · Contents · Request · Messages · History
   static List<NavItemModel> trainerNavItems = [
     NavItemModel(
       id: NavItemId.home,
@@ -86,6 +93,7 @@ class NavItemModel {
       icon: Assets.icons.message.path,
       screen: const TrainerInboxScreen(),
     ),
+    _historyTab,
   ];
 
   static NavItemModel get adminNavItem => NavItemModel(
@@ -145,12 +153,7 @@ class NavItemModel {
       icon: Assets.icons.home.path,
       screen: const UserHomeScreen(),
     ),
-    NavItemModel(
-      id: NavItemId.history,
-      label: 'History',
-      icon: Assets.icons.history.path,
-      screen: const HistoryScreen(),
-    ),
+    _historyTab,
     NavItemModel(
       id: NavItemId.gyms,
       label: 'Gyms',
