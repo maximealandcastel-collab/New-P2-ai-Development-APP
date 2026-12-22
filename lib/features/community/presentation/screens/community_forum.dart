@@ -1,3 +1,4 @@
+import 'package:pler_to_pler_app/widgets/pearl_scaffold.dart';
 import 'package:flutter/material.dart';
 import 'package:pler_to_pler_app/core/services/tenant_brand_service.dart';
 import 'package:pler_to_pler_app/core/themes/enterprise_gym_theme.dart';
@@ -471,8 +472,9 @@ class _BoardState extends State<_Board> {
     final top = ranked.take(3).toList();
     final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
     return Material(
-      color: Colors.white,
-      child: SafeArea(
+      color: Colors.transparent,
+      child: PearlBody(
+        child: SafeArea(
         bottom: false,
         child: Column(
           children: [
@@ -754,6 +756,7 @@ class _BoardState extends State<_Board> {
             ),
           ],
         ),
+      ),
       ),
     );
   }

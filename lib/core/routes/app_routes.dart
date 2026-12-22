@@ -1,3 +1,4 @@
+import 'package:pler_to_pler_app/widgets/pearl_scaffold.dart';
 import 'package:pler_to_pler_app/core/routes/directory_access.dart';
 import 'package:pler_to_pler_app/features/gyms/presentation/screens/gym_gateway_screen.dart';
 import 'package:flutter/material.dart';
@@ -518,7 +519,7 @@ class _RouteNotFoundScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return PearlScaffold(
       appBar: AppBar(leading: const BackButton()),
       body: const Center(
         child: Padding(

@@ -1,3 +1,4 @@
+import 'package:pler_to_pler_app/widgets/pearl_scaffold.dart';
 import 'package:flutter/material.dart';
 
 class MembershipChoice extends StatefulWidget {
@@ -21,7 +22,7 @@ class _MembershipChoiceState extends State<MembershipChoice> {
     return Scaffold(
       backgroundColor: Colors.white,
       body: CustomPaint(
-        painter: _Waves(accent),
+        painter: PearlWaves(accent),
         child: SafeArea(
           child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(21, 20, 21, 40),
@@ -203,43 +204,4 @@ class _MembershipChoiceState extends State<MembershipChoice> {
       ),
     );
   }
-}
-
-class _Waves extends CustomPainter {
-  const _Waves(this.color);
-  final Color color;
-  @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width, h = size.height;
-    for (final bottom in [false, true]) {
-      final y = bottom ? h : 0.0;
-      final path = bottom
-          ? (Path()
-              ..moveTo(0, y - 32)
-              ..cubicTo(w * .35, y - 140, w * .6, y + 20, w, y - 158)
-              ..lineTo(w, h)
-              ..lineTo(0, h)
-              ..close())
-          : (Path()
-              ..moveTo(w * .5, 121)
-              ..cubicTo(w * .81, 118, w * .8, 56, w, 43)
-              ..lineTo(w, 133)
-              ..close());
-      canvas.drawPath(
-        path,
-        Paint()
-          ..shader = LinearGradient(
-            begin: Alignment.topRight,
-            end: Alignment.bottomCenter,
-            colors: [
-              color.withValues(alpha: bottom ? .32 : .87),
-              color.withValues(alpha: 0),
-            ],
-          ).createShader(path.getBounds()),
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(_Waves oldDelegate) => oldDelegate.color != color;
 }

@@ -1,3 +1,4 @@
+import 'package:pler_to_pler_app/widgets/pearl_scaffold.dart';
 import 'package:pler_to_pler_app/core/themes/app_typography.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
@@ -150,8 +151,8 @@ class _AdminBypassScreenState extends State<AdminBypassScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.black,
+    return PearlScaffold(
+      backgroundColor: Colors.white,
       body: SafeArea(
         child: Padding(
           padding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 32.h),
@@ -168,7 +169,7 @@ class _AdminBypassScreenState extends State<AdminBypassScreen> {
                       Text(
                         'Admin Access',
                         style: TextStyle(
-                          color: Colors.white,
+                          color: Colors.black87,
                           fontSize: 28.sp,
                           fontWeight: AppFontWeight.section,
                         ),
