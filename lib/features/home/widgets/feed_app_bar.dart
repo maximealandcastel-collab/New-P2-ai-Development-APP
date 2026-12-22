@@ -17,11 +17,13 @@ class FeedAppBarSliver extends StatelessWidget {
   const FeedAppBarSliver({
     super.key,
     this.bottom,
+    this.brandTitle,
     this.pinned = false,
     this.glassAccent,
   });
 
   final PreferredSizeWidget? bottom;
+  final Widget? brandTitle;
   final bool pinned;
   final Color? glassAccent;
 
@@ -50,6 +52,10 @@ class FeedAppBarSliver extends StatelessWidget {
     final header = Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
+        if (brandTitle != null) ...[
+          Expanded(child: brandTitle!),
+          SizedBox(width: 8.w),
+        ],
         Obx(() {
           final user = controller.userData;
           return GestureDetector(
@@ -86,39 +92,42 @@ class FeedAppBarSliver extends StatelessWidget {
             ),
           );
         }),
-        SizedBox(width: 10.w),
-        Expanded(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Obx(() {
-                return CustomText(
-                  textAlign: TextAlign.start,
-                  maxline: 1,
-                  textOverflow: TextOverflow.ellipsis,
-                  text: 'Hi ${controller.userData?.firstName?.isNotEmpty == true ? controller.userData!.firstName! : controller.userData?.preferredName?.isNotEmpty == true ? controller.userData!.preferredName! : "there"}!',
-                  fontSize: greetingSize,
-                  fontWeight: FontWeight.w400,
-                );
-              }),
-              Obx(() {
-                return CustomText(
-                  top: 1.h,
-                  text: _isTrainer(controller)
-                      ? 'Let’s manage your clients.'
-                      : 'Let’s crush today’s workout.',
-                  textAlign: TextAlign.start,
-                  maxline: 1,
-                  textOverflow: TextOverflow.ellipsis,
-                  fontSize: subtitleSize,
-                  fontWeight: AppFontWeight.body,
-                  color: const Color(0xFF6B7280),
-                );
-              }),
-            ],
+        if (brandTitle == null) ...[
+          SizedBox(width: 10.w),
+          Expanded(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Obx(() {
+                  return CustomText(
+                    textAlign: TextAlign.start,
+                    maxline: 1,
+                    textOverflow: TextOverflow.ellipsis,
+                    text: 'Hi ${controller.userData?.firstName?.isNotEmpty == true ? controller.userData!.firstName! : controller.userData?.preferredName?.isNotEmpty == true ? controller.userData!.preferredName! : "there"}!',
+                    fontSize: greetingSize,
+                    fontWeight: FontWeight.w400,
+                  );
+                }),
+                Obx(() {
+                  return CustomText(
+                    top: 1.h,
+                    text: _isTrainer(controller)
+                        ? 'Let’s manage your clients.'
+                        : 'Let’s crush today’s workout.',
+                    textAlign: TextAlign.start,
+                    maxline: 1,
+                    textOverflow: TextOverflow.ellipsis,
+                    fontSize: subtitleSize,
+                    fontWeight: AppFontWeight.body,
+                    color: const Color(0xFF6B7280),
+                  );
+                }),
+              ],
+            ),
           ),
-        ),
+        ] else
+          SizedBox(width: 8.w),
 
         GestureDetector(
           behavior: HitTestBehavior.opaque,
