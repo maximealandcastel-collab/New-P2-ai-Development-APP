@@ -123,7 +123,7 @@ class _TrainerProfileScreenState extends State<TrainerProfileScreen>
                               name.isEmpty ? 'Trainer' : name,
                               style: TextStyle(
                                 fontSize: 23.sp,
-                                fontWeight: AppFontWeight.title,
+                                fontWeight: AppFontWeight.body,
                                 letterSpacing: -.45,
                                 color: P2PColors.charcoal,
                               ),
@@ -246,12 +246,12 @@ class _Membership extends StatelessWidget {
               children: [
                 Text(
                   subscribed ? 'Subscribed' : 'Start training',
-                  style: TextStyle(fontSize: 14.sp, fontWeight: AppFontWeight.label),
+                  style: TextStyle(fontSize: 14.sp, fontWeight: AppFontWeight.body),
                 ),
                 if (price != null)
                   Text(
                     '\$${price!.toStringAsFixed(2)}/mo',
-                    style: TextStyle(fontSize: 12.sp, color: P2PColors.secondaryText),
+                    style: TextStyle(fontSize: 12.sp, fontWeight: AppFontWeight.body, color: P2PColors.secondaryText),
                   ),
               ],
             ),
@@ -282,7 +282,7 @@ class _ProfileTabBar extends StatelessWidget {
         labelColor: Colors.white,
         unselectedLabelColor: P2PColors.charcoal,
         labelPadding: const EdgeInsets.symmetric(horizontal: 3),
-        labelStyle: TextStyle(fontSize: 12.sp, fontWeight: AppFontWeight.label),
+        labelStyle: TextStyle(fontSize: 12.sp, fontWeight: AppFontWeight.body),
         unselectedLabelStyle: TextStyle(fontSize: 12.sp, fontWeight: AppFontWeight.body),
         tabs: [
           for (final title in const ['Overview', 'Programs', 'Reviews'])
@@ -367,7 +367,7 @@ class _SectionTitle extends StatelessWidget {
       title,
       style: TextStyle(
         fontSize: 15.sp,
-        fontWeight: AppFontWeight.section,
+        fontWeight: AppFontWeight.body,
         color: P2PColors.charcoal,
       ),
     ),
@@ -405,7 +405,7 @@ class _BookingButton extends StatelessWidget {
         foregroundColor: Colors.white,
         minimumSize: const Size(76, 48),
         padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 10.h),
-        textStyle: TextStyle(fontSize: 13.sp, fontWeight: AppFontWeight.label),
+        textStyle: TextStyle(fontSize: 13.sp, fontWeight: AppFontWeight.body),
       ),
       child: Text(label, textAlign: TextAlign.center),
     ),
