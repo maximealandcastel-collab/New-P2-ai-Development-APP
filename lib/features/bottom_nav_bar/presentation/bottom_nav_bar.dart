@@ -100,7 +100,7 @@ class _BottomNavBarMainState extends State<BottomNavBarMain> {
       return PopScope(
         canPop: activeIndex == 0,
         onPopInvokedWithResult: (didPop, _) {
-          if (!didPop) ctrl.onChange(0);
+          if (!didPop && activeIndex != 0) ctrl.backOneTab();
         },
         child: Scaffold(
           key: ValueKey('bottomNavMainScaffold-$tenantSession'),
