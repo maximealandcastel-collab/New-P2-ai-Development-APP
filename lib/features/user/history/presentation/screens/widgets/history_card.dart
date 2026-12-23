@@ -49,7 +49,7 @@ class _HistoryCardState extends State<HistoryCard> {
       margin: EdgeInsets.only(bottom: 12.h),
       padding: EdgeInsets.all(12.r),
       decoration: BoxDecoration(
-        color: Colors.white,
+        gradient: P2PGlass.warmSurface(context, tint: .08),
         borderRadius: BorderRadius.circular(18.r),
         border: Border.all(color: const Color(0xFFE8E8EA)),
         boxShadow: [

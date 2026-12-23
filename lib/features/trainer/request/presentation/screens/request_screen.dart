@@ -1,3 +1,4 @@
+import 'package:pler_to_pler_app/widgets/pearl_scaffold.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -20,82 +21,86 @@ class RequestScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final controller = RequestsController.to;
 
-    return RefreshIndicator(
-      color: Theme.of(context).colorScheme.primary,
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      onRefresh: controller.refresh,
-      edgeOffset: MediaQuery.heightOf(context) * 0.19,
-      child: CustomScrollView(
-        controller: controller.scrollController,
-        physics: const AlwaysScrollableScrollPhysics(
-          parent: BouncingScrollPhysics(),
-        ),
-        slivers: [
-          FeedAppBarSliver(
-            pinned: true,
-            bottom: PreferredSize(
-              preferredSize: Size.fromHeight(58.h),
+    return PearlBody(
+      arc: PearlArc.upperRight,
+      secondaryArc: PearlArc.lowerLeft,
+      child: RefreshIndicator(
+        color: Theme.of(context).colorScheme.primary,
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+        onRefresh: controller.refresh,
+        edgeOffset: MediaQuery.heightOf(context) * 0.19,
+        child: CustomScrollView(
+          controller: controller.scrollController,
+          physics: const AlwaysScrollableScrollPhysics(
+            parent: BouncingScrollPhysics(),
+          ),
+          slivers: [
+            FeedAppBarSliver(
+              pinned: true,
+              bottom: PreferredSize(
+                preferredSize: Size.fromHeight(58.h),
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(16.w, 0, 16.w, 8.h),
+                  child: CustomSearchField(
+                    readOnly: true,
+                    onTap: () => _openSearch(context, controller),
+                    searchController: controller.searchController,
+                    hintText: 'Search by name or condition',
+                  ),
+                ),
+              ),
+            ),
+            SliverToBoxAdapter(
               child: Padding(
-                padding: EdgeInsets.fromLTRB(16.w, 0, 16.w, 8.h),
-                child: CustomSearchField(
-                  readOnly: true,
-                  onTap: () => _openSearch(context, controller),
-                  searchController: controller.searchController,
-                  hintText: 'Search by name or condition',
+                padding: EdgeInsets.fromLTRB(16.w, 4.h, 16.w, 10.h),
+                child: Material(
+                  color: TenantBrandService.to.primaryColor.withOpacity(.08),
+                  borderRadius: BorderRadius.circular(14.r),
+                  child: ListTile(
+                    leading: Icon(Icons.event_note_rounded, color: TenantBrandService.to.primaryColor),
+                    title: Text('Session bookings and availability',
+                        style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w700)),
+                    subtitle: Text('Manage marketplace requests, services and open times',
+                        style: TextStyle(fontSize: 11.sp)),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () => Get.toNamed(AppRoute.marketplaceTrainerManageScreen),
+                  ),
                 ),
               ),
             ),
-          ),
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(16.w, 4.h, 16.w, 10.h),
-              child: Material(
-                color: TenantBrandService.to.primaryColor.withOpacity(.08),
-                borderRadius: BorderRadius.circular(14.r),
-                child: ListTile(
-                  leading: Icon(Icons.event_note_rounded, color: TenantBrandService.to.primaryColor),
-                  title: Text('Session bookings and availability',
-                      style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w700)),
-                  subtitle: Text('Manage marketplace requests, services and open times',
-                      style: TextStyle(fontSize: 11.sp)),
-                  trailing: const Icon(Icons.chevron_right_rounded),
-                  onTap: () => Get.toNamed(AppRoute.marketplaceTrainerManageScreen),
-                ),
-              ),
-            ),
-          ),
-          Obx(() {
-            switch (controller.loadingState) {
-              case LoadingState.initial:
-              case LoadingState.loading:
-                return const RequestShimmer().asSliver;
-              case LoadingState.offline:
-              case LoadingState.error:
-                return SliverPadding(
-                  padding: EdgeInsets.fromLTRB(16.w, 0, 16.w, 130.h),
-                  sliver: SliverFillRemaining(
-                    hasScrollBody: false,
-                    child: EmptyDataWidget(
-                      message: 'Failed to load requests. Please try again.',
-                      onRefresh: controller.refresh,
+            Obx(() {
+              switch (controller.loadingState) {
+                case LoadingState.initial:
+                case LoadingState.loading:
+                  return const RequestShimmer().asSliver;
+                case LoadingState.offline:
+                case LoadingState.error:
+                  return SliverPadding(
+                    padding: EdgeInsets.fromLTRB(16.w, 0, 16.w, 130.h),
+                    sliver: SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: EmptyDataWidget(
+                        message: 'Failed to load requests. Please try again.',
+                        onRefresh: controller.refresh,
+                      ),
                     ),
-                  ),
-                );
-              case LoadingState.loaded:
-                return SliverPadding(
-                  padding: EdgeInsets.fromLTRB(16.w, 6.h, 16.w, 130.h),
-                  sliver: SliverList.builder(
-                    itemCount: controller.requests.length,
-                    itemBuilder: (context, index) {
-                      final request = controller.requests[index];
-                      return RequestCard(request: request);
-                    },
-                  ),
-                );
-            }
-          }),
-          PaginationLoaderSliver(controller: controller),
-        ],
+                  );
+                case LoadingState.loaded:
+                  return SliverPadding(
+                    padding: EdgeInsets.fromLTRB(16.w, 6.h, 16.w, 130.h),
+                    sliver: SliverList.builder(
+                      itemCount: controller.requests.length,
+                      itemBuilder: (context, index) {
+                        final request = controller.requests[index];
+                        return RequestCard(request: request);
+                      },
+                    ),
+                  );
+              }
+            }),
+            PaginationLoaderSliver(controller: controller),
+          ],
+        ),
       ),
     );
   }

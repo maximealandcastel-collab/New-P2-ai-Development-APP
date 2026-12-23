@@ -1,8 +1,8 @@
+import 'package:pler_to_pler_app/core/themes/p2p_design_tokens.dart';
 import 'package:pler_to_pler_app/core/themes/app_typography.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:pler_to_pler_app/core/utils/app_colors.dart';
-import 'package:pler_to_pler_app/core/utils/assets.gen.dart';
 import 'package:pler_to_pler_app/features/trainer/clients/data/models/client_invoice_model.dart';
 import 'package:pler_to_pler_app/widgets/widgets.dart';
 
@@ -34,7 +34,9 @@ class ClientCardWidget extends StatelessWidget {
     return CustomContainer(
       marginTop: 10.h,
       radiusAll: 18.r,
-      color: Colors.white,
+      linearColors: P2PGlass.warmSurface(context).colors,
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
       bordersColor: const Color(0xFFECECEF),
       borderWidth: 0.8,
       paddingHorizontal: 14.w,
@@ -56,7 +58,7 @@ class ClientCardWidget extends StatelessWidget {
               children: [
                 CustomText(
                   textAlign: TextAlign.start,
-                  fontSize: 15.sp,
+                  fontSize: 14.sp,
                   fontWeight: AppFontWeight.label,
                   text: clientName,
                   maxline: 1,
@@ -93,7 +95,11 @@ class ClientCardWidget extends StatelessWidget {
                 backgroundColor: const Color(0xFFF8F8FA),
                 side: const BorderSide(color: Color(0xFFECECEF)),
               ),
-              icon: Assets.icons.message.svg(height: 18.r, width: 18.r),
+              icon: Icon(
+                Icons.chat_bubble_outline_rounded,
+                color: Theme.of(context).colorScheme.primary,
+                size: 19.r,
+              ),
             ),
           ],
         ],

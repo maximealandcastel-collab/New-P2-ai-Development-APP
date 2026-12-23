@@ -1,3 +1,4 @@
+import 'package:pler_to_pler_app/widgets/pearl_scaffold.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -18,37 +19,41 @@ class UserTrainerScreen extends StatelessWidget {
       final user = ProfileController.to.userData;
       final trainer = user?.subscribedTrainer;
 
-      return CustomScrollView(
-        physics: const AlwaysScrollableScrollPhysics(
-          parent: BouncingScrollPhysics(),
-        ),
-        slivers: [
-          FeedAppBarSliver(),
-          SizedBox(height: 16.h).asSliver,
-          if (trainer != null)
-            ClientCardWidget(
-              onChatTap: () {
-                Get.toNamed(
-                  AppRoute.chatScreen,
-                  arguments: ChatScreenArgs(
-                    displayName: trainer.name ?? 'Trainer',
-                    trainerId: trainer.sId,
-                    isAnamEnabled: trainer.sId?.isNotEmpty ?? false,
-                  ),
-                );
-              },
-              name: StringFormat.valueOrNa(trainer.name),
-              subtitle: user?.subscriptionPeriod ?? 'N/A',
-            ).asSliverWithPadding(horizontal: 16.h)
-          else
-            SliverFillRemaining(
-              hasScrollBody: false,
-              child: EmptyDataWidget(
-                message: 'No subscribed trainer yet.',
+      return PearlBody(
+        arc: PearlArc.middleRight,
+        secondaryArc: PearlArc.lowerLeft,
+        child: CustomScrollView(
+          physics: const AlwaysScrollableScrollPhysics(
+            parent: BouncingScrollPhysics(),
+          ),
+          slivers: [
+            FeedAppBarSliver(),
+            SizedBox(height: 16.h).asSliver,
+            if (trainer != null)
+              ClientCardWidget(
+                onChatTap: () {
+                  Get.toNamed(
+                    AppRoute.chatScreen,
+                    arguments: ChatScreenArgs(
+                      displayName: trainer.name ?? 'Trainer',
+                      trainerId: trainer.sId,
+                      isAnamEnabled: trainer.sId?.isNotEmpty ?? false,
+                    ),
+                  );
+                },
+                name: StringFormat.valueOrNa(trainer.name),
+                subtitle: user?.subscriptionPeriod ?? 'N/A',
+              ).asSliverWithPadding(horizontal: 16.w)
+            else
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: EmptyDataWidget(
+                  message: 'No subscribed trainer yet.',
+                ),
               ),
-            ),
-          SliverToBoxAdapter(child: SizedBox(height: 120.h)),
-        ],
+            SliverToBoxAdapter(child: SizedBox(height: 120.h)),
+          ],
+        ),
       );
     });
   }

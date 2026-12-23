@@ -1,3 +1,4 @@
+import 'package:pler_to_pler_app/core/themes/p2p_design_tokens.dart';
 import 'package:pler_to_pler_app/core/themes/app_typography.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -28,7 +29,9 @@ class ClientCardWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     return CustomContainer(
       radiusAll: 16.r,
-      color: Colors.white,
+      linearColors: P2PGlass.warmSurface(context).colors,
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
       paddingAll: 16.r,
       marginBottom: 12.h,
       child: Column(
@@ -47,7 +50,7 @@ class ClientCardWidget extends StatelessWidget {
                   children: [
                     CustomText(
                       text: client['name'] ?? '',
-                      fontSize: 15.sp,
+                      fontSize: 14.sp,
                       fontWeight: AppFontWeight.section,
                     ),
                     CustomText(
@@ -66,7 +69,7 @@ class ClientCardWidget extends StatelessWidget {
                   paddingAll: 10.r,
                   radiusAll: 100.r,
                   color: Colors.black.withOpacity(0.04),
-                  child: Icon(Icons.chat_bubble, size: 18.r, color: Colors.black),
+                  child: Icon(Icons.chat_bubble_outline_rounded, size: 18.r, color: Theme.of(context).colorScheme.primary),
                 ),
               ),
             ],

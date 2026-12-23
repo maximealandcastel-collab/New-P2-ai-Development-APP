@@ -81,7 +81,12 @@ void main() {
       await tester.pumpAndSettle();
       expect(controller.detailsLoadingState, LoadingState.loaded);
       expect(find.byType(NestedScrollView), findsOneWidget);
-      expect(find.text('Test Trainer'), findsWidgets);
+      expect(find.text('Test Trainer'), findsOneWidget);
+      expect(find.text('Book Live Session'), findsOneWidget);
+      expect(find.text('4.9'), findsNothing);
+      expect(find.text('Streak'), findsNothing);
+      expect(find.textContaining('10yr exp'), findsNothing);
+      expect(find.textContaining('/mo'), findsNothing);
       expect(tester.takeException(), isNull);
     },
   );

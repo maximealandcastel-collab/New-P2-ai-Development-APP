@@ -11,6 +11,8 @@ class TrainerInboxScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return PearlScaffold(
+      arc: PearlArc.upperRight,
+      secondaryArc: PearlArc.lowerLeft,
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         backgroundColor: Colors.white,

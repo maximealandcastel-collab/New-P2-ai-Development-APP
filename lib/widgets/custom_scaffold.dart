@@ -7,12 +7,14 @@ class CustomScaffold extends StatelessWidget {
       {super.key,
       this.appBar,
       this.usePearlBackground = true,
+      this.secondaryArc,
       this.body,
       this.floatingActionButton,
       this.bottomNavigationBar,
       this.paddingSide, this.resizeToAvoidBottomInset, this.endDrawer});
 
   final bool usePearlBackground;
+  final PearlArc? secondaryArc;
   final PreferredSizeWidget? appBar;
   final Widget? body;
   final Widget? floatingActionButton;
@@ -34,7 +36,7 @@ class CustomScaffold extends StatelessWidget {
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: appBar,
-      body: usePearlBackground ? PearlBody(child: content) : content,
+      body: usePearlBackground ? PearlBody(secondaryArc: secondaryArc, child: content) : content,
       floatingActionButton: floatingActionButton,
       endDrawer: endDrawer,
       bottomNavigationBar: bottomNavigationBar,
