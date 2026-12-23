@@ -1,3 +1,4 @@
+import 'package:pler_to_pler_app/core/themes/p2p_design_tokens.dart';
 import 'package:pler_to_pler_app/features/bottom_nav_bar/presentation/controller/bottom_nav_bar_controller.dart';
 import 'package:pler_to_pler_app/widgets/pearl_scaffold.dart';
 import 'package:flutter/material.dart';
@@ -33,7 +34,8 @@ class HistoryScreen extends StatelessWidget {
               child: CustomPaint(
                 painter: PearlWaves(
                   accent,
-                  arc: trainer ? PearlArc.cardLeft : PearlArc.lowerRight,
+                  arc: PearlArc.upperRight,
+                  secondaryArc: trainer ? PearlArc.cardLeft : PearlArc.middleRight,
                 ),
               ),
             ),
@@ -145,7 +147,9 @@ class HistoryScreen extends StatelessWidget {
                                 horizontal: 12.w,
                                 vertical: 9.h,
                               ),
-                              decoration: _glass(99),
+                              decoration: _glass(99).copyWith(
+                                gradient: P2PGlass.warmSurface(context),
+                              ),
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [

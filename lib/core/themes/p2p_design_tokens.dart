@@ -202,6 +202,31 @@ class P2PAccentPill {
 class P2PGlass {
   P2PGlass._();
 
+  static LinearGradient warmSurface(BuildContext context, {double tint = .12}) {
+    final accent = Theme.of(context).colorScheme.primary;
+    return LinearGradient(
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+      colors: [
+        Colors.white,
+        Color.lerp(Colors.white, accent, tint * .25)!,
+        Color.lerp(Colors.white, accent, tint)!,
+      ],
+    );
+  }
+
+  static BoxDecoration choice(BuildContext context, double radius, {bool selected = false}) {
+    final accent = Theme.of(context).colorScheme.primary;
+    return BoxDecoration(
+      gradient: warmSurface(context, tint: selected ? .32 : .15),
+      borderRadius: BorderRadius.circular(radius),
+      border: Border.all(color: accent.withValues(alpha: selected ? 1 : .22)),
+      boxShadow: const [
+        BoxShadow(color: Color(0x0C402614), blurRadius: 10, offset: Offset(0, 3)),
+      ],
+    );
+  }
+
   static BoxDecoration pill({double radius = 999}) => BoxDecoration(
         borderRadius: BorderRadius.circular(radius),
         gradient: LinearGradient(

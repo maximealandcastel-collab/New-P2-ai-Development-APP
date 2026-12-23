@@ -286,6 +286,8 @@ class _WorkoutFinderFlowState extends State<WorkoutFinderFlow> {
         if (!didPop) _back();
       },
       child: PearlScaffold(
+        arc: PearlArc.upperRight,
+        secondaryArc: PearlArc.lowerLeft,
         backgroundColor: _step == 7 ? Colors.white : Theme.of(context).scaffoldBackgroundColor,
         body: SafeArea(
           child: Column(
@@ -477,7 +479,7 @@ class _TopBar extends StatelessWidget {
                     margin: EdgeInsets.only(right: i < total - 1 ? 4.w : 0),
                     height: 4.h,
                     decoration: BoxDecoration(
-                      color: filled ? Colors.black : Colors.black12,
+                      color: filled ? BrandColors.of(context).primary : Colors.black12,
                       borderRadius: BorderRadius.circular(2.r),
                     ),
                   ),
@@ -705,7 +707,7 @@ class _TrainingStyleCard extends StatelessWidget {
                         color: Colors.white,
                         fontSize: 18.sp,
                         height: 1.12,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                     SizedBox(height: 6.h),
@@ -766,8 +768,8 @@ class _SelectionStep extends StatelessWidget {
               Text(
                 title,
                 style: TextStyle(
-                  fontSize: 22.sp,
-                  fontWeight: FontWeight.w700,
+                  fontSize: 19.sp,
+                  fontWeight: FontWeight.w600,
                   color: Colors.black,
                   height: 1.3,
                 ),
@@ -810,6 +812,9 @@ class _SelectionStep extends StatelessWidget {
   }
 }
 
+Color get _choiceForeground =>
+    TenantBrandService.to.activeBrand?.theme.textOnGradient ?? Colors.white;
+
 class _OptionTile extends StatelessWidget {
   final String label;
   final bool isSelected;
@@ -834,29 +839,31 @@ class _OptionTile extends StatelessWidget {
           duration: const Duration(milliseconds: 180),
           width: double.infinity,
           padding: EdgeInsets.symmetric(vertical: 14.h, horizontal: 20.w),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(12.r),
-            border: Border.all(
-              color: isSelected ? BrandColors.of(context).primary : Colors.transparent,
-              width: 1.5,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withOpacity(0.04),
-                blurRadius: 6,
-                offset: const Offset(0, 2),
+          constraints: const BoxConstraints(minHeight: 48),
+          decoration: isSelected
+              ? P2PAccentPill.decoration(radius: 16.r)
+              : P2PGlass.choice(context, 16.r),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 13.sp,
+                    fontWeight: isSelected ? FontWeight.w500 : FontWeight.w400,
+                    color: isSelected ? _choiceForeground : P2PColors.charcoal,
+                  ),
+                ),
+              ),
+              SizedBox(width: 10.w),
+              Icon(
+                isSelected ? Icons.check_circle_rounded : Icons.circle_outlined,
+                size: 18.r,
+                color: isSelected
+                    ? _choiceForeground
+                    : Color.lerp(BrandColors.of(context).primary, Colors.black, .26),
               ),
             ],
-          ),
-          child: Text(
-            label,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 14.sp,
-              fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
-              color: Colors.black87,
-            ),
           ),
         ),
       ),
@@ -895,8 +902,8 @@ class _IntensityDurationStep extends StatelessWidget {
                 Text(
                   'Workout Intensity & duration',
                   style: TextStyle(
-                    fontSize: 22.sp,
-                    fontWeight: FontWeight.w700,
+                    fontSize: 19.sp,
+                    fontWeight: FontWeight.w600,
                     color: Colors.black,
                   ),
                 ),
@@ -928,11 +935,7 @@ class _IntensityDurationStep extends StatelessWidget {
                             padding: EdgeInsets.symmetric(vertical: 14.h),
                             decoration: isSelected
                                 ? P2PAccentPill.decoration(radius: 14.r)
-                                : BoxDecoration(
-                                    color: Colors.white,
-                                    borderRadius: BorderRadius.circular(14.r),
-                                    border: Border.all(color: const Color(0xFFE1E2E6)),
-                                  ),
+                                : P2PGlass.choice(context, 14.r),
                             child: Column(
                               children: [
                                 Icon(
@@ -941,7 +944,7 @@ class _IntensityDurationStep extends StatelessWidget {
                                       : level == 'Medium'
                                       ? Icons.directions_run
                                       : Icons.fitness_center,
-                                  color: isSelected ? Theme.of(context).colorScheme.onPrimary : Colors.black54,
+                                  color: isSelected ? _choiceForeground : Colors.black54,
                                   size: 24.sp,
                                 ),
                                 SizedBox(height: 6.h),
@@ -950,7 +953,7 @@ class _IntensityDurationStep extends StatelessWidget {
                                   style: TextStyle(
                                     fontSize: 13.sp,
                                     fontWeight: FontWeight.w500,
-                                    color: isSelected ? Theme.of(context).colorScheme.onPrimary : Colors.black87,
+                                    color: isSelected ? _choiceForeground : Colors.black87,
                                   ),
                                 ),
                               ],
@@ -979,8 +982,8 @@ class _IntensityDurationStep extends StatelessWidget {
                         TextSpan(
                           text: '${duration.toInt()}',
                           style: TextStyle(
-                            fontSize: 52.sp,
-                            fontWeight: FontWeight.w700,
+                            fontSize: 42.sp,
+                            fontWeight: FontWeight.w600,
                             color: Colors.black,
                           ),
                         ),
@@ -1002,13 +1005,13 @@ class _IntensityDurationStep extends StatelessWidget {
                 SliderTheme(
                   data: SliderThemeData(
                     trackHeight: 3.h,
-                    activeTrackColor: Colors.black,
+                    activeTrackColor: BrandColors.of(context).primary,
                     inactiveTrackColor: Colors.black12,
-                    thumbColor: Colors.black,
+                    thumbColor: BrandColors.of(context).primary,
                     thumbShape: RoundSliderThumbShape(enabledThumbRadius: 6.r),
                     overlayShape: RoundSliderOverlayShape(overlayRadius: 14.r),
                     tickMarkShape: RoundSliderTickMarkShape(tickMarkRadius: 2.r),
-                    activeTickMarkColor: Colors.black,
+                    activeTickMarkColor: BrandColors.of(context).primary,
                     inactiveTickMarkColor: Colors.black26,
                   ),
                   child: Slider(
@@ -1303,9 +1306,9 @@ class _SplitSelectionStep extends StatelessWidget {
               Text(
                 'Choose Your Workout Split',
                 style: TextStyle(
-                  fontSize: 21.sp,
+                  fontSize: 19.sp,
                   letterSpacing: -.55,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w600,
                   color: Colors.black,
                 ),
               ),
@@ -1348,23 +1351,7 @@ class _SplitSelectionStep extends StatelessWidget {
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 180),
                     padding: EdgeInsets.all(14.w),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(18.r),
-                      border: Border.all(
-                        color: selected
-                            ? BrandColors.of(context).primary
-                            : Colors.grey.shade200,
-                        width: 1.25,
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withOpacity(0.04),
-                          blurRadius: 8,
-                          offset: const Offset(0, 3),
-                        ),
-                      ],
-                    ),
+                    decoration: P2PGlass.choice(context, 18.r, selected: selected),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [

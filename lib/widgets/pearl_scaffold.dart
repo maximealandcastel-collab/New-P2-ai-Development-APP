@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-enum PearlArc { upperRight, middleLeft, lowerRight, lowerLeft, cardLeft }
+enum PearlArc { upperRight, middleLeft, lowerRight, lowerLeft, cardLeft, middleRight }
 
 /// Blend the white platform header into the full sign-in viewport.
 class SignInScaffold extends StatelessWidget {
@@ -35,14 +35,16 @@ class PearlScaffold extends Scaffold {
     super.extendBodyBehindAppBar,
     super.resizeToAvoidBottomInset,
     PearlArc? arc,
+    PearlArc? secondaryArc,
     required Widget body,
-  }) : super(body: PearlBody(arc: arc, child: body));
+  }) : super(body: PearlBody(arc: arc, secondaryArc: secondaryArc, child: body));
 }
 
 class PearlBody extends StatelessWidget {
-  const PearlBody({super.key, this.arc, required this.child});
+  const PearlBody({super.key, this.arc, this.secondaryArc, required this.child});
 
   final PearlArc? arc;
+  final PearlArc? secondaryArc;
 
   final Widget child;
 
@@ -62,6 +64,7 @@ class PearlBody extends StatelessWidget {
                 painter: PearlWaves(
                   Theme.of(context).colorScheme.primary,
                   arc: placement,
+                  secondaryArc: secondaryArc,
                 ),
               ),
             ),
@@ -74,12 +77,12 @@ class PearlBody extends StatelessWidget {
 }
 
 class PearlWaves extends CustomPainter {
-  const PearlWaves(this.accent, {this.arc = PearlArc.upperRight});
+  const PearlWaves(this.accent, {this.arc = PearlArc.upperRight, this.secondaryArc});
   final Color accent;
   final PearlArc arc;
+  final PearlArc? secondaryArc;
   @override
   void paint(Canvas canvas, Size size) {
-    final w = size.width, h = size.height;
     // Match the platform header at every point along the top edge.
     const background = LinearGradient(
       begin: Alignment.topCenter,
@@ -94,9 +97,18 @@ class PearlWaves extends CustomPainter {
     );
     final bounds = Offset.zero & size;
     canvas.drawRect(bounds, Paint()..shader = background.createShader(bounds));
+    _paintArc(canvas, size, arc);
+    final second = secondaryArc;
+    if (second != null && second != arc) _paintArc(canvas, size, second);
+  }
+
+  void _paintArc(Canvas canvas, Size size, PearlArc arc) {
+    final w = size.width, h = size.height;
+    final bounds = Offset.zero & size;
     final left = arc == PearlArc.middleLeft || arc == PearlArc.lowerLeft || arc == PearlArc.cardLeft;
     final y = switch (arc) {
       PearlArc.upperRight => .14,
+      PearlArc.middleRight => .48,
       PearlArc.middleLeft => .42,
       PearlArc.lowerRight => .74,
       PearlArc.lowerLeft => .65,
@@ -135,5 +147,5 @@ class PearlWaves extends CustomPainter {
 
   @override
   bool shouldRepaint(PearlWaves old) =>
-      old.accent != accent || old.arc != arc;
+      old.accent != accent || old.arc != arc || old.secondaryArc != secondaryArc;
 }

@@ -1,3 +1,4 @@
+import 'package:pler_to_pler_app/widgets/pearl_scaffold.dart';
 import 'package:flutter/material.dart';
 import 'package:pler_to_pler_app/core/themes/p2p_design_tokens.dart';
 import 'package:pler_to_pler_app/core/services/tenant_brand_service.dart';
@@ -149,6 +150,7 @@ class _ClientsScreenState extends State<ClientsScreen> {
   @override
   Widget build(BuildContext context) {
     return CustomScaffold(
+      secondaryArc: PearlArc.middleRight,
       paddingSide: 0,
       appBar: CustomAppBar(
         titleWidget: Padding(

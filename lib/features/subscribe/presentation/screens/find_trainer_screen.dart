@@ -50,6 +50,8 @@ class FindTrainerScreen extends StatelessWidget {
     final controller = Get.find<SubscribeController>();
 
     return PearlScaffold(
+      arc: PearlArc.upperRight,
+      secondaryArc: PearlArc.lowerLeft,
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SafeArea(
         child: NestedScrollView(

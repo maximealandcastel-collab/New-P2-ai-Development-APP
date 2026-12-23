@@ -172,6 +172,8 @@ class _FindTrainerScreenState extends State<FindTrainerScreen> {
         });
       },
       child: PearlScaffold(
+        arc: PearlArc.middleLeft,
+        secondaryArc: PearlArc.lowerRight,
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         body: SafeArea(
           child: Column(
