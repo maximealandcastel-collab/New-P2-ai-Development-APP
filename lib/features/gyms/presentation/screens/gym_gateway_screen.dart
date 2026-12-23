@@ -28,72 +28,27 @@ class _GymGatewayScreenState extends State<GymGatewayScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return PearlScaffold(
-      backgroundColor: Colors.white,
-      body: SafeArea(
-        child: Stack(
+    return SignInScaffold(
+      child: SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(
+          28.w, 16.h, 28.w, 24.h + MediaQuery.paddingOf(context).bottom,
+        ),
+        physics: const BouncingScrollPhysics(),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-
-            Positioned(
-              top: 112.h,
-              right: -102.w,
-              child: IgnorePointer(
-                child: Opacity(
-                  opacity: .075,
-                  child: Image.asset(
-                    'assets/images/gym_photos/kmf_fitness_club_floor.jpg',
-                    width: 300.w,
-                    height: 420.h,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) => const SizedBox.shrink(),
-                  ),
-                ),
-              ),
-            ),
-            Positioned(
-              top: 92.h,
-              left: 0,
-              right: 0,
-              height: 480.h,
-              child: IgnorePointer(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.centerLeft,
-                      end: Alignment.centerRight,
-                      colors: [
-                        Colors.white,
-                        Colors.white.withValues(alpha: .98),
-                        Colors.white.withValues(alpha: .94),
-                        Colors.white.withValues(alpha: .68),
-                      ],
-                      stops: const [0, .50, .78, 1],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            SingleChildScrollView(
-              padding: EdgeInsets.fromLTRB(28.w, 16.h, 28.w, 24.h),
-              physics: const BouncingScrollPhysics(),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _buildBrandHeader(),
-                  SizedBox(height: 20.h),
-                  _buildHeader(),
-                  SizedBox(height: 16.h),
-                  _buildClaimGymCard(),
-                  SizedBox(height: 18.h),
-                  _buildRoleToggle(),
-                  SizedBox(height: 22.h),
-                  _buildCredentialLogin(),
-                  SizedBox(height: 24.h),
-                  _buildAdminActions(),
-                  SizedBox(height: 24.h),
-                ],
-              ),
-            ),
+            _buildBrandHeader(),
+            SizedBox(height: 20.h),
+            _buildHeader(),
+            SizedBox(height: 16.h),
+            _buildClaimGymCard(),
+            SizedBox(height: 18.h),
+            _buildRoleToggle(),
+            SizedBox(height: 22.h),
+            _buildCredentialLogin(),
+            SizedBox(height: 24.h),
+            _buildAdminActions(),
+            SizedBox(height: 24.h),
           ],
         ),
       ),
@@ -136,7 +91,7 @@ class _GymGatewayScreenState extends State<GymGatewayScreen> {
                   'T E C H    A I',
                   style: TextStyle(
                     fontSize: 8.sp,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w500,
                     letterSpacing: 3.5,
                     color: const Color(0xFF181A22),
                   ),
@@ -153,7 +108,7 @@ class _GymGatewayScreenState extends State<GymGatewayScreen> {
                   style: TextStyle(
                     fontSize: 6.5.sp,
                     height: 1.42,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w500,
                     letterSpacing: 1.25,
                     color: const Color(0xFF343640),
                   ),
@@ -166,7 +121,7 @@ class _GymGatewayScreenState extends State<GymGatewayScreen> {
         ),
         SizedBox(height: 9.h),
         Text(
-          'F I T N E S S   ·   P E O P L E   ·   P R O G R E S S',
+          'FITNESS · PEOPLE · PROGRESS',
           style: TextStyle(
             fontSize: 7.2.sp,
             fontWeight: FontWeight.w500,
@@ -185,7 +140,7 @@ class _GymGatewayScreenState extends State<GymGatewayScreen> {
         Text(
           'Welcome to P2P Fitness',
           style: TextStyle(
-            fontSize: 28.sp,
+            fontSize: 25.sp,
             fontWeight: FontWeight.w500,
             color: const Color(0xFF090B14),
             letterSpacing: -.8,
@@ -240,7 +195,7 @@ class _GymGatewayScreenState extends State<GymGatewayScreen> {
                       'Claim Your Gym',
                       style: TextStyle(
                         fontSize: 13.5.sp,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w500,
                         color: const Color(0xFF171820),
                       ),
                     ),
@@ -272,7 +227,7 @@ class _GymGatewayScreenState extends State<GymGatewayScreen> {
                         'Claim gym',
                         style: TextStyle(
                           fontSize: 10.5.sp,
-                          fontWeight: FontWeight.w600,
+                          fontWeight: FontWeight.w500,
                           color: Colors.white,
                         ),
                       ),
@@ -286,7 +241,7 @@ class _GymGatewayScreenState extends State<GymGatewayScreen> {
                     'TARGETED PARTNERSHIP',
                     style: TextStyle(
                       fontSize: 6.5.sp,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w500,
                       letterSpacing: .7,
                       color: const Color(0xFF777984),
                     ),
@@ -546,7 +501,7 @@ class _GymGatewayScreenState extends State<GymGatewayScreen> {
                                 Text(
                                   'Log in',
                                   style: TextStyle(
-                                    fontSize: 14.sp,
+                                    fontSize: 13.sp,
                                     fontWeight: FontWeight.w500,
                                     color: Colors.white,
                                   ),
@@ -597,10 +552,10 @@ class _GymGatewayScreenState extends State<GymGatewayScreen> {
               Padding(
                 padding: EdgeInsets.symmetric(horizontal: 12.w),
                 child: Text(
-                  'O R   C O N T I N U E   W I T H',
+                  'OR CONTINUE WITH',
                   style: TextStyle(
                     fontSize: 7.2.sp,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w500,
                     letterSpacing: 1.55,
                     color: const Color(0xFF777985),
                   ),
@@ -708,7 +663,7 @@ class _GymGatewayScreenState extends State<GymGatewayScreen> {
                     title,
                     style: TextStyle(
                       fontSize: 10.sp,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w500,
                       color: const Color(0xFF20212A),
                     ),
                   ),

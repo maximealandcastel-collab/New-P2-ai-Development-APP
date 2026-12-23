@@ -312,6 +312,7 @@ class _P2PPostComposerState extends State<P2PPostComposer> {
     final tenantTheme = TenantBrandService.to.activeBrand?.theme;
     final hasMedia = _photo != null || _video != null;
     return PearlScaffold(
+      arc: PearlArc.middleLeft,
       backgroundColor: P2PColors.surface,
       appBar: AppBar(
         backgroundColor: P2PColors.surface,

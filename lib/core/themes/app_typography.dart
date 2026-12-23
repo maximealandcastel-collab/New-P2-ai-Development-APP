@@ -35,7 +35,7 @@ class AppFontWeight {
   AppFontWeight._();
 
   /// Screen-dominating display text. Cleaner, tighter weight.
-  static const FontWeight display = FontWeight.w600;
+  static const FontWeight display = FontWeight.w500;
 
   /// Screen titles and card titles. Was w700/w800.
   static const FontWeight title = FontWeight.w500;
@@ -44,7 +44,7 @@ class AppFontWeight {
   static const FontWeight section = FontWeight.w500;
 
   /// Large emphasised numerals — KPI values, stat counters. Was w800.
-  static const FontWeight stat = FontWeight.w600;
+  static const FontWeight stat = FontWeight.w500;
 
   /// Button and tab labels. Was w700.
   static const FontWeight label = FontWeight.w500;
