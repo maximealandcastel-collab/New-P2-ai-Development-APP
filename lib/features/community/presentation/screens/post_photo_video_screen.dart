@@ -315,47 +315,80 @@ class _P2PPostComposerState extends State<P2PPostComposer> {
       arc: PearlArc.middleLeft,
       backgroundColor: P2PColors.surface,
       appBar: AppBar(
-        backgroundColor: P2PColors.surface,
-        surfaceTintColor: P2PColors.surface,
+        backgroundColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
+        scrolledUnderElevation: 0,
         elevation: 0,
-        leading: IconButton(icon: const Icon(Icons.close_rounded), onPressed: Get.back),
-        title: const Text('New Post',
+        leading: const BackButton(),
+        title: const Text('Create Post',
             style: TextStyle(fontSize: 15, fontWeight: AppFontWeight.section)),
         centerTitle: true,
       ),
       body: SafeArea(
         child: SingleChildScrollView(
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-          padding: const EdgeInsets.fromLTRB(20, 14, 20, 30),
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 24),
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 520),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text.rich(TextSpan(children: [
-                    const TextSpan(text: 'Share ', style: TextStyle(color: P2PColors.charcoal)),
-                    TextSpan(text: 'your journey', style: TextStyle(color: orange)),
-                  ]), style: const TextStyle(fontSize: 21, fontWeight: AppFontWeight.section)),
-                  const SizedBox(height: 5),
-                  const Text('Inspire the community with your progress, moments, and milestones.',
-                      style: TextStyle(fontSize: 12, height: 1.4,
-                          color: P2PColors.secondaryText)),
-                  const SizedBox(height: 22),
+                  const Text(
+                    'Share with the Community',
+                    style: TextStyle(
+                      fontSize: 17,
+                      fontWeight: AppFontWeight.section,
+                      color: P2PColors.charcoal,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  const Text(
+                    'Add a photo or video to share your workout, progress, meal, or mindset.',
+                    style: TextStyle(
+                      fontSize: 12,
+                      height: 1.4,
+                      color: P2PColors.secondaryText,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  TextField(
+                    controller: _caption,
+                    maxLength: 280,
+                    maxLines: 6,
+                    minLines: 3,
+                    style: const TextStyle(fontSize: 14, color: P2PColors.charcoal),
+                    decoration: InputDecoration(
+                      hintText: 'What’s on your mind?',
+                      hintStyle: const TextStyle(color: P2PColors.tertiaryText, fontSize: 13),
+                      filled: true,
+                      fillColor: Colors.white.withValues(alpha: .64),
+                      contentPadding: const EdgeInsets.all(15),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(P2PRadius.card),
+                        borderSide: const BorderSide(color: Colors.white70),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(P2PRadius.card),
+                        borderSide: BorderSide(color: orange),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
                   Row(
                     children: [
                       Expanded(child: _MediaChoice(
-                        label: 'Choose from\nCamera Roll', icon: Icons.photo_library_outlined,
+                        label: 'Photos', icon: Icons.photo_library_outlined,
                         accent: orange, onTap: _posting ? null : () => _pickPhoto(ImageSource.gallery),
                       )),
                       const SizedBox(width: 8),
                       Expanded(child: _MediaChoice(
-                        label: 'Take a Photo', icon: Icons.camera_alt_outlined,
+                        label: 'Camera', icon: Icons.camera_alt_outlined,
                         accent: orange, onTap: _posting ? null : () => _pickPhoto(ImageSource.camera),
                       )),
                       const SizedBox(width: 8),
                       Expanded(child: _MediaChoice(
-                        label: 'Add Video', icon: Icons.videocam_outlined,
+                        label: 'Video', icon: Icons.videocam_outlined,
                         accent: orange, onTap: _posting ? null : _pickVideo,
                       )),
                     ],
@@ -384,48 +417,40 @@ class _P2PPostComposerState extends State<P2PPostComposer> {
                       ),
                     ),
                   ],
-                  const SizedBox(height: 20),
-                  TextField(
-                    controller: _caption,
-                    maxLength: 280,
-                    maxLines: 3,
-                    minLines: 3,
-                    style: const TextStyle(fontSize: 14, color: P2PColors.charcoal),
-                    decoration: InputDecoration(
-                      hintText: 'Share a moment, thought, or update...',
-                      hintStyle: const TextStyle(color: P2PColors.tertiaryText, fontSize: 13),
-                      filled: true,
-                      fillColor: P2PColors.surface,
-                      contentPadding: const EdgeInsets.all(15),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(P2PRadius.card),
-                        borderSide: const BorderSide(color: P2PColors.border),
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(P2PRadius.card),
-                        borderSide: BorderSide(color: orange),
+                  const SizedBox(height: 16),
+                  Material(
+                    color: Colors.white.withValues(alpha: .56),
+                    shape: RoundedRectangleBorder(
+                      side: const BorderSide(color: Colors.white70),
+                      borderRadius: BorderRadius.circular(P2PRadius.card),
+                    ),
+                    clipBehavior: Clip.antiAlias,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      child: Column(
+                        children: [
+                          _DetailRow(icon: Icons.person_outline_rounded,
+                            title: 'Tag people', value: _tag == null ? null : '@$_tag',
+                            onTap: () => _editText(title: 'Mention someone',
+                              hint: 'Username', initial: _tag,
+                              save: (v) => _tag = v?.replaceFirst(RegExp(r'^@'), ''))),
+                          _DetailRow(icon: Icons.location_on_outlined,
+                            title: 'Add location', value: _location,
+                            onTap: () => _editText(title: 'Add location',
+                              hint: 'City or gym', initial: _location, save: (v) => _location = v)),
+                          _DetailRow(icon: Icons.fitness_center_outlined,
+                            title: 'Add workout', value: _workout, onTap: _chooseWorkout),
+                          _DetailRow(icon: Icons.people_outline_rounded,
+                            title: 'Visibility', value: 'Community (Public)',
+                            onTap: () => _message('Public audience',
+                              'Private audience controls are not available for community posts yet.')),
+                        ],
                       ),
                     ),
                   ),
-                  const SizedBox(height: 12),
-                  _DetailRow(icon: Icons.person_outline_rounded,
-                    title: 'Tag people', value: _tag == null ? null : '@$_tag',
-                    onTap: () => _editText(title: 'Mention someone',
-                      hint: 'Username', initial: _tag,
-                      save: (v) => _tag = v?.replaceFirst(RegExp(r'^@'), ''))),
-                  _DetailRow(icon: Icons.location_on_outlined,
-                    title: 'Add location', value: _location,
-                    onTap: () => _editText(title: 'Add location',
-                      hint: 'City or gym', initial: _location, save: (v) => _location = v)),
-                  _DetailRow(icon: Icons.fitness_center_outlined,
-                    title: 'Add workout', value: _workout, onTap: _chooseWorkout),
-                  _DetailRow(icon: Icons.people_outline_rounded,
-                    title: 'Post to Community', value: 'Public',
-                    onTap: () => _message('Public audience',
-                      'Private audience controls are not available for community posts yet.')),
                   const SizedBox(height: 18),
                   Container(
-                    height: 48,
+                    constraints: const BoxConstraints(minHeight: 48),
                     width: double.infinity,
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(P2PRadius.pill),
@@ -445,9 +470,17 @@ class _P2PPostComposerState extends State<P2PPostComposer> {
                               ? const SizedBox(width: 18, height: 18,
                                   child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
                               : Row(mainAxisSize: MainAxisSize.min, children: [
-                                  Text('Post to Community', style: TextStyle(
-                                    color: hasMedia ? Colors.white : Colors.white60,
-                                    fontWeight: AppFontWeight.label, fontSize: 14)),
+                                  Flexible(
+                                    child: Text(
+                                      'Post to Community',
+                                      textAlign: TextAlign.center,
+                                      style: TextStyle(
+                                        color: hasMedia ? Colors.white : Colors.white70,
+                                        fontWeight: AppFontWeight.label,
+                                        fontSize: 13,
+                                      ),
+                                    ),
+                                  ),
                                   const SizedBox(width: 10),
                                   Icon(Icons.arrow_forward_rounded,
                                       color: hasMedia ? Colors.white : Colors.white60, size: 18),
@@ -476,24 +509,23 @@ class _MediaChoice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-        color: P2PColors.surface,
+        color: Colors.white.withValues(alpha: .6),
         borderRadius: BorderRadius.circular(17),
         child: InkWell(
           onTap: onTap,
           borderRadius: BorderRadius.circular(17),
           child: Container(
-            height: 116,
-            padding: const EdgeInsets.symmetric(horizontal: 4),
+            constraints: const BoxConstraints(minHeight: 88),
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
             decoration: BoxDecoration(
-              border: Border.all(color: P2PColors.border),
+              border: Border.all(color: Colors.white70),
               borderRadius: BorderRadius.circular(17),
-              boxShadow: P2PShadows.card,
             ),
             child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
               CircleAvatar(radius: 20, backgroundColor: accent.withValues(alpha: .08),
                   child: Icon(icon, color: accent, size: 21)),
               const SizedBox(height: 8),
-              Text(label, textAlign: TextAlign.center, maxLines: 2,
+              Text(label, textAlign: TextAlign.center,
                   style: const TextStyle(fontSize: 11, height: 1.15,
                       fontWeight: AppFontWeight.label, color: P2PColors.charcoal)),
             ]),
@@ -568,7 +600,7 @@ class _DetailRow extends StatelessWidget {
   Widget build(BuildContext context) => InkWell(
         onTap: onTap,
         child: Container(
-          height: 54,
+          constraints: const BoxConstraints(minHeight: 52),
           decoration: const BoxDecoration(border: Border(
               bottom: BorderSide(color: P2PColors.border))),
           child: Row(children: [
