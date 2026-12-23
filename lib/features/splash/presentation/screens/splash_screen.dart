@@ -21,8 +21,7 @@ class SplashScreen extends StatelessWidget {
       body: Semantics(
         label: 'Loading P2P FitTech AI',
         excludeSemantics: true,
-        child: CustomPaint(
-          painter: PearlWaves(Theme.of(context).colorScheme.primary),
+        child: _IntroLights(
           child: SafeArea(
             child: LayoutBuilder(
               builder: (context, bounds) {
@@ -251,4 +250,88 @@ class _SplashCredit extends StatelessWidget {
       ],
     );
   }
+}
+
+class _IntroLights extends StatelessWidget {
+  const _IntroLights({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final accent = Theme.of(context).colorScheme.primary;
+    final still = MediaQuery.disableAnimationsOf(context);
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        RepaintBoundary(
+          child: CustomPaint(
+            painter: PearlWaves(accent, secondaryArc: PearlArc.lowerLeft),
+          ),
+        ),
+        IgnorePointer(
+          child: RepaintBoundary(
+            child: TweenAnimationBuilder<double>(
+              tween: Tween(begin: still ? 1.0 : 0.0, end: 1.0),
+              duration: still ? Duration.zero : const Duration(milliseconds: 2600),
+              curve: Curves.easeInOutSine,
+              builder: (_, progress, __) => CustomPaint(
+                painter: _LightTrails(accent, still ? .5 : progress),
+              ),
+            ),
+          ),
+        ),
+        child,
+      ],
+    );
+  }
+}
+
+class _LightTrails extends CustomPainter {
+  const _LightTrails(this.accent, this.progress);
+
+  final Color accent;
+  final double progress;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final drift = (progress - .5) * h * .026;
+    final stroke = Paint()
+      ..style = PaintingStyle.stroke
+      ..shader = LinearGradient(
+        colors: [
+          Color.lerp(accent, Colors.white, .5)!.withValues(alpha: .72),
+          accent.withValues(alpha: 0),
+        ],
+      ).createShader(Rect.fromLTWH(0, 0, w * .62, h));
+    final glow = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 10
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 10)
+      ..shader = LinearGradient(
+        colors: [accent.withValues(alpha: .18), accent.withValues(alpha: 0)],
+      ).createShader(Rect.fromLTWH(0, 0, w * .62, h));
+
+    // Mirror the upper trail diagonally, keeping both clear of the logo.
+    for (final lower in [false, true]) {
+      canvas.save();
+      if (lower) {
+        canvas.translate(w, h);
+        canvas.scale(-1, -1);
+      }
+      final y = h * (lower ? .24 : .21) + drift;
+      final path = Path()
+        ..moveTo(-w * .06, y)
+        ..quadraticBezierTo(w * .28, y + h * .015, w * .64, y - h * .13);
+      canvas.drawPath(path, glow);
+      canvas.drawPath(path, stroke..strokeWidth = .85);
+      canvas.restore();
+    }
+  }
+
+  @override
+  bool shouldRepaint(_LightTrails old) =>
+      old.progress != progress || old.accent != accent;
 }
