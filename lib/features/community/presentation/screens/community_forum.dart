@@ -335,8 +335,8 @@ class _BoardState extends State<_Board> {
   }
 
   static const heading = TextStyle(
-    fontSize: 17,
-    fontWeight: FontWeight.w700,
+    fontSize: 16,
+    fontWeight: FontWeight.w500,
     color: Color(0xff171820),
     letterSpacing: -.45,
   );
@@ -347,23 +347,53 @@ class _BoardState extends State<_Board> {
     fit: BoxFit.cover,
     errorBuilder: (_, __, ___) => const ColoredBox(color: Color(0xff252728)),
   );
-  Widget banner(String image, Widget content) => Stack(
-    fit: StackFit.expand,
-    children: [
-      photo(image),
-      DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            colors: [Colors.black87, Colors.black54, accent.withOpacity(.12)],
+  Widget banner(String image, Widget content, {bool blendEdges = false}) {
+    Widget backdrop = Stack(
+      fit: StackFit.expand,
+      children: [
+        photo(image),
+        DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              colors: [Colors.black87, Colors.black54, accent.withOpacity(.12)],
+            ),
           ),
         ),
-      ),
-      DefaultTextStyle(
-        style: const TextStyle(color: Colors.white, fontSize: 13),
-        child: content,
-      ),
-    ],
-  );
+      ],
+    );
+    if (blendEdges) {
+      backdrop = ShaderMask(
+        blendMode: BlendMode.dstIn,
+        shaderCallback: (bounds) {
+          final fade = (36 / bounds.height).clamp(0.0, .25).toDouble();
+          return LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: const [
+              Colors.transparent,
+              Colors.white,
+              Colors.white,
+              Colors.transparent,
+            ],
+            stops: [0, fade, 1 - fade, 1],
+          ).createShader(bounds);
+        },
+        child: backdrop,
+      );
+    }
+    return Stack(
+      fit: blendEdges ? StackFit.loose : StackFit.expand,
+      alignment: Alignment.centerLeft,
+      children: [
+        Positioned.fill(child: backdrop),
+        DefaultTextStyle(
+          style: const TextStyle(color: Colors.white, fontSize: 13),
+          child: content,
+        ),
+      ],
+    );
+  }
+
   Widget section(IconData icon, String title, Widget action) => Row(
     children: [
       Icon(icon, color: accent, size: 21),
@@ -470,10 +500,12 @@ class _BoardState extends State<_Board> {
           ..sort((a, b) => b['date'].compareTo(a['date']));
     final ranked = [...list]..sort((a, b) => score(b).compareTo(score(a)));
     final top = ranked.take(3).toList();
+    final navInset = MediaQuery.paddingOf(context).bottom;
     final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
     return Material(
       color: Colors.transparent,
       child: PearlBody(
+        arc: PearlArc.lowerRight,
         child: SafeArea(
         bottom: false,
         child: Column(
@@ -486,14 +518,17 @@ class _BoardState extends State<_Board> {
                     onRefresh: load,
                     child: ListView(
                       physics: const AlwaysScrollableScrollPhysics(),
-                      padding: const EdgeInsets.only(bottom: 185),
+                      padding: EdgeInsets.only(bottom: navInset + 96),
                       children: [
-                        SizedBox(
-                          height: 190 * scale.clamp(1, 4),
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(minHeight: 190),
                           child: banner(
                             _photos.first,
                             Padding(
-                              padding: const EdgeInsets.all(18),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 18,
+                                vertical: 42,
+                              ),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 mainAxisAlignment: MainAxisAlignment.center,
@@ -505,7 +540,7 @@ class _BoardState extends State<_Board> {
                                     style: TextStyle(
                                       color: brand.primaryBrandColor,
                                       letterSpacing: 2,
-                                      fontWeight: FontWeight.w700,
+                                      fontWeight: FontWeight.w500,
                                       fontSize: 12,
                                     ),
                                   ),
@@ -515,8 +550,8 @@ class _BoardState extends State<_Board> {
                                     child: Text(
                                       'Connect. Learn. Grow.',
                                       style: TextStyle(
-                                        fontSize: 24,
-                                        fontWeight: FontWeight.w800,
+                                        fontSize: 21,
+                                        fontWeight: FontWeight.w500,
                                         letterSpacing: -.7,
                                       ),
                                     ),
@@ -535,6 +570,7 @@ class _BoardState extends State<_Board> {
                                 ],
                               ),
                             ),
+                            blendEdges: true,
                           ),
                         ),
                         Padding(
@@ -557,7 +593,7 @@ class _BoardState extends State<_Board> {
                                         horizontal: 2,
                                       ),
                                       decoration: BoxDecoration(
-                                        color: brand.surfaceTint,
+                                        color: brand.surfaceTint.withValues(alpha: .65),
                                         borderRadius: BorderRadius.circular(15),
                                         border: Border.all(
                                           color: category == _categories[i]
@@ -734,7 +770,7 @@ class _BoardState extends State<_Board> {
                   ),
                   Positioned(
                     right: 16,
-                    bottom: 94,
+                    bottom: navInset + 16,
                     child: DecoratedBox(
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,

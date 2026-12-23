@@ -14,7 +14,7 @@ class SignInScaffold extends StatelessWidget {
     return Scaffold(
       backgroundColor: Colors.white,
       body: CustomPaint(
-        painter: PearlWaves(accent, signIn: true),
+        painter: PearlWaves(accent),
         child: SizedBox.expand(child: SafeArea(bottom: false, child: child)),
       ),
     );
@@ -74,30 +74,24 @@ class PearlBody extends StatelessWidget {
 }
 
 class PearlWaves extends CustomPainter {
-  const PearlWaves(this.accent, {this.arc = PearlArc.upperRight, this.signIn = false});
+  const PearlWaves(this.accent, {this.arc = PearlArc.upperRight});
   final Color accent;
   final PearlArc arc;
-  final bool signIn;
   @override
   void paint(Canvas canvas, Size size) {
     final w = size.width, h = size.height;
-    final background = signIn
-        ? const LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              Colors.white,
-              Color(0xFFF9F8FB),
-              Color(0xFFE6E4EE),
-              Color(0xFFCAC8D6),
-            ],
-            stops: [0, .22, .68, 1],
-          )
-        : const LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [Color(0xfffffbf9), Color(0xffe6e4ee), Color(0xffcac8d6)],
-          );
+    // Match the platform header at every point along the top edge.
+    const background = LinearGradient(
+      begin: Alignment.topCenter,
+      end: Alignment.bottomCenter,
+      colors: [
+        Colors.white,
+        Color(0xFFF9F8FB),
+        Color(0xFFE6E4EE),
+        Color(0xFFCAC8D6),
+      ],
+      stops: [0, .22, .68, 1],
+    );
     final bounds = Offset.zero & size;
     canvas.drawRect(bounds, Paint()..shader = background.createShader(bounds));
     final left = arc == PearlArc.middleLeft || arc == PearlArc.lowerLeft || arc == PearlArc.cardLeft;
@@ -141,5 +135,5 @@ class PearlWaves extends CustomPainter {
 
   @override
   bool shouldRepaint(PearlWaves old) =>
-      old.accent != accent || old.arc != arc || old.signIn != signIn;
+      old.accent != accent || old.arc != arc;
 }

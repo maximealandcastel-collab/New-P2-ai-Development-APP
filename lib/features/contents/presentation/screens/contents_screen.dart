@@ -203,7 +203,9 @@ class _ContentsScreenState extends State<ContentsScreen> {
                 child: FittedBox(fit: BoxFit.scaleDown, child: Container(
                   padding: EdgeInsets.all(3.r),
                   decoration: BoxDecoration(
-                    color: const Color(0xff252629),
+                    color: _tab == 0
+                        ? const Color(0xFFEDECF2)
+                        : const Color(0xff252629),
                     borderRadius: BorderRadius.circular(24.r),
                   ),
                   child: Row(
@@ -236,8 +238,10 @@ class _ContentsScreenState extends State<ContentsScreen> {
         child: Text(
           label,
           style: TextStyle(
-            color: active ? Colors.black : Colors.white70,
-            fontSize: 13.sp,
+            color: active
+                ? Colors.black87
+                : (_tab == 0 ? Colors.black54 : Colors.white70),
+            fontSize: 12.sp,
             fontWeight: active ? AppFontWeight.section : AppFontWeight.emphasis,
           ),
         ),
