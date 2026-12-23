@@ -12,10 +12,8 @@ import 'package:pler_to_pler_app/core/themes/app_typography.dart';
 import 'package:pler_to_pler_app/core/themes/brand_colors.dart';
 import 'package:pler_to_pler_app/core/themes/p2p_design_tokens.dart';
 import 'package:pler_to_pler_app/features/bottom_nav_bar/presentation/controller/bottom_nav_bar_controller.dart';
-import 'package:pler_to_pler_app/features/contents/presentation/controllers/content_controller.dart';
 import 'package:pler_to_pler_app/features/profile/presentation/controllers/profile_controller.dart';
 import 'package:pler_to_pler_app/services/api_urls.dart';
-import 'package:pler_to_pler_app/services/network/api_client.dart';
 import 'package:video_player/video_player.dart';
 
 enum P2PPostRole { user, trainer, gymAdmin }
@@ -25,12 +23,10 @@ class P2PPostComposerConfig {
   const P2PPostComposerConfig({
     this.role = P2PPostRole.user,
     this.destination = '/api/v1${ApiUrls.userPost}',
-    this.videoDestination = ApiUrls.contentPost,
   });
 
   final P2PPostRole role;
   final String destination;
-  final String videoDestination;
 }
 
 /// Compatibility entry for existing navigation and the old before/after route.
@@ -203,46 +199,31 @@ class _P2PPostComposerState extends State<P2PPostComposer> {
   }
 
   Future<void> _publish() async {
-    if (_posting || (_photo == null && _video == null)) return;
+    if (_posting || (_photo == null && _video == null && _caption.text.trim().isEmpty)) return;
     setState(() => _posting = true);
     try {
-      final description = _postText;
-      final title = _caption.text.trim().isEmpty
-          ? 'Community post'
-          : _caption.text.trim().split('\n').first;
-      if (_video != null) {
-        // Existing community video upload contract accepts a library video.
-        final response = await ApiClient.postMultipartData(
-          widget.config.videoDestination,
-          {
-            'title': title,
-            'description': description,
-            'audience': 'community',
-          },
-          multipartBody: [MultipartBody('video', _video!)],
-        );
-        if (response.statusCode != 200 && response.statusCode != 201) {
-          throw StateError(response.statusText ?? 'Video upload failed');
-        }
-      } else {
-        final form = FormData.fromMap({
-          'caption': description,
-          'afterImage': await MultipartFile.fromFile(
-            _photo!.path, filename: _photo!.path.split('/').last,
-          ),
-        });
-        final result = await Get.find<ApiService>().postFormData(
-          widget.config.destination, formData: form,
-        );
-        if (result.statusCode != 201 || result.data is! Map ||
-            result.data['success'] != true) {
-          throw StateError('Photo upload was not confirmed.');
-        }
-        communityPhotoRevision.value++;
+      final file = _video ?? _photo;
+      final form = FormData.fromMap({
+        'caption': _postText,
+        if (file != null)
+          (_video != null ? 'video' : 'afterImage'):
+              await MultipartFile.fromFile(file.path, filename: file.uri.pathSegments.last),
+      });
+      final result = await Get.find<ApiService>().postFormData(
+        widget.config.destination, formData: form,
+      );
+      final body = result.data;
+      final data = body is Map ? body['data'] : null;
+      final post = data is Map ? data['post'] : null;
+      if (result.statusCode != 201 || body is! Map || body['success'] != true ||
+          post is! Map || post['_id'] == null ||
+          (_video != null && (post['videoUrl'] ?? '').toString().isEmpty) ||
+          (_photo != null && (post['afterImageUrl'] ?? '').toString().isEmpty)) {
+        if (mounted) _message('Post unconfirmed', 'Check Community before trying again.');
+        return;
       }
-      if (Get.isRegistered<ContentController>()) {
-        try { await ContentController.to.refresh(); } catch (_) {}
-      }
+      communityPostRevision.value++;
+      if (!mounted) return;
       if (Get.isRegistered<BottomNavBarController>()) {
         BottomNavBarController.to.goToContentsTab();
       }
@@ -250,8 +231,9 @@ class _P2PPostComposerState extends State<P2PPostComposer> {
         Get.back();
         _message('Posted', 'Your post is now live.');
       }
-    } catch (error) {
-      if (mounted) _message('Could not post', error.toString());
+    } catch (_) {
+      if (mounted) _message('Could not post',
+          'Your draft is still here. Check your connection and try again.');
     } finally {
       if (mounted) setState(() => _posting = false);
     }
@@ -262,6 +244,7 @@ class _P2PPostComposerState extends State<P2PPostComposer> {
     final orange = BrandColors.of(context).primary;
     final tenantTheme = TenantBrandService.to.activeBrand?.theme;
     final hasMedia = _photo != null || _video != null;
+    final canPost = hasMedia || _caption.text.trim().isNotEmpty;
     return PearlScaffold(
       arc: PearlArc.middleLeft,
       backgroundColor: P2PColors.surface,
@@ -305,6 +288,8 @@ class _P2PPostComposerState extends State<P2PPostComposer> {
                   const SizedBox(height: 16),
                   TextField(
                     controller: _caption,
+                    enabled: !_posting,
+                    onChanged: (_) => setState(() {}),
                     maxLength: 280,
                     maxLines: 6,
                     minLines: 3,
@@ -402,7 +387,7 @@ class _P2PPostComposerState extends State<P2PPostComposer> {
                     child: Material(
                       color: Colors.transparent,
                       child: InkWell(
-                        onTap: hasMedia && !_posting ? _publish : null,
+                        onTap: canPost && !_posting ? _publish : null,
                         borderRadius: BorderRadius.circular(P2PRadius.pill),
                         child: Center(
                           child: _posting
@@ -414,7 +399,7 @@ class _P2PPostComposerState extends State<P2PPostComposer> {
                                       'Post to Community',
                                       textAlign: TextAlign.center,
                                       style: TextStyle(
-                                        color: hasMedia ? Colors.white : Colors.white70,
+                                        color: canPost ? Colors.white : Colors.white70,
                                         fontWeight: AppFontWeight.label,
                                         fontSize: 13,
                                       ),
@@ -422,7 +407,7 @@ class _P2PPostComposerState extends State<P2PPostComposer> {
                                   ),
                                   const SizedBox(width: 10),
                                   Icon(Icons.arrow_forward_rounded,
-                                      color: hasMedia ? Colors.white : Colors.white60, size: 18),
+                                      color: canPost ? Colors.white : Colors.white60, size: 18),
                                 ]),
                         ),
                       ),
