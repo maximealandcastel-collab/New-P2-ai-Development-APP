@@ -1,4 +1,7 @@
 import { Router, Request, Response } from "express";
+import multer from "multer";
+import { readFile, unlink } from "node:fs/promises";
+import { createUserPost } from "../user-posts/userPost.controller";
 import { handleContentUpload } from "../../multer/contentUpload";
 import { guardRole } from "../../middlewares/roleGuard";
 import {
@@ -42,7 +45,45 @@ router.get("/category/:categoryId", getContentByCategory);
 router.get("/content/:id", getContentById);
 
 // Trainer only — multipart/form-data with video file upload (iOS-safe)
-router.post("/content", guardRole(["trainer"]), handleContentUpload, createContent);
+// Older Create Post builds sent public posts as uncategorized content.
+const memberUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { files: 1, fields: 8, fieldSize: 4096, fileSize: 32 * 1024 * 1024 },
+}).fields([{ name: "thumbnail", maxCount: 1 }, { name: "video", maxCount: 1 }]);
+router.post("/content", guardRole(["user", "trainer"]),
+  (req, res, next) => {
+    if ((req as any).user.role === "user") memberUpload(req, res, next);
+    else handleContentUpload(req, res, next);
+  },
+  async (req, res, next) => {
+    const fields = req.files as Record<string, Express.Multer.File[]> | undefined;
+    const photo = fields?.thumbnail?.[0];
+    const video = fields?.video?.[0];
+    const legacy = req.body?.audience === "community" && !req.body?.categoryId &&
+      ((req.body?.contentType === "image" && photo && !video) || (video && !photo));
+    if (!legacy && (req as any).user.role !== "user") return next();
+    try {
+      if (!legacy) {
+        res.status(403).json({ success: false, message: "Trainer access required." });
+        return;
+      }
+      const file = (photo || video)!;
+      if (file.size > 32 * 1024 * 1024) {
+        res.status(413).json({ success: false, message: "File too large." });
+        return;
+      }
+      if (!file.buffer) file.buffer = await readFile(file.path);
+      req.files = { [photo ? "afterImage" : "video"]: [file] };
+      req.body.caption = req.body.description;
+      await createUserPost(req, res);
+    } catch (error) {
+      next(error);
+    } finally {
+      for (const file of [photo, video]) {
+        if (file?.path) await unlink(file.path).catch(() => {});
+      }
+    }
+  }, guardRole(["trainer"]), createContent);
 router.put("/content/:id", guardRole(["trainer"]), handleContentUpload, updateContent);
 router.patch("/content/:id/publish", guardRole(["trainer"]), publishContent);
 router.delete("/content/:id", guardRole(["trainer"]), deleteContent);
