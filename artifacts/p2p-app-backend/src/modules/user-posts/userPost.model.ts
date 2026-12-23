@@ -4,6 +4,7 @@ import { IUserPost } from "./userPost.interface";
 const userPostSchema = new Schema<IUserPost>(
   {
     userId: { type: Schema.Types.ObjectId, ref: "User", required: true, index: true },
+    videoUrl: { type: String, default: '' },
     caption: { type: String, default: "" },
     beforeImageUrl: { type: String, default: "" },
     afterImageUrl:  { type: String, default: "" },

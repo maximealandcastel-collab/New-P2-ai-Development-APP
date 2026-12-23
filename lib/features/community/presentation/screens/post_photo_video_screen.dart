@@ -5,18 +5,15 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart' hide FormData, MultipartFile;
 import 'package:image_picker/image_picker.dart';
-import 'package:pler_to_pler_app/core/constants/api_constants.dart';
-import 'package:pler_to_pler_app/core/helpers/image_crop_helper.dart';
+import 'package:pler_to_pler_app/features/community/data/models/user_post_model.dart';
 import 'package:pler_to_pler_app/core/services/tenant_brand_service.dart';
 import 'package:pler_to_pler_app/core/services/api_service.dart';
 import 'package:pler_to_pler_app/core/themes/app_typography.dart';
 import 'package:pler_to_pler_app/core/themes/brand_colors.dart';
 import 'package:pler_to_pler_app/core/themes/p2p_design_tokens.dart';
 import 'package:pler_to_pler_app/features/bottom_nav_bar/presentation/controller/bottom_nav_bar_controller.dart';
-import 'package:pler_to_pler_app/features/contents/presentation/controllers/content_controller.dart';
 import 'package:pler_to_pler_app/features/profile/presentation/controllers/profile_controller.dart';
 import 'package:pler_to_pler_app/services/api_urls.dart';
-import 'package:pler_to_pler_app/services/network/api_client.dart';
 import 'package:video_player/video_player.dart';
 
 enum P2PPostRole { user, trainer, gymAdmin }
@@ -25,13 +22,11 @@ enum P2PPostRole { user, trainer, gymAdmin }
 class P2PPostComposerConfig {
   const P2PPostComposerConfig({
     this.role = P2PPostRole.user,
-    this.destination = ApiConstants.content,
-    this.videoDestination = ApiUrls.contentPost,
+    this.destination = '/api/v1${ApiUrls.userPost}',
   });
 
   final P2PPostRole role;
   final String destination;
-  final String videoDestination;
 }
 
 /// Compatibility entry for existing navigation and the old before/after route.
@@ -78,15 +73,13 @@ class _P2PPostComposerState extends State<P2PPostComposer> {
   Future<void> _pickPhoto(ImageSource source) async {
     try {
       final picked = await _picker.pickImage(
-        source: source, imageQuality: 88, maxWidth: 1800,
+        source: source, requestFullMetadata: false,
       );
       if (picked == null || !mounted) return;
       final file = File(picked.path);
-      final sized = await _choosePhotoSize(file);
-      if (!mounted || sized == null) return;
       final previous = _videoPreview;
       setState(() {
-        _photo = sized;
+        _photo = file;
         _video = null;
         _videoPreview = null;
       });
@@ -94,54 +87,6 @@ class _P2PPostComposerState extends State<P2PPostComposer> {
     } catch (_) {
       if (mounted) _message('Photo unavailable', 'Please try choosing the photo again.');
     }
-  }
-
-  Future<File?> _choosePhotoSize(File file) async {
-    final choice = await showModalBottomSheet<String>(
-      context: context,
-      backgroundColor: Colors.white,
-      builder: (sheetContext) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text('Size your photo',
-                  style: TextStyle(fontSize: 17, fontWeight: AppFontWeight.section)),
-              const SizedBox(height: 5),
-              const Text('Choose how it appears in your post.',
-                  style: TextStyle(fontSize: 12, color: P2PColors.secondaryText)),
-              for (final option in const [
-                ('Original', 'Keep the full photo'),
-                ('Square', 'Crop to 1:1'),
-                ('Portrait', 'Crop to 4:5'),
-                ('Landscape', 'Crop to 16:9'),
-              ])
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(option.$1),
-                  subtitle: Text(option.$2),
-                  onTap: () => Navigator.pop(sheetContext, option.$1),
-                ),
-            ],
-          ),
-        ),
-      ),
-    );
-    if (choice == null) return file;
-    if (choice == 'Original') return file;
-    if (!mounted) return null;
-    final size = switch (choice) {
-      'Square' => const ImageCropConfig(cropWidth: 1, cropHeight: 1),
-      'Portrait' => const ImageCropConfig(cropWidth: 4, cropHeight: 5),
-      _ => const ImageCropConfig(cropWidth: 16, cropHeight: 9),
-    };
-    return ImageCropHelper.cropImage(
-      imagePath: file.path,
-      config: size,
-      accentColor: BrandColors.of(context).primary,
-    );
   }
 
   Future<void> _pickVideo() async {
@@ -254,44 +199,31 @@ class _P2PPostComposerState extends State<P2PPostComposer> {
   }
 
   Future<void> _publish() async {
-    if (_posting || (_photo == null && _video == null)) return;
+    if (_posting || (_photo == null && _video == null && _caption.text.trim().isEmpty)) return;
     setState(() => _posting = true);
     try {
-      final description = _postText;
-      final title = _caption.text.trim().isEmpty
-          ? 'Community post'
-          : _caption.text.trim().split('\n').first;
-      if (_video != null) {
-        // Existing community video upload contract accepts a library video.
-        final response = await ApiClient.postMultipartData(
-          widget.config.videoDestination,
-          {
-            'title': title,
-            'description': description,
-            'audience': 'community',
-          },
-          multipartBody: [MultipartBody('video', _video!)],
-        );
-        if (response.statusCode != 200 && response.statusCode != 201) {
-          throw StateError(response.statusText ?? 'Video upload failed');
-        }
-      } else {
-        final form = FormData.fromMap({
-          'title': title,
-          'description': description,
-          'contentType': 'image',
-          'audience': 'community',
-          'thumbnail': await MultipartFile.fromFile(
-            _photo!.path, filename: _photo!.path.split('/').last,
-          ),
-        });
-        await Get.find<ApiService>().postFormData(
-          widget.config.destination, formData: form,
-        );
+      final file = _video ?? _photo;
+      final form = FormData.fromMap({
+        'caption': _postText,
+        if (file != null)
+          (_video != null ? 'video' : 'afterImage'):
+              await MultipartFile.fromFile(file.path, filename: file.uri.pathSegments.last),
+      });
+      final result = await Get.find<ApiService>().postFormData(
+        widget.config.destination, formData: form,
+      );
+      final body = result.data;
+      final data = body is Map ? body['data'] : null;
+      final post = data is Map ? data['post'] : null;
+      if (result.statusCode != 201 || body is! Map || body['success'] != true ||
+          post is! Map || post['_id'] == null ||
+          (_video != null && (post['videoUrl'] ?? '').toString().isEmpty) ||
+          (_photo != null && (post['afterImageUrl'] ?? '').toString().isEmpty)) {
+        if (mounted) _message('Post unconfirmed', 'Check Community before trying again.');
+        return;
       }
-      if (Get.isRegistered<ContentController>()) {
-        try { await ContentController.to.refresh(); } catch (_) {}
-      }
+      communityPostRevision.value++;
+      if (!mounted) return;
       if (Get.isRegistered<BottomNavBarController>()) {
         BottomNavBarController.to.goToContentsTab();
       }
@@ -299,8 +231,9 @@ class _P2PPostComposerState extends State<P2PPostComposer> {
         Get.back();
         _message('Posted', 'Your post is now live.');
       }
-    } catch (error) {
-      if (mounted) _message('Could not post', error.toString());
+    } catch (_) {
+      if (mounted) _message('Could not post',
+          'Your draft is still here. Check your connection and try again.');
     } finally {
       if (mounted) setState(() => _posting = false);
     }
@@ -311,6 +244,7 @@ class _P2PPostComposerState extends State<P2PPostComposer> {
     final orange = BrandColors.of(context).primary;
     final tenantTheme = TenantBrandService.to.activeBrand?.theme;
     final hasMedia = _photo != null || _video != null;
+    final canPost = hasMedia || _caption.text.trim().isNotEmpty;
     return PearlScaffold(
       arc: PearlArc.middleLeft,
       backgroundColor: P2PColors.surface,
@@ -354,6 +288,8 @@ class _P2PPostComposerState extends State<P2PPostComposer> {
                   const SizedBox(height: 16),
                   TextField(
                     controller: _caption,
+                    enabled: !_posting,
+                    onChanged: (_) => setState(() {}),
                     maxLength: 280,
                     maxLines: 6,
                     minLines: 3,
@@ -395,26 +331,14 @@ class _P2PPostComposerState extends State<P2PPostComposer> {
                   ),
                   if (hasMedia) ...[
                     const SizedBox(height: 16),
-                    SizedBox(
-                      height: 128,
-                      child: ListView(
-                        scrollDirection: Axis.horizontal,
-                        children: [
-                          _MediaPreview(
-                            photo: _photo,
-                            video: _videoPreview,
-                            onRemove: _posting ? null : () {
-                              final old = _videoPreview;
-                              setState(() { _photo = null; _video = null; _videoPreview = null; });
-                              old?.dispose();
-                            },
-                            onResize: _posting || _photo == null ? null : () async {
-                              final sized = await _choosePhotoSize(_photo!);
-                              if (sized != null && mounted) setState(() => _photo = sized);
-                            },
-                          ),
-                        ],
-                      ),
+                    _MediaPreview(
+                      photo: _photo,
+                      video: _videoPreview,
+                      onRemove: _posting ? null : () {
+                        final old = _videoPreview;
+                        setState(() { _photo = null; _video = null; _videoPreview = null; });
+                        old?.dispose();
+                      },
                     ),
                   ],
                   const SizedBox(height: 16),
@@ -463,7 +387,7 @@ class _P2PPostComposerState extends State<P2PPostComposer> {
                     child: Material(
                       color: Colors.transparent,
                       child: InkWell(
-                        onTap: hasMedia && !_posting ? _publish : null,
+                        onTap: canPost && !_posting ? _publish : null,
                         borderRadius: BorderRadius.circular(P2PRadius.pill),
                         child: Center(
                           child: _posting
@@ -475,7 +399,7 @@ class _P2PPostComposerState extends State<P2PPostComposer> {
                                       'Post to Community',
                                       textAlign: TextAlign.center,
                                       style: TextStyle(
-                                        color: hasMedia ? Colors.white : Colors.white70,
+                                        color: canPost ? Colors.white : Colors.white70,
                                         fontWeight: AppFontWeight.label,
                                         fontSize: 13,
                                       ),
@@ -483,7 +407,7 @@ class _P2PPostComposerState extends State<P2PPostComposer> {
                                   ),
                                   const SizedBox(width: 10),
                                   Icon(Icons.arrow_forward_rounded,
-                                      color: hasMedia ? Colors.white : Colors.white60, size: 18),
+                                      color: canPost ? Colors.white : Colors.white60, size: 18),
                                 ]),
                         ),
                       ),
@@ -536,16 +460,17 @@ class _MediaChoice extends StatelessWidget {
 
 class _MediaPreview extends StatelessWidget {
   const _MediaPreview({required this.photo, required this.video,
-      required this.onRemove, required this.onResize});
+      required this.onRemove});
   final File? photo;
   final VideoPlayerController? video;
   final VoidCallback? onRemove;
-  final VoidCallback? onResize;
 
   @override
   Widget build(BuildContext context) => Stack(children: [
         Container(
-          width: 126, height: 126,
+          width: double.infinity,
+          height: photo == null ? 220 : null,
+          constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * .55),
           clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(borderRadius: BorderRadius.circular(15),
               border: Border.all(color: P2PColors.border)),
@@ -555,7 +480,7 @@ class _MediaPreview extends StatelessWidget {
                   ? GestureDetector(
                       onTap: () => video!.value.isPlaying ? video!.pause() : video!.play(),
                       child: Stack(fit: StackFit.expand, children: [
-                        FittedBox(fit: BoxFit.cover,
+                        FittedBox(fit: BoxFit.contain,
                           child: SizedBox(width: video!.value.size.width,
                             height: video!.value.size.height, child: VideoPlayer(video!))),
                         const Center(child: Icon(Icons.play_circle_outline_rounded,
@@ -567,9 +492,6 @@ class _MediaPreview extends StatelessWidget {
         if (onRemove != null)
           Positioned(right: 5, top: 5, child: _PreviewAction(
             icon: Icons.close_rounded, label: 'Remove media', onTap: onRemove!)),
-        if (onResize != null)
-          Positioned(right: 5, bottom: 5, child: _PreviewAction(
-            icon: Icons.crop_rounded, label: 'Crop or resize photo', onTap: onResize!)),
       ]);
 }
 

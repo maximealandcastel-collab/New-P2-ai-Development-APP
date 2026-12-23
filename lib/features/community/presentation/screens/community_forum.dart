@@ -1,3 +1,5 @@
+import 'dart:async';
+import 'package:pler_to_pler_app/features/community/data/models/user_post_model.dart';
 import 'package:pler_to_pler_app/widgets/pearl_scaffold.dart';
 import 'package:flutter/material.dart';
 import 'package:pler_to_pler_app/core/services/tenant_brand_service.dart';
@@ -6,7 +8,12 @@ import 'package:pler_to_pler_app/features/gyms/data/services/enterprise_service.
 import 'package:pler_to_pler_app/services/network/api_client.dart';
 
 class CommunityForum extends StatelessWidget {
-  const CommunityForum({super.key});
+  const CommunityForum({super.key, this.publicPosts = const [], this.onOpen,
+      this.onRefreshPosts, this.active = false});
+  final List<UserPostModel> publicPosts;
+  final ValueChanged<UserPostModel>? onOpen;
+  final Future<void> Function()? onRefreshPosts;
+  final bool active;
   @override
   Widget build(BuildContext context) => ValueListenableBuilder(
     valueListenable: EnterpriseService.instance.active,
@@ -16,6 +23,7 @@ class CommunityForum extends StatelessWidget {
       return _Board(
         key: ValueKey(gym),
         gym: gym,
+        forum: this,
         name: brand?.displayName ?? 'P2P',
       );
     },
@@ -24,7 +32,8 @@ class CommunityForum extends StatelessWidget {
 
 class _Board extends StatefulWidget {
   final String gym, name;
-  const _Board({super.key, required this.gym, required this.name});
+  final CommunityForum forum;
+  const _Board({super.key, required this.forum, required this.gym, required this.name});
   @override
   State<_Board> createState() => _BoardState();
 }
@@ -67,6 +76,7 @@ class _BoardState extends State<_Board> {
   String category = _categories.first, order = 'Latest';
   bool busy = true, failed = false;
   int page = 0, revision = 0;
+  Timer? _refreshTimer;
   EnterpriseGymTheme get brand =>
       Theme.of(context).extension<EnterpriseGymTheme>() ??
       TenantBrandService.to.theme;
@@ -75,6 +85,18 @@ class _BoardState extends State<_Board> {
   void initState() {
     super.initState();
     load();
+    _refreshTimer = Timer.periodic(const Duration(seconds: 20), (_) {
+      if (widget.forum.active && ModalRoute.of(context)?.isCurrent == true &&
+          WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
+        widget.forum.onRefreshPosts?.call();
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _refreshTimer?.cancel();
+    super.dispose();
   }
 
   Future<dynamic> request(String path, [_Post? input]) async {
@@ -115,12 +137,12 @@ class _BoardState extends State<_Board> {
     });
   }
 
-  Future<void> edit([_Post? initial]) async {
+  Future<void> edit([_Post? initial, String? promptTopic, String? promptTitle]) async {
     final creating = initial == null;
     var item = initial;
-    String title = '',
+    String title = promptTitle ?? '',
         body = '',
-        topic = category == _categories.first ? 'Progress' : category;
+        topic = promptTopic ?? (category == _categories.first ? 'Progress' : category);
     bool sending = false, loading = !creating, started = false;
     String error = '';
     int serial = 0;
@@ -210,7 +232,8 @@ class _BoardState extends State<_Board> {
                         ],
                         onChanged: (v) => refresh(() => topic = v!),
                       ),
-                      TextField(
+                      TextFormField(
+                        initialValue: title,
                         maxLength: 100,
                         onChanged: (s) => title = s.trim(),
                         decoration: const InputDecoration(
@@ -515,7 +538,10 @@ class _BoardState extends State<_Board> {
               child: Stack(
                 children: [
                   RefreshIndicator(
-                    onRefresh: load,
+                    onRefresh: () async {
+                      await Future.wait([load(), if (widget.forum.onRefreshPosts != null)
+                        widget.forum.onRefreshPosts!()]);
+                    },
                     child: ListView(
                       physics: const AlwaysScrollableScrollPhysics(),
                       padding: EdgeInsets.only(bottom: navInset + 96),
@@ -629,6 +655,37 @@ class _BoardState extends State<_Board> {
                             ],
                           ),
                         ),
+                        if (category == _categories.first && order != 'Saved' &&
+                            widget.forum.publicPosts.isNotEmpty) ...[
+                          const Padding(
+                            padding: EdgeInsets.fromLTRB(16, 4, 16, 8),
+                            child: Text('Public community posts', style: heading),
+                          ),
+                          for (final post in widget.forum.publicPosts.take(3))
+                            Card(
+                              color: Colors.white70,
+                              elevation: 0,
+                              margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                              child: ListTile(
+                                contentPadding: const EdgeInsets.all(12),
+                                onTap: () => widget.forum.onOpen?.call(post),
+                                leading: post.videoUrl.isNotEmpty
+                                    ? Icon(Icons.play_circle_outline, color: accent)
+                                    : post.afterImageUrl.isNotEmpty || post.beforeImageUrl.isNotEmpty
+                                        ? Image.network(
+                                            post.afterImageUrl.isNotEmpty ? post.afterImageUrl : post.beforeImageUrl,
+                                            width: 56, height: 56, fit: BoxFit.contain,
+                                            errorBuilder: (_, __, ___) => const Icon(Icons.photo_outlined),
+                                          )
+                                        : Icon(Icons.notes_rounded, color: accent),
+                                title: Text(post.author, style: heading),
+                                subtitle: Text((post.caption ?? '').trim().isEmpty
+                                    ? (post.videoUrl.isEmpty ? 'Photo' : 'Video')
+                                    : post.caption!, maxLines: 3, overflow: TextOverflow.ellipsis),
+                                trailing: const Icon(Icons.chevron_right),
+                              ),
+                            ),
+                        ],
                         if (busy)
                           const Center(child: CircularProgressIndicator()),
                         if (failed)
@@ -732,13 +789,25 @@ class _BoardState extends State<_Board> {
                             ),
                           ),
                         ),
-                        if (list.isEmpty && !busy && !failed)
+                        if (list.isEmpty && !busy && !failed && order != 'Saved')
+                          for (final prompt in const {
+                            'Workouts': 'Which exercise would you like a coach to break down next?',
+                            'Progress': 'What feels easier this week than it did last month?',
+                            'Mindset': 'What helps you get moving on a busy day?',
+                            'Nutrition': 'What is your go-to meal after a workout?',
+                          }.entries)
+                            if (category == _categories.first || category == prompt.key)
+                              ListTile(
+                                leading: Icon(Icons.forum_outlined, color: accent),
+                                title: Text('P2P coaching prompt · ${prompt.key}', style: small),
+                                subtitle: Text(prompt.value),
+                                onTap: () => edit(null, prompt.key, prompt.value),
+                              ),
+                        if (list.isEmpty && !busy && !failed && order == 'Saved')
                           Padding(
                             padding: const EdgeInsets.all(24),
                             child: Text(
-                              order == 'Saved'
-                                  ? 'No saved discussions here.'
-                                  : 'Be the first to start a discussion.',
+                              'No saved discussions here.',
                               textAlign: TextAlign.center,
                             ),
                           ),
