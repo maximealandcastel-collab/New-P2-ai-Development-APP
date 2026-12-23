@@ -5,8 +5,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart' hide FormData, MultipartFile;
 import 'package:image_picker/image_picker.dart';
-import 'package:pler_to_pler_app/core/constants/api_constants.dart';
-import 'package:pler_to_pler_app/core/helpers/image_crop_helper.dart';
+import 'package:pler_to_pler_app/features/community/data/models/user_post_model.dart';
 import 'package:pler_to_pler_app/core/services/tenant_brand_service.dart';
 import 'package:pler_to_pler_app/core/services/api_service.dart';
 import 'package:pler_to_pler_app/core/themes/app_typography.dart';
@@ -25,7 +24,7 @@ enum P2PPostRole { user, trainer, gymAdmin }
 class P2PPostComposerConfig {
   const P2PPostComposerConfig({
     this.role = P2PPostRole.user,
-    this.destination = ApiConstants.content,
+    this.destination = '/api/v1${ApiUrls.userPost}',
     this.videoDestination = ApiUrls.contentPost,
   });
 
@@ -78,15 +77,13 @@ class _P2PPostComposerState extends State<P2PPostComposer> {
   Future<void> _pickPhoto(ImageSource source) async {
     try {
       final picked = await _picker.pickImage(
-        source: source, imageQuality: 88, maxWidth: 1800,
+        source: source, requestFullMetadata: false,
       );
       if (picked == null || !mounted) return;
       final file = File(picked.path);
-      final sized = await _choosePhotoSize(file);
-      if (!mounted || sized == null) return;
       final previous = _videoPreview;
       setState(() {
-        _photo = sized;
+        _photo = file;
         _video = null;
         _videoPreview = null;
       });
@@ -94,54 +91,6 @@ class _P2PPostComposerState extends State<P2PPostComposer> {
     } catch (_) {
       if (mounted) _message('Photo unavailable', 'Please try choosing the photo again.');
     }
-  }
-
-  Future<File?> _choosePhotoSize(File file) async {
-    final choice = await showModalBottomSheet<String>(
-      context: context,
-      backgroundColor: Colors.white,
-      builder: (sheetContext) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text('Size your photo',
-                  style: TextStyle(fontSize: 17, fontWeight: AppFontWeight.section)),
-              const SizedBox(height: 5),
-              const Text('Choose how it appears in your post.',
-                  style: TextStyle(fontSize: 12, color: P2PColors.secondaryText)),
-              for (final option in const [
-                ('Original', 'Keep the full photo'),
-                ('Square', 'Crop to 1:1'),
-                ('Portrait', 'Crop to 4:5'),
-                ('Landscape', 'Crop to 16:9'),
-              ])
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(option.$1),
-                  subtitle: Text(option.$2),
-                  onTap: () => Navigator.pop(sheetContext, option.$1),
-                ),
-            ],
-          ),
-        ),
-      ),
-    );
-    if (choice == null) return file;
-    if (choice == 'Original') return file;
-    if (!mounted) return null;
-    final size = switch (choice) {
-      'Square' => const ImageCropConfig(cropWidth: 1, cropHeight: 1),
-      'Portrait' => const ImageCropConfig(cropWidth: 4, cropHeight: 5),
-      _ => const ImageCropConfig(cropWidth: 16, cropHeight: 9),
-    };
-    return ImageCropHelper.cropImage(
-      imagePath: file.path,
-      config: size,
-      accentColor: BrandColors.of(context).primary,
-    );
   }
 
   Future<void> _pickVideo() async {
@@ -277,17 +226,19 @@ class _P2PPostComposerState extends State<P2PPostComposer> {
         }
       } else {
         final form = FormData.fromMap({
-          'title': title,
-          'description': description,
-          'contentType': 'image',
-          'audience': 'community',
-          'thumbnail': await MultipartFile.fromFile(
+          'caption': description,
+          'afterImage': await MultipartFile.fromFile(
             _photo!.path, filename: _photo!.path.split('/').last,
           ),
         });
-        await Get.find<ApiService>().postFormData(
+        final result = await Get.find<ApiService>().postFormData(
           widget.config.destination, formData: form,
         );
+        if (result.statusCode != 201 || result.data is! Map ||
+            result.data['success'] != true) {
+          throw StateError('Photo upload was not confirmed.');
+        }
+        communityPhotoRevision.value++;
       }
       if (Get.isRegistered<ContentController>()) {
         try { await ContentController.to.refresh(); } catch (_) {}
@@ -395,26 +346,14 @@ class _P2PPostComposerState extends State<P2PPostComposer> {
                   ),
                   if (hasMedia) ...[
                     const SizedBox(height: 16),
-                    SizedBox(
-                      height: 128,
-                      child: ListView(
-                        scrollDirection: Axis.horizontal,
-                        children: [
-                          _MediaPreview(
-                            photo: _photo,
-                            video: _videoPreview,
-                            onRemove: _posting ? null : () {
-                              final old = _videoPreview;
-                              setState(() { _photo = null; _video = null; _videoPreview = null; });
-                              old?.dispose();
-                            },
-                            onResize: _posting || _photo == null ? null : () async {
-                              final sized = await _choosePhotoSize(_photo!);
-                              if (sized != null && mounted) setState(() => _photo = sized);
-                            },
-                          ),
-                        ],
-                      ),
+                    _MediaPreview(
+                      photo: _photo,
+                      video: _videoPreview,
+                      onRemove: _posting ? null : () {
+                        final old = _videoPreview;
+                        setState(() { _photo = null; _video = null; _videoPreview = null; });
+                        old?.dispose();
+                      },
                     ),
                   ],
                   const SizedBox(height: 16),
@@ -536,16 +475,17 @@ class _MediaChoice extends StatelessWidget {
 
 class _MediaPreview extends StatelessWidget {
   const _MediaPreview({required this.photo, required this.video,
-      required this.onRemove, required this.onResize});
+      required this.onRemove});
   final File? photo;
   final VideoPlayerController? video;
   final VoidCallback? onRemove;
-  final VoidCallback? onResize;
 
   @override
   Widget build(BuildContext context) => Stack(children: [
         Container(
-          width: 126, height: 126,
+          width: double.infinity,
+          height: photo == null ? 220 : null,
+          constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * .55),
           clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(borderRadius: BorderRadius.circular(15),
               border: Border.all(color: P2PColors.border)),
@@ -555,7 +495,7 @@ class _MediaPreview extends StatelessWidget {
                   ? GestureDetector(
                       onTap: () => video!.value.isPlaying ? video!.pause() : video!.play(),
                       child: Stack(fit: StackFit.expand, children: [
-                        FittedBox(fit: BoxFit.cover,
+                        FittedBox(fit: BoxFit.contain,
                           child: SizedBox(width: video!.value.size.width,
                             height: video!.value.size.height, child: VideoPlayer(video!))),
                         const Center(child: Icon(Icons.play_circle_outline_rounded,
@@ -567,9 +507,6 @@ class _MediaPreview extends StatelessWidget {
         if (onRemove != null)
           Positioned(right: 5, top: 5, child: _PreviewAction(
             icon: Icons.close_rounded, label: 'Remove media', onTap: onRemove!)),
-        if (onResize != null)
-          Positioned(right: 5, bottom: 5, child: _PreviewAction(
-            icon: Icons.crop_rounded, label: 'Crop or resize photo', onTap: onResize!)),
       ]);
 }
 

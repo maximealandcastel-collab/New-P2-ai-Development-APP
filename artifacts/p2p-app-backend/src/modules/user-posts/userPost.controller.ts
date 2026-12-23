@@ -1,10 +1,11 @@
+import sharp from "sharp";
 import { Request, Response } from "express";
 import { Storage } from "@google-cloud/storage";
 import { UserPostModel } from "./userPost.model";
 import { JwtPayloadWithUser } from "../../middlewares/userVerification";
 
 const _SIDECAR     = "http://127.0.0.1:1106";
-const _BACKEND_URL = "https://fit-tech-ai.replit.app";
+const _BACKEND_URL = (process.env.API_ORIGIN || "https://fit-tech-ai.replit.app").replace(/\/$/, "");
 const _GCS_BUCKET  = process.env.DEFAULT_OBJECT_STORAGE_BUCKET_ID || "";
 
 const gcs = new Storage({
@@ -49,23 +50,35 @@ export const createUserPost = async (req: Request, res: Response): Promise<void>
       return;
     }
 
+    // Decode real image bytes, honor EXIF orientation, and strip location
+    // metadata before public storage. Never crop or constrain the aspect ratio.
+    const normalize = async (file?: Express.Multer.File) => {
+      if (!file) return null;
+      const image = sharp(file.buffer, { limitInputPixels: 64000000 });
+      const { format } = await image.metadata();
+      if (format !== "jpeg" && format !== "png") throw new Error("Invalid photo");
+      return {
+        buffer: await (format === "jpeg" ? image.rotate().jpeg({ quality: 96 }) : image.rotate()).toBuffer(),
+        format,
+      };
+    };
+    let before, after;
+    try {
+      before = await normalize(beforeFile);
+      after = await normalize(afterFile);
+    } catch {
+      res.status(400).json({ success: false, message: "Choose a valid JPEG or PNG photo." });
+      return;
+    }
     const ts = Date.now();
-
-    const beforeImageUrl = beforeFile
-      ? await uploadToGCS(
-          beforeFile.buffer,
-          beforeFile.mimetype,
-          `user-posts/${user.id}-before-${ts}.${beforeFile.mimetype.split("/")[1] || "jpg"}`,
-        )
-      : "";
-
-    const afterImageUrl = afterFile
-      ? await uploadToGCS(
-          afterFile.buffer,
-          afterFile.mimetype,
-          `user-posts/${user.id}-after-${ts}.${afterFile.mimetype.split("/")[1] || "jpg"}`,
-        )
-      : "";
+    const save = (photo: Awaited<ReturnType<typeof normalize>>, side: string) =>
+      photo ? uploadToGCS(
+        photo.buffer,
+        `image/${photo.format}`,
+        `user-posts/${user.id}-${side}-${ts}.${photo.format}`,
+      ) : "";
+    const beforeImageUrl = await save(before, "before");
+    const afterImageUrl = await save(after, "after");
 
     const post = await UserPostModel.create({
       userId: user.id,

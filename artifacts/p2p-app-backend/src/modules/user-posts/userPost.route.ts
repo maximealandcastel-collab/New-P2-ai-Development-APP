@@ -8,10 +8,10 @@ const router = Router();
 // Public feed of community before/after posts
 router.get("/", getUserPosts);
 
-// Authenticated user submits before/after (photos kept in memory → GCS)
+// Members and trainers share photos (photos kept in memory → GCS)
 router.post(
   "/",
-  guardRole(["user"]),
+  guardRole(["user", "trainer"]),
   memoryUpload.fields([
     { name: "beforeImage", maxCount: 1 },
     { name: "afterImage",  maxCount: 1 },

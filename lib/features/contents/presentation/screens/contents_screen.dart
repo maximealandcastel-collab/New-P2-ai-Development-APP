@@ -1,3 +1,4 @@
+import 'package:pler_to_pler_app/features/community/data/models/user_post_model.dart';
 import 'dart:developer';
 import 'package:pler_to_pler_app/features/community/presentation/screens/community_forum.dart';
 
@@ -60,6 +61,8 @@ class _ContentsScreenState extends State<ContentsScreen> {
 
   bool _loading = true;
   List<_FeedVideo> _videos = const [];
+  List<UserPostModel> _photos = const [];
+  int _photoRequest = 0;
 
   /// Index of the page currently centred in the pager. Only this page plays.
   int _currentPage = 0;
@@ -77,6 +80,26 @@ class _ContentsScreenState extends State<ContentsScreen> {
   void initState() {
     super.initState();
     _loadFeed();
+    communityPhotoRevision.addListener(_refreshPhotos);
+    _refreshPhotos();
+  }
+
+  Future<void> _refreshPhotos() async {
+    final request = ++_photoRequest;
+    try {
+      final response = await _get(ApiUrls.userPost);
+      if (!mounted || request != _photoRequest || response.statusCode != 200) return;
+      final posts = response.body['data']['posts'];
+      if (posts is! List) return;
+      final photos = posts.whereType<Map>()
+          .map((row) => UserPostModel.fromJson(Map<String, dynamic>.from(row)))
+          .where((post) => post.afterImageUrl.isNotEmpty || post.beforeImageUrl.isNotEmpty)
+          .toList();
+      setState(() => _photos = photos);
+    } catch (_) {
+      // A photo request must never block playback of the video feed.
+      log('Unable to refresh community photos');
+    }
   }
 
   Future<void> _loadFeed() async {
@@ -146,6 +169,7 @@ class _ContentsScreenState extends State<ContentsScreen> {
 
   @override
   void dispose() {
+    communityPhotoRevision.removeListener(_refreshPhotos);
     _pageCtrl.dispose();
     _vpm?.exitVideoModule();
     super.dispose();
@@ -153,6 +177,12 @@ class _ContentsScreenState extends State<ContentsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final items = <Object>[
+      for (var i = 0; i < _photos.length || i < _videos.length; i++) ...[
+        if (i < _photos.length) _photos[i],
+        if (i < _videos.length) _videos[i],
+      ],
+    ];
     return VideoPlaybackVisibility(
       onVisibilityChanged: _onVisibilityChanged,
       child: Scaffold(
@@ -162,14 +192,14 @@ class _ContentsScreenState extends State<ContentsScreen> {
             // ── Full-screen vertical video pager ──────────────────────────
             if (_tab == 0)
               const Positioned.fill(child: CommunityForum())
-            else if (_loading)
+            else if (_loading && _photos.isEmpty)
               const Center(child: CircularProgressIndicator(color: Colors.white))
-            else if (_videos.isEmpty)
+            else if (items.isEmpty)
               Center(
                 child: Padding(
                   padding: EdgeInsets.symmetric(horizontal: 32.w),
                   child: Text(
-                    'No videos available yet.',
+                    'No posts available yet.',
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       color: Colors.white70,
@@ -183,15 +213,18 @@ class _ContentsScreenState extends State<ContentsScreen> {
               PageView.builder(
                 controller: _pageCtrl,
                 scrollDirection: Axis.vertical,
-                itemCount: _videos.length,
+                itemCount: items.length,
                 onPageChanged: (i) => setState(() => _currentPage = i),
-                itemBuilder: (ctx, i) => _VideoPage(
-                  key: ValueKey('$_tab-${_videos[i].videoUrl}-${_videos[i].title}'),
-                  video: _videos[i],
-                  // PageView builds neighbours; only the centred page is
-                  // allowed to play, which is what stops overlapping audio.
-                  isActive: i == _currentPage && _visible,
-                ),
+                itemBuilder: (ctx, i) {
+                  final item = items[i];
+                  if (item is UserPostModel) return _PhotoPage(post: item);
+                  final video = item as _FeedVideo;
+                  return _VideoPage(
+                    key: ValueKey(video.videoUrl),
+                    video: video,
+                    isActive: i == _currentPage && _visible,
+                  );
+                },
               ),
 
             // ── Top pill tabs ─────────────────────────────────────────────
@@ -489,6 +522,43 @@ class _VideoPageState extends State<_VideoPage> {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _PhotoPage extends StatelessWidget {
+  const _PhotoPage({required this.post});
+  final UserPostModel post;
+
+  @override
+  Widget build(BuildContext context) {
+    final caption = post.caption?.trim() ?? '';
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.only(top: 68, bottom: 84),
+        child: Column(children: [
+          for (final url in [post.beforeImageUrl, post.afterImageUrl])
+            if (url.isNotEmpty)
+              Expanded(
+                child: Image.network(
+                  url.contains('/api/v1/content/video-stream/user-posts/')
+                      ? '${ApiUrls.baseUrl}/content/video-stream/user-posts/${url.split('/user-posts/').last}'
+                      : url,
+                  width: double.infinity,
+                  fit: BoxFit.contain,
+                  errorBuilder: (_, __, ___) => const Center(
+                    child: Text('Photo unavailable', style: TextStyle(color: Colors.white)),
+                  ),
+                ),
+              ),
+          if (caption.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Text(caption, maxLines: 3, overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(color: Colors.white, height: 1.4)),
+            ),
+        ]),
       ),
     );
   }
