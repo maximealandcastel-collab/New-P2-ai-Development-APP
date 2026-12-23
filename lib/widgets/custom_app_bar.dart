@@ -61,6 +61,7 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
       leading: leading ??
           ((showLeading && (parentRoute?.canPop ?? false))
               ? IconButton(
+            tooltip: MaterialLocalizations.of(context).backButtonTooltip,
             icon: Assets.icons.arrowBack.svg(),
             onPressed: backAction ?? () => Navigator.maybePop(context),
           )

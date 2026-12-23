@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'package:pler_to_pler_app/features/bottom_nav_bar/presentation/bottom_nav_bar.dart';
+import 'package:pler_to_pler_app/features/bottom_nav_bar/presentation/controller/bottom_nav_bar_controller.dart';
 import 'package:pler_to_pler_app/core/services/admin_mode_service.dart';
 import 'package:pler_to_pler_app/features/splash/presentation/screens/splash_screen.dart';
 import 'package:pler_to_pler_app/widgets/workout_brand_header.dart';
@@ -93,25 +95,28 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
               textScaler: _AppTextScaler(mediaQuery.textScaler),
             ),
             child: KeyboardDismissOnTap(
-              child: ValueListenableBuilder<int>(
-                valueListenable: _brand.mode,
+              child: ValueListenableBuilder<({int mode, PageRoute<dynamic>? page})>(
+                valueListenable: _brand.header,
                 child: child,
-                builder: (context, mode, navigator) => Stack(
+                builder: (context, header, navigator) => Stack(
                   children: [
                     ColoredBox(
                       color: Colors.white,
                       child: Column(
                         children: [
-                          if (mode != 0)
+                          if (header.mode != 0)
                             SafeArea(
                               bottom: false,
-                              child: _TopHeader(compact: mode == 1),
+                              child: Row(children: [
+                                _HeaderBack(page: header.page!),
+                                Expanded(child: _TopHeader(compact: header.mode == 1)),
+                              ]),
                             ),
                           Expanded(
                             key: const ValueKey('appNavigator'),
                             child: MediaQuery.removePadding(
                               context: context,
-                              removeTop: mode != 0,
+                              removeTop: header.mode != 0,
                               child: navigator ?? const SizedBox.shrink(),
                             ),
                           ),
@@ -144,7 +149,9 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
 // Keep the same navigator mounted when the route changes. Modal sheets
 // and dialogs inherit the page behind them.
 class _BrandObserver extends NavigatorObserver {
-  final mode = ValueNotifier<int>(0);
+  final header = ValueNotifier<({int mode, PageRoute<dynamic>? page})>(
+    (mode: 0, page: null),
+  );
   @override
   void didChangeTop(Route<dynamic> topRoute, Route<dynamic>? previousTopRoute) {
     if (topRoute is! PageRoute) return;
@@ -159,7 +166,99 @@ class _BrandObserver extends NavigatorObserver {
         : name == AppRoute.bottonNavBar
         ? 2
         : 1;
-    WidgetsBinding.instance.addPostFrameCallback((_) => mode.value = next);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (topRoute.isActive) header.value = (mode: next, page: topRoute);
+    });
+  }
+}
+
+class _HeaderBack extends StatelessWidget {
+  const _HeaderBack({required this.page});
+  final PageRoute<dynamic> page;
+
+  @override
+  Widget build(BuildContext context) {
+    if (identical(page, BottomNavBarMain.currentShell) &&
+        Get.isRegistered<BottomNavBarController>()) {
+      final tabs = BottomNavBarController.to;
+      return Obx(() {
+        final index = tabs.selectedIndex;
+        if (index == 0) return const SizedBox.shrink();
+        return _BackFallback(
+          key: ValueKey((page, index)),
+          page: page,
+          onBack: tabs.backOneTab,
+        );
+      });
+    }
+    if (!page.canPop) return const SizedBox.shrink();
+    return _BackFallback(
+      key: ValueKey(page),
+      page: page,
+      onBack: () => page.navigator?.maybePop(),
+    );
+  }
+}
+
+// Check the active page after layout, skipping hidden tabs. Keep custom
+// back actions (e.g. stepping back through the workout wizard) in charge.
+class _BackFallback extends StatefulWidget {
+  const _BackFallback({super.key, required this.page, required this.onBack});
+  final PageRoute<dynamic> page;
+  final VoidCallback onBack;
+
+  @override
+  State<_BackFallback> createState() => _BackFallbackState();
+}
+
+class _BackFallbackState extends State<_BackFallback> {
+  bool visible = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !widget.page.isActive) return;
+      final root = widget.page.subtreeContext;
+      if (root == null || !root.mounted) return;
+      final backLabel = MaterialLocalizations.of(context).backButtonTooltip;
+      var found = false;
+      void inspect(Element element) {
+        if (found) return;
+        final w = element.widget;
+        if ((w is Offstage && w.offstage) ||
+            (w is TickerMode && !w.enabled) ||
+            (w is Visibility && !w.visible)) return;
+        if (w is BackButton || w is CloseButton ||
+            (w is Tooltip && (w.message == 'Back' || w.message == backLabel)) ||
+            (w is Icon && const <IconData>[
+              Icons.arrow_back, Icons.arrow_back_rounded, Icons.arrow_back_ios,
+              Icons.arrow_back_ios_new, Icons.arrow_back_ios_new_rounded,
+              Icons.chevron_left, Icons.chevron_left_rounded,
+            ].contains(w.icon))) {
+          found = true;
+          return;
+        }
+        element.visitChildren(inspect);
+      }
+      root.visitChildElements(inspect);
+      if (!found) setState(() => visible = true);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!visible) return const SizedBox.shrink();
+    return Material(
+      color: Colors.transparent,
+      child: IconButton(
+        tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+        icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 18),
+        onPressed: () {
+          if (widget.page.isCurrent) widget.onBack();
+        },
+      ),
+    );
   }
 }
 

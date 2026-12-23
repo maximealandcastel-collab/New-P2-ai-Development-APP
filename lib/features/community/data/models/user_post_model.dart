@@ -1,3 +1,7 @@
+import 'package:flutter/foundation.dart';
+
+final communityPhotoRevision = ValueNotifier<int>(0);
+
 class UserPostModel {
   final String id;
   final String userId;
@@ -17,7 +21,9 @@ class UserPostModel {
 
   factory UserPostModel.fromJson(Map<String, dynamic> json) => UserPostModel(
         id: json['_id'] ?? '',
-        userId: json['userId'] ?? '',
+        userId: json['userId'] is Map
+            ? json['userId']['_id']?.toString() ?? ''
+            : json['userId']?.toString() ?? '',
         caption: json['caption'],
         beforeImageUrl: json['beforeImageUrl'] ?? '',
         afterImageUrl: json['afterImageUrl'] ?? '',
