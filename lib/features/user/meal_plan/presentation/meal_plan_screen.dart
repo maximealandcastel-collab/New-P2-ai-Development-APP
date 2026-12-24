@@ -153,7 +153,7 @@ class _MealPlanScreenState extends State<MealPlanScreen> {
     if (data == null) return;
     final saved = await showModalBottomSheet<bool>(
       context: context, isScrollControlled: true, useSafeArea: true,
-      enableDrag: false, isDismissible: false, backgroundColor: Colors.white,
+      enableDrag: false, isDismissible: false, backgroundColor: Colors.transparent,
       builder: (_) => _PrepReview(data, date),
     );
     if (!mounted) return;
@@ -1098,105 +1098,76 @@ class _PrepReviewState extends State<_PrepReview> {
     final accent = TenantBrandService.to.activeBrand?.primaryColor ?? _orange;
     return PopScope(
       canPop: !busy,
-      child: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+      child: Container(
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
+          gradient: RadialGradient(
+            center: Alignment.topRight,
+            radius: .78,
+            colors: [Color.alphaBlend(accent.withAlpha(32), Colors.white),
+              const Color(0xFFFAFAFC), const Color(0xFFEFEFF5)],
+          ),
+        ),
+        child: SafeArea(
+          top: false,
           child: Column(
+            mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      'Meal prep · ${DateFormat('MMM d').format(widget.day)}',
-                      style: const TextStyle(
-                        fontSize: 21,
-                        fontWeight: FontWeight.w600,
-                        color: _ink,
-                      ),
-                    ),
-                  ),
-                  IconButton(
-                    tooltip: 'Close',
-                    onPressed: busy ? null : () => Navigator.pop(context),
-                    icon: const Icon(Icons.close),
-                  ),
-                ],
-              ),
-              const Text(
-                'Based on your meal targets. Review ingredients and portions before saving.',
-                style: TextStyle(color: _muted),
-              ),
-              for (final slot in _prepSlots) ...[
-                const SizedBox(height: 16),
-                _Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(14),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+              Flexible(
+                child: ListView(
+                  shrinkWrap: true,
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                  children: [
+                    Row(
                       children: [
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                slot,
-                                style: const TextStyle(fontWeight: FontWeight.w600),
-                              ),
-                            ),
-                            if (saved.contains(slot))
-                              const Text('Saved')
-                            else
-                              TextButton.icon(
-                                icon: const Icon(Icons.swap_horiz),
-                                label: const Text('Swap'),
-                                onPressed: busy
-                                    ? null
-                                    : () => setState(() {
-                                        final choices = options[slot]!;
-                                        choices.add(choices.removeAt(0));
-                                      }),
-                              ),
-                          ],
-                        ),
-                        ..._details(options[slot]!.first),
-                        if (existing.contains(slot) && !saved.contains(slot))
-                          CheckboxListTile(
-                            contentPadding: EdgeInsets.zero,
-                            activeColor: accent,
-                            title: Text('Replace saved ${slot.toLowerCase()}'),
-                            value: selected.contains(slot),
-                            onChanged: busy
-                                ? null
-                                : (value) => setState(() {
-                                    if (value == true) {
-                                      selected.add(slot);
-                                    } else {
-                                      selected.remove(slot);
-                                    }
-                                  }),
+                        Expanded(
+                          child: Wrap(
+                            spacing: 12,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              const Text('Meal prep', style: TextStyle(
+                                fontSize: 21, fontWeight: FontWeight.w500, color: _ink)),
+                              Text(DateFormat('EEE, MMM d').format(widget.day),
+                                style: _secondary),
+                            ],
                           ),
+                        ),
+                        IconButton(
+                          tooltip: 'Close',
+                          onPressed: busy ? null : () => Navigator.pop(context),
+                          icon: const Icon(Icons.close_rounded, size: 21),
+                        ),
                       ],
                     ),
+                    const Text('Review portions or swap a meal before saving.',
+                      style: _secondary),
+                    for (final slot in _prepSlots) ...[
+                      const SizedBox(height: 12),
+                      _mealCard(slot, accent),
+                    ],
+                  ],
+                ),
+              ),
+              if (error != null)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Text(error!, style: const TextStyle(color: Colors.red)),
+                ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+                child: FilledButton(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: accent,
+                    foregroundColor: ThemeData.estimateBrightnessForColor(accent) == Brightness.light
+                        ? _ink : Colors.white,
+                    minimumSize: const Size(0, 50),
+                    textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500),
                   ),
-                ),
-              ],
-              if (error != null) Text(error!, style: const TextStyle(color: Colors.red)),
-              const SizedBox(height: 18),
-              FilledButton(
-                style: FilledButton.styleFrom(
-                  backgroundColor: accent,
-                  foregroundColor: ThemeData.estimateBrightnessForColor(accent) == Brightness.light
-                      ? _ink
-                      : Colors.white,
-                  minimumSize: const Size(0, 50),
-                ),
-                onPressed: busy || selected.isEmpty ? null : save,
-                child: Text(
-                  busy
-                      ? 'Saving…'
-                      : selected.length == 1
-                      ? 'Save ${selected.single}'
-                      : 'Save meal prep',
+                  onPressed: busy || selected.isEmpty ? null : save,
+                  child: Text(busy ? 'Saving…' : selected.length == 1
+                      ? 'Save ${selected.single}' : 'Save meal prep'),
                 ),
               ),
             ],
@@ -1206,20 +1177,117 @@ class _PrepReviewState extends State<_PrepReview> {
     );
   }
 
-  List<Widget> _details(_MealSuggestion recipe) {
+  static const _secondary = TextStyle(
+    fontSize: 13, height: 1.35, fontWeight: FontWeight.w400, color: Color(0xFF595F6D));
+
+  Widget _mealCard(String slot, Color accent) {
+    final recipe = options[slot]!.first;
     final m = MealMacros.total(recipe.entries);
-    return [
-      Text(recipe.name, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
-      const SizedBox(height: 6),
-      for (final e in recipe.entries)
-        Text(
-          '${e.food.name} · ${e.quantity.toStringAsFixed(e.quantity % 1 == 0 ? 0 : 1)} × ${e.food.serving}',
+    final actionColor = Color.alphaBlend(Colors.black38, accent);
+    return _Card(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 4, 14, 14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Icon(slot == 'Breakfast' ? Icons.wb_sunny_outlined : Icons.nightlight_outlined,
+                  size: 16, color: actionColor),
+                const SizedBox(width: 6),
+                Expanded(child: Text(slot, style: _secondary)),
+                if (saved.contains(slot))
+                  const Text('Saved', style: _secondary)
+                else
+                  TextButton.icon(
+                    style: TextButton.styleFrom(
+                      foregroundColor: actionColor,
+                      backgroundColor: accent.withAlpha(18),
+                      textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
+                    ),
+                    icon: const Icon(Icons.swap_horiz, size: 17),
+                    label: const Text('Swap'),
+                    onPressed: busy ? null : () => setState(() {
+                      final choices = options[slot]!;
+                      choices.add(choices.removeAt(0));
+                    }),
+                  ),
+              ],
+            ),
+            Text(recipe.name, style: const TextStyle(
+              fontSize: 17, color: _ink, fontWeight: FontWeight.w500)),
+            const SizedBox(height: 6),
+            for (final entry in recipe.entries)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 3),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(flex: 7, child: Text(entry.food.name, style: _secondary)),
+                    const SizedBox(width: 8),
+                    Flexible(flex: 3, fit: FlexFit.tight, child: Text(
+                      _portion(entry), textAlign: TextAlign.end,
+                      style: _secondary.copyWith(color: _ink))),
+                  ],
+                ),
+              ),
+            const SizedBox(height: 10),
+            Container(
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              decoration: BoxDecoration(
+                color: _surface, borderRadius: BorderRadius.circular(12)),
+              child: LayoutBuilder(builder: (context, bounds) {
+                final columns = bounds.maxWidth >= MediaQuery.textScalerOf(context).scale(12) * 22
+                    ? 4 : 2;
+                Widget metric(String label, String value) => SizedBox(
+                  width: bounds.maxWidth / columns,
+                  child: Column(children: [
+                    Text(value, style: const TextStyle(
+                      fontSize: 14, fontWeight: FontWeight.w500, color: _ink)),
+                    Text(label, style: _secondary.copyWith(fontSize: 12)),
+                  ]),
+                );
+                return Wrap(runSpacing: 8, children: [
+                  metric('kcal', '${m.calories.round()}'),
+                  metric('Protein', '${m.protein.round()}g'),
+                  metric('Carbs', '${m.carbs.round()}g'),
+                  metric('Fat', '${m.fats.round()}g'),
+                ]);
+              }),
+            ),
+            if (existing.contains(slot) && !saved.contains(slot))
+              CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                activeColor: accent,
+                title: Text('Replace saved ${slot.toLowerCase()}', style: _secondary),
+                value: selected.contains(slot),
+                onChanged: busy
+                    ? null
+                    : (value) => setState(() {
+                        if (value == true) {
+                          selected.add(slot);
+                        } else {
+                          selected.remove(slot);
+                        }
+                      }),
+              ),
+          ],
         ),
-      const SizedBox(height: 8),
-      Text(
-        '${m.calories.round()} kcal · ${m.protein.round()}g protein · ${m.carbs.round()}g carbs · ${m.fats.round()}g fat',
-        style: const TextStyle(color: _muted, fontSize: 12),
       ),
-    ];
+    );
+  }
+
+  // Only simplify known catalog measures. Save the original serving multiplier.
+  String _portion(MealEntry entry) {
+    final serving = entry.food.serving;
+    final parts = serving.split(' ');
+    const sizes = {'1/2': .5, '1': 1.0, '3': 3.0, '4': 4.0};
+    final size = sizes[parts.first];
+    if (parts.length != 2 || size == null) return '${entry.quantity} × $serving';
+    final amount = size * entry.quantity;
+    final number = amount % 1 == 0 ? amount.toInt().toString() : amount.toString();
+    final unit = parts.last;
+    final plural = amount > 1 && (unit == 'cup' || unit == 'scoop');
+    return '$number $unit${plural ? "s" : ""}';
   }
 }
