@@ -892,11 +892,12 @@ class _Card extends StatelessWidget {
   );
 }
 
-const _prepSlots = ['Breakfast', 'Dinner'];
+// The meal-pair endpoint still ranks breakfast and dinner. Lunch is ranked locally.
+const _pairedSlots = ['Breakfast', 'Dinner'];
 
 // Rank each recipe at its best half-serving portion against the member's targets.
 List<_MealSuggestion> _prepOptions(String meal, MealMacros target) {
-  double gap(double value, double goal) => goal > 0 ? (value - goal).abs() / goal : 0;
+  double gap(double value, double goal) => (value - goal).abs() / (goal > 0 ? goal : 10);
   double score(_MealSuggestion option) {
     final m = MealMacros.total(option.entries);
     return 2 * gap(m.calories, target.calories) +
@@ -943,7 +944,7 @@ class _PrepButton extends StatelessWidget {
             const Text('Generate Meal Prep', style: TextStyle(
               fontSize: 16, fontWeight: FontWeight.w500, color: _ink)),
             const SizedBox(height: 5),
-            const Text('Choose meals and compare plans',
+            const Text('Breakfast, lunch & dinner',
               style: TextStyle(fontSize: 12, height: 1.35, color: _muted, fontWeight: FontWeight.w400)),
           ]),
         ),
@@ -961,30 +962,35 @@ class _PrepReview extends StatefulWidget {
 }
 
 class _PrepReviewState extends State<_PrepReview> {
-  late final options = {
-    for (final slot in _prepSlots) slot: _prepOptions(slot, widget.data.readTarget(slot)),
-  };
+  final options = <String, List<_MealSuggestion>>{};
+  final targetsForm = GlobalKey<FormState>();
+  late final calorieTarget = _targetField(widget.data.dailyTarget.calories);
+  late final proteinTarget = _targetField(widget.data.dailyTarget.protein);
+  late final carbTarget = _targetField(widget.data.dailyTarget.carbs);
+
+  TextEditingController _targetField(double value) =>
+      TextEditingController(text: value.round().toString());
   late final existing = {
-    for (final slot in _prepSlots)
+    for (final slot in _meals)
       if (widget.data.readMeal(widget.day, slot).isNotEmpty) slot,
   };
-  late final selected = _prepSlots.toSet().difference(existing);
+  final selected = <String>{};
   final saved = <String>{};
   bool busy = false;
   String? error;
 
   int step = 0;
-  int scope = 0;
   int choice = 0;
   bool generating = false;
-  bool paired = false;
   final scroll = ScrollController();
   final picks = <String, _MealSuggestion>{};
 
-  List<String> get slots => scope == 0 ? _prepSlots : [_prepSlots[scope - 1]];
 
   @override
   void dispose() {
+    calorieTarget.dispose();
+    proteinTarget.dispose();
+    carbTarget.dispose();
     scroll.dispose();
     super.dispose();
   }
@@ -1000,19 +1006,29 @@ class _PrepReviewState extends State<_PrepReview> {
   Future<void> advance() async {
     if (busy || generating) return;
     if (step == 0) {
-      if (scope == 0 && !paired) {
-        setState(() => generating = true);
-        await generatePair();
-        if (!mounted) return;
-        paired = true;
+      if (targetsForm.currentState?.validate() != true) return;
+      FocusScope.of(context).unfocus();
+      final calories = double.parse(calorieTarget.text.trim());
+      final protein = double.parse(proteinTarget.text.trim());
+      final carbs = double.parse(carbTarget.text.trim());
+      const share = {'Breakfast': .30, 'Lunch': .35, 'Dinner': .35};
+      for (final meal in _meals) {
+        final fraction = share[meal]!;
+        options[meal] = _prepOptions(meal, MealMacros(
+          calories * fraction, protein * fraction, carbs * fraction,
+          widget.data.readTarget(meal).fats,
+        ));
       }
+      setState(() => generating = true);
+      await generatePair();
+      if (!mounted) return;
       choice = 0;
       showStep(1);
     } else if (step == 1) {
       selected
         ..clear()
-        ..addAll(slots.where((slot) => !existing.contains(slot)));
-      for (final slot in slots) {
+        ..addAll(_meals.where((slot) => !existing.contains(slot)));
+      for (final slot in _meals) {
         picks[slot] = options[slot]![choice];
       }
       showStep(2);
@@ -1033,16 +1049,16 @@ class _PrepReviewState extends State<_PrepReview> {
   Future<void> generatePair() async {
     try {
       final response = await ApiService().post('/api/v1/meal-prep/generate', data: {
-        for (final slot in _prepSlots)
+        for (final slot in _pairedSlots)
           slot: options[slot]!.map((recipe) => recipe.name).toList(),
       }).timeout(const Duration(seconds: 9));
       if (!mounted) return;
       final pair = {
-        for (final slot in _prepSlots)
+        for (final slot in _pairedSlots)
           slot: options[slot]!.firstWhere((recipe) => recipe.name == response.data[slot]),
       };
       setState(() {
-        for (final slot in _prepSlots) {
+        for (final slot in _pairedSlots) {
           final choices = options[slot]!;
           choices.remove(pair[slot]);
           choices.insert(0, pair[slot]!);
@@ -1124,28 +1140,25 @@ class _PrepReviewState extends State<_PrepReview> {
                 letterSpacing: -.5, fontWeight: FontWeight.w500, color: _ink)),
               const SizedBox(height: 7),
               Text([
-                'Which meals would you like to plan? You can still add lunch from Nutrition.',
-                'Portions reflect your meal targets. Compare the totals for the meals shown.',
+                'Set your daily preferences for breakfast, lunch, and dinner.',
+                'Choose a full-day plan. Totals are estimates based on the ingredients and portions.',
                 'Check the ingredients and portions. Saved meals stay unchanged unless you choose to replace them.',
               ][step], style: _secondary),
               const SizedBox(height: 16),
               if (step == 0) ...[
-                for (var i = 0; i < 3; i++)
-                  _choiceCard(
-                    title: ['Breakfast & dinner', 'Breakfast only', 'Dinner only'][i],
-                    selected: scope == i,
-                    onTap: () => setState(() => scope = i),
-                    details: [Text([
-                      'Compare three pairings for the day.',
-                      'Pick a morning meal and leave dinner as it is.',
-                      'Choose an evening meal and keep breakfast as it is.',
-                    ][i], style: _secondary)],
-                  ),
+                Form(
+                  key: targetsForm,
+                  child: Column(children: [
+                    _targetInput(calorieTarget, 'Calories', 'kcal', locked, allowZero: false),
+                    _targetInput(proteinTarget, 'Protein', 'g', locked),
+                    _targetInput(carbTarget, 'Carbs', 'g', locked),
+                  ]),
+                ),
                 if (generating) LinearProgressIndicator(color: accent),
               ] else if (step == 1) ...[
                 for (var i = 0; i < 3; i++) _planCard(i, accent),
               ] else ...[
-                for (final slot in slots) ...[
+                for (final slot in _meals) ...[
                   _mealCard(slot, accent),
                   const SizedBox(height: 12),
                 ],
@@ -1175,6 +1188,31 @@ class _PrepReviewState extends State<_PrepReview> {
     );
   }
 
+  Widget _targetInput(TextEditingController controller, String label, String unit,
+      bool locked, {bool allowZero = true}) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: TextFormField(
+        controller: controller,
+        enabled: !locked,
+        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        decoration: InputDecoration(
+          labelText: label, suffixText: unit, filled: true,
+          fillColor: const Color(0x09000000),
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+        ),
+        validator: (text) {
+          final value = double.tryParse(text?.trim() ?? '');
+          if (value == null || !value.isFinite || value < 0 ||
+              (!allowZero && value == 0)) {
+            return allowZero ? 'Enter zero or a positive number.' : 'Enter a positive number.';
+          }
+          return null;
+        },
+      ),
+    );
+  }
+
   Widget _choiceCard({
     required String title,
     required bool selected,
@@ -1189,7 +1227,11 @@ class _PrepReviewState extends State<_PrepReview> {
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 180),
           padding: const EdgeInsets.all(16),
-          decoration: P2PGlass.choice(context, 18, selected: selected),
+          decoration: P2PGlass.choice(context, 18, selected: selected).copyWith(
+            boxShadow: const [
+              BoxShadow(color: Color(0x26000000), blurRadius: 14, offset: Offset(0, 5)),
+            ],
+          ),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
               Expanded(child: Text(title, style: const TextStyle(
@@ -1207,18 +1249,19 @@ class _PrepReviewState extends State<_PrepReview> {
   );
 
   Widget _planCard(int index, Color accent) {
-    final recipes = [for (final slot in slots) options[slot]![index]];
+    final recipes = [for (final slot in _meals) options[slot]![index]];
     final macros = MealMacros.total([for (final recipe in recipes) ...recipe.entries]);
     return _choiceCard(
-      title: recipes.length == 2 ? 'Breakfast · ${recipes.first.name}' : recipes.first.name,
+      title: 'Plan ${index + 1}',
       selected: choice == index,
       onTap: () => setState(() => choice = index),
       details: [
-        if (recipes.length == 2)
-          Text('Dinner · ${recipes.last.name}', style: _secondary.copyWith(color: _ink))
-        else
-          Text(recipes.first.entries.map((e) => e.food.name).join(' · '), style: _secondary),
-        const SizedBox(height: 12),
+        for (var i = 0; i < recipes.length; i++)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 4),
+            child: Text('${_meals[i]} · ${recipes[i].name}', style: _secondary),
+          ),
+        const SizedBox(height: 8),
         Wrap(spacing: 6, runSpacing: 6, children: [
           for (final label in ['${macros.calories.round()} kcal',
             '${macros.protein.round()}g protein', '${macros.carbs.round()}g carbs',
