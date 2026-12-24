@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'post_composer_style.dart';
 import 'package:pler_to_pler_app/features/community/data/models/user_post_model.dart';
 import 'package:pler_to_pler_app/widgets/pearl_scaffold.dart';
 import 'package:flutter/material.dart';
@@ -151,7 +152,7 @@ class _BoardState extends State<_Board> {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      backgroundColor: Colors.white,
+      backgroundColor: creating ? const Color(0xFFFCFAF9) : Colors.white,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, refresh) {
           Future<void> submit(String action, [_Post? payload]) async {
@@ -216,28 +217,36 @@ class _BoardState extends State<_Board> {
                       children: [
                         Expanded(
                           child: Text(
-                            creating ? 'New discussion' : p!['title'],
-                            style: heading,
+                            creating ? 'Start a discussion' : p!['title'],
+                            style: creating ? heading.copyWith(fontSize: 22) : heading,
                           ),
                         ),
                         CloseButton(onPressed: () => Navigator.pop(ctx)),
                       ],
                     ),
                     if (creating) ...[
-                      DropdownButton<String>(
-                        value: topic,
-                        items: [
-                          for (final c in _categories.skip(1))
-                            DropdownMenuItem(value: c, child: Text(c)),
-                        ],
-                        onChanged: (v) => refresh(() => topic = v!),
+                      const Text('Choose a topic for your question or update.', style: small),
+                      const SizedBox(height: 14),
+                      PostCategoryChoices(
+                        labels: _categories.skip(1).toList(),
+                        icons: _icons.skip(1).toList(),
+                        selected: _categories.indexOf(topic) - 1,
+                        onSelected: sending ? null : (index) => refresh(() => topic = _categories[index + 1]),
                       ),
+                      const SizedBox(height: 16),
                       TextFormField(
                         initialValue: title,
+                        enabled: !sending,
+                        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w400),
                         maxLength: 100,
                         onChanged: (s) => title = s.trim(),
                         decoration: const InputDecoration(
-                          hintText: 'Discussion title',
+                          labelText: 'Title',
+                          hintText: 'Give your discussion a title',
+                          counterStyle: small,
+                          hintStyle: small,
+                          filled: true,
+                          fillColor: Colors.white,
                         ),
                       ),
                     ] else if (p != null) ...[
@@ -299,16 +308,23 @@ class _BoardState extends State<_Board> {
                     if (!loading) ...[
                       TextField(
                         key: ValueKey(serial),
+                        enabled: !sending,
+                        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w400),
                         maxLength: 1600,
                         minLines: 2,
                         maxLines: 6,
                         onChanged: (s) => body = s.trim(),
                         decoration: InputDecoration(
+                          counterStyle: small,
+                          hintStyle: small,
+                          filled: creating,
+                          fillColor: Colors.white,
                           hintText: creating
                               ? 'Share a question or update'
                               : 'Write a reply',
                         ),
                       ),
+                      const SizedBox(height: 10),
                       DecoratedBox(
                         decoration: BoxDecoration(
                           gradient: theme.ctaGradient,
@@ -340,9 +356,9 @@ class _BoardState extends State<_Board> {
                             sending
                                 ? 'Sending…'
                                 : creating
-                                ? 'Post discussion'
+                                ? 'Publish discussion'
                                 : 'Reply',
-                            style: TextStyle(color: theme.textOnGradient),
+                            style: TextStyle(color: theme.textOnGradient, fontSize: 14, fontWeight: FontWeight.w500),
                           ),
                         ),
                       ),

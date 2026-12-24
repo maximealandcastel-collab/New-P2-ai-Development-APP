@@ -1,5 +1,9 @@
 import 'dart:io';
 
+import 'post_composer_style.dart';
+
+import 'package:file_picker/file_picker.dart';
+
 import 'package:pler_to_pler_app/widgets/pearl_scaffold.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
@@ -58,6 +62,10 @@ class _P2PPostComposerState extends State<P2PPostComposer> {
   String? _location;
   String? _workout;
   bool _posting = false;
+  int _topic = 0;
+  static const _topics = ['General', 'Workout', 'Progress', 'Nutrition', 'Mindset'];
+  static const _topicIcons = [Icons.grid_view_rounded, Icons.fitness_center_rounded,
+    Icons.bar_chart_rounded, Icons.apple_outlined, Icons.spa_outlined];
 
   @override
   void dispose() {
@@ -91,31 +99,52 @@ class _P2PPostComposerState extends State<P2PPostComposer> {
 
   Future<void> _pickVideo() async {
     try {
-      // Gallery only: no video camera or live capture path.
       final picked = await _picker.pickVideo(source: ImageSource.gallery);
-      if (picked == null || !mounted) return;
-      final file = File(picked.path);
-      final preview = VideoPlayerController.file(file);
-      try {
-        await preview.initialize();
-      } catch (_) {
-        await preview.dispose();
-        rethrow;
-      }
-      if (!mounted) {
-        await preview.dispose();
-        return;
-      }
-      final previous = _videoPreview;
-      setState(() {
-        _video = file;
-        _photo = null;
-        _videoPreview = preview;
-      });
-      await previous?.dispose();
+      if (picked != null && mounted && !_posting) await _selectVideo(File(picked.path));
     } catch (_) {
-      if (mounted) _message('Video unavailable', 'Please choose an existing video from your library.');
+      if (mounted) _message('Video unavailable', 'Choose an existing video from your library.');
     }
+  }
+
+  Future<void> _pickFile() async {
+    try {
+      final result = await FilePicker.platform.pickFiles(
+        type: FileType.custom, allowedExtensions: ['jpg', 'jpeg', 'png', 'mp4', 'mov'],
+      );
+      final path = result?.files.single.path;
+      if (path == null || !mounted || _posting) return;
+      final file = File(path);
+      if (RegExp(r'\.(mp4|mov)$', caseSensitive: false).hasMatch(path)) {
+        await _selectVideo(file);
+      } else {
+        final previous = _videoPreview;
+        setState(() { _photo = file; _video = null; _videoPreview = null; });
+        await previous?.dispose();
+      }
+    } catch (_) {
+      if (mounted) _message('File unavailable', 'Choose a supported photo or video.');
+    }
+  }
+
+  Future<void> _selectVideo(File file) async {
+    final preview = VideoPlayerController.file(file);
+    try {
+      await preview.initialize();
+    } catch (_) {
+      await preview.dispose();
+      rethrow;
+    }
+    if (!mounted || _posting) {
+      await preview.dispose();
+      return;
+    }
+    final previous = _videoPreview;
+    setState(() {
+      _video = file;
+      _photo = null;
+      _videoPreview = preview;
+    });
+    await previous?.dispose();
   }
 
   Future<void> _editText({required String title, required ValueChanged<String?> save,
@@ -194,12 +223,17 @@ class _P2PPostComposerState extends State<P2PPostComposer> {
       if (_tag != null) '@${_tag!.replaceFirst(RegExp(r'^@'), '')}',
       if (_location != null) 'Location: $_location',
       if (_workout != null) 'Workout: $_workout',
+      if (_topic != 0) '#${_topics[_topic]}',
     ];
     return parts.join('\n');
   }
 
   Future<void> _publish() async {
     if (_posting || (_photo == null && _video == null && _caption.text.trim().isEmpty)) return;
+    if (_postText.length > 1600) {
+      _message('Post is too long', 'Keep text and details within 1,600 characters.');
+      return;
+    }
     setState(() => _posting = true);
     try {
       final file = _video ?? _photo;
@@ -246,7 +280,8 @@ class _P2PPostComposerState extends State<P2PPostComposer> {
     final hasMedia = _photo != null || _video != null;
     final canPost = hasMedia || _caption.text.trim().isNotEmpty;
     return PearlScaffold(
-      arc: PearlArc.middleLeft,
+      arc: PearlArc.upperRight,
+      secondaryArc: PearlArc.lowerLeft,
       backgroundColor: P2PColors.surface,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
@@ -254,7 +289,7 @@ class _P2PPostComposerState extends State<P2PPostComposer> {
         scrolledUnderElevation: 0,
         elevation: 0,
         leading: const BackButton(),
-        title: const Text('Create Post',
+        title: const Text('Community',
             style: TextStyle(fontSize: 15, fontWeight: AppFontWeight.section)),
         centerTitle: true,
       ),
@@ -268,33 +303,35 @@ class _P2PPostComposerState extends State<P2PPostComposer> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    'Share with the Community',
-                    style: TextStyle(
-                      fontSize: 17,
-                      fontWeight: AppFontWeight.section,
-                      color: P2PColors.charcoal,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  const Text(
-                    'Add a photo or video to share your workout, progress, meal, or mindset.',
-                    style: TextStyle(
-                      fontSize: 12,
-                      height: 1.4,
-                      color: P2PColors.secondaryText,
-                    ),
-                  ),
+                  const Text('P2P COMMUNITY', style: TextStyle(
+                    fontSize: 10, letterSpacing: 2.4, color: P2PColors.secondaryText)),
+                  const SizedBox(height: 8),
+                  Text.rich(TextSpan(children: [
+                    const TextSpan(text: 'Create a '),
+                    TextSpan(text: 'Post', style: TextStyle(color: orange)),
+                  ]), style: const TextStyle(fontSize: 26, height: 1.1,
+                    letterSpacing: -.65, fontWeight: FontWeight.w600, color: P2PColors.charcoal)),
+                  const SizedBox(height: 7),
+                  const Text('Share a workout, progress, or fitness moment.',
+                    style: TextStyle(fontSize: 13, color: P2PColors.secondaryText)),
+                  const SizedBox(height: 18),
+                  PostCategoryChoices(labels: _topics, icons: _topicIcons, selected: _topic,
+                    onSelected: _posting ? null : (index) => setState(() => _topic = index)),
                   const SizedBox(height: 16),
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: postComposerSurface(),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                   TextField(
                     controller: _caption,
                     enabled: !_posting,
                     onChanged: (_) => setState(() {}),
-                    maxLength: 280,
+                    maxLength: 1600,
                     maxLines: 6,
                     minLines: 3,
                     style: const TextStyle(fontSize: 14, color: P2PColors.charcoal),
                     decoration: InputDecoration(
+                      counterStyle: const TextStyle(fontSize: 11, fontWeight: FontWeight.w400),
                       hintText: 'What’s on your mind?',
                       hintStyle: const TextStyle(color: P2PColors.tertiaryText, fontSize: 13),
                       filled: true,
@@ -314,19 +351,22 @@ class _P2PPostComposerState extends State<P2PPostComposer> {
                   Row(
                     children: [
                       Expanded(child: _MediaChoice(
-                        label: 'Photos', icon: Icons.photo_library_outlined,
-                        accent: orange, onTap: _posting ? null : () => _pickPhoto(ImageSource.gallery),
+                        label: 'Photo', icon: Icons.photo_outlined,
+                        onTap: _posting ? null : () => _pickPhoto(ImageSource.gallery),
                       )),
                       const SizedBox(width: 8),
                       Expanded(child: _MediaChoice(
                         label: 'Camera', icon: Icons.camera_alt_outlined,
-                        accent: orange, onTap: _posting ? null : () => _pickPhoto(ImageSource.camera),
+                        onTap: _posting ? null : () => _pickPhoto(ImageSource.camera),
                       )),
                       const SizedBox(width: 8),
                       Expanded(child: _MediaChoice(
-                        label: 'Video', icon: Icons.videocam_outlined,
-                        accent: orange, onTap: _posting ? null : _pickVideo,
+                        label: 'Video', icon: Icons.play_circle_outline,
+                        onTap: _posting ? null : _pickVideo,
                       )),
+                      const SizedBox(width: 8),
+                      Expanded(child: _MediaChoice(label: 'File', icon: Icons.description_outlined,
+                        onTap: _posting ? null : _pickFile)),
                     ],
                   ),
                   if (hasMedia) ...[
@@ -365,9 +405,7 @@ class _P2PPostComposerState extends State<P2PPostComposer> {
                           _DetailRow(icon: Icons.fitness_center_outlined,
                             title: 'Add workout', value: _workout, onTap: _chooseWorkout),
                           _DetailRow(icon: Icons.people_outline_rounded,
-                            title: 'Visibility', value: 'Community (Public)',
-                            onTap: () => _message('Public audience',
-                              'Private audience controls are not available for community posts yet.')),
+                            title: 'Visible to all community members', onTap: null),
                         ],
                       ),
                     ),
@@ -378,7 +416,8 @@ class _P2PPostComposerState extends State<P2PPostComposer> {
                     width: double.infinity,
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(P2PRadius.pill),
-                      gradient: tenantTheme?.ctaGradient ?? const LinearGradient(
+                      color: canPost ? null : const Color(0xFF665E59),
+                      gradient: !canPost ? null : tenantTheme?.ctaGradient ?? const LinearGradient(
                         colors: [Color(0xFF191A20), Color(0xFF633119), Color(0xFFD96921)],
                       ),
                       boxShadow: const [BoxShadow(color: Color(0x1BBA5A1B),
@@ -396,7 +435,7 @@ class _P2PPostComposerState extends State<P2PPostComposer> {
                               : Row(mainAxisSize: MainAxisSize.min, children: [
                                   Flexible(
                                     child: Text(
-                                      'Post to Community',
+                                      'Publish to Community',
                                       textAlign: TextAlign.center,
                                       style: TextStyle(
                                         color: canPost ? Colors.white : Colors.white70,
@@ -406,12 +445,14 @@ class _P2PPostComposerState extends State<P2PPostComposer> {
                                     ),
                                   ),
                                   const SizedBox(width: 10),
-                                  Icon(Icons.arrow_forward_rounded,
+                                  Icon(Icons.send_outlined,
                                       color: canPost ? Colors.white : Colors.white60, size: 18),
                                 ]),
                         ),
                       ),
                     ),
+                  ),
+                    ]),
                   ),
                 ],
               ),
@@ -425,10 +466,9 @@ class _P2PPostComposerState extends State<P2PPostComposer> {
 
 class _MediaChoice extends StatelessWidget {
   const _MediaChoice({required this.label, required this.icon,
-      required this.accent, required this.onTap});
+      required this.onTap});
   final String label;
   final IconData icon;
-  final Color accent;
   final VoidCallback? onTap;
 
   @override
@@ -439,15 +479,14 @@ class _MediaChoice extends StatelessWidget {
           onTap: onTap,
           borderRadius: BorderRadius.circular(17),
           child: Container(
-            constraints: const BoxConstraints(minHeight: 88),
+            constraints: const BoxConstraints(minHeight: 64),
             padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
             decoration: BoxDecoration(
               border: Border.all(color: Colors.white70),
               borderRadius: BorderRadius.circular(17),
             ),
             child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-              CircleAvatar(radius: 20, backgroundColor: accent.withValues(alpha: .08),
-                  child: Icon(icon, color: accent, size: 21)),
+              Icon(icon, color: P2PColors.charcoal, size: 21),
               const SizedBox(height: 8),
               Text(label, textAlign: TextAlign.center,
                   style: const TextStyle(fontSize: 11, height: 1.15,
@@ -516,7 +555,7 @@ class _DetailRow extends StatelessWidget {
   final IconData icon;
   final String title;
   final String? value;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) => InkWell(
@@ -535,7 +574,7 @@ class _DetailRow extends StatelessWidget {
                 overflow: TextOverflow.ellipsis, style: const TextStyle(
                   fontSize: 12, color: P2PColors.secondaryText))),
             const SizedBox(width: 8),
-            const Icon(Icons.chevron_right_rounded,
+            if (onTap != null) const Icon(Icons.chevron_right_rounded,
                 size: 19, color: P2PColors.secondaryText),
           ]),
         ),
