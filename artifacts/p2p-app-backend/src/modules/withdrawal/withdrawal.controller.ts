@@ -89,24 +89,25 @@ export const requestWithdrawalController = async (
       additionalNote,
     } = req.body;
 
-    if (!requestedAmountCents || requestedAmountCents <= 0) {
+    if (!Number.isSafeInteger(requestedAmountCents) || requestedAmountCents <= 0) {
       res.status(400).json({
         success: false,
         message: "requestedAmountCents is required and must be greater than 0",
       });
       return;
     }
-    if (!withdrawalMethod) {
+    if (withdrawalMethod !== "paypal" && withdrawalMethod !== "bank_transfer") {
       res.status(400).json({
         success: false,
         message: "withdrawalMethod is required (paypal, bank_transfer)",
       });
       return;
     }
-    if (!paymentEmail || paymentEmail.trim() === "") {
+    if (typeof paymentEmail !== "string" || paymentEmail.length > 254 ||
+        !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(paymentEmail.trim())) {
       res.status(400).json({
         success: false,
-        message: "paymentEmail is required",
+        message: "A valid payout email is required",
       });
       return;
     }
