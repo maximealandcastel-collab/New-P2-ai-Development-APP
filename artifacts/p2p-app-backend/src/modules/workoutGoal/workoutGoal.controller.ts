@@ -17,6 +17,7 @@ import {
   generateSelectedWorkoutProgram,
   generateWorkoutSplits,
 } from "./workoutProgram.service";
+import { WorkoutEligibilityError } from "./workoutEligibility";
 import { JwtPayloadWithUser } from "../../middlewares/userVerification";
 
 const workoutTraceId = (req: Request): string => {
@@ -163,6 +164,8 @@ export const generatePlan = async (
     const status =
       err.message.includes("already in progress")
         ? 409
+        : err instanceof WorkoutEligibilityError
+        ? 400
         : err.message === "Invalid workout ID" ||
       err.message === "Workout not found" ||
       err.message.includes("No subscribed trainer") ||
@@ -214,6 +217,8 @@ export const generateSplits = async (
     const status =
       err.message.includes("already in progress")
         ? 409
+        : err instanceof WorkoutEligibilityError
+        ? 400
         :
       err.message === "Invalid workout ID" ||
       err.message === "Workout not found" ||
@@ -282,6 +287,8 @@ export const generateProgram = async (
     const status =
       err.message.includes("already in progress")
         ? 409
+        : err instanceof WorkoutEligibilityError
+        ? 400
         :
       err.message === "Invalid workout ID" ||
       err.message === "Workout not found" ||

@@ -380,6 +380,7 @@ class _WorkoutFinderFlowState extends State<WorkoutFinderFlow> {
         );
       case 6:
         return _SplitLoadingStep(
+          onEdit: _back,
           payload: _workoutPayload,
           existingWorkoutId: _workoutId,
           onWorkoutCreated: (workoutId) => _workoutId = workoutId,
@@ -415,6 +416,7 @@ class _WorkoutFinderFlowState extends State<WorkoutFinderFlow> {
         );
       case 8:
         return _ProgramLoadingStep(
+          onEdit: _back,
           workoutId: _workoutId!,
           selectedSplitId: _selectedSplitId!,
           onLoadingChanged: (loading) {
@@ -1038,6 +1040,7 @@ class _SplitLoadingStep extends StatefulWidget {
   final Map<String, dynamic> payload;
   final String? existingWorkoutId;
   final ValueChanged<String> onWorkoutCreated;
+  final VoidCallback onEdit;
   final ValueChanged<bool> onLoadingChanged;
   final void Function(String workoutId, List<Map<String, dynamic>> options)
       onLoaded;
@@ -1046,6 +1049,7 @@ class _SplitLoadingStep extends StatefulWidget {
     required this.payload,
     required this.existingWorkoutId,
     required this.onWorkoutCreated,
+    required this.onEdit,
     required this.onLoadingChanged,
     required this.onLoaded,
   });
@@ -1232,7 +1236,7 @@ class _SplitLoadingStepState extends State<_SplitLoadingStep> {
   @override
   Widget build(BuildContext context) {
     if (!_isLoading && _error != null) {
-      return _GenerationError(message: _error!, onRetry: _generateSplits);
+      return _GenerationError(message: _error!, onRetry: _generateSplits, onEdit: widget.onEdit, editLabel: 'Edit preferences');
     }
     final progress =
         (0.22 + (_phaseIndex * 0.14)).clamp(0.22, 0.94).toDouble();
@@ -1514,11 +1518,13 @@ class _SplitChip extends StatelessWidget {
 class _ProgramLoadingStep extends StatefulWidget {
   final String workoutId;
   final String selectedSplitId;
+  final VoidCallback onEdit;
   final ValueChanged<bool> onLoadingChanged;
 
   const _ProgramLoadingStep({
     required this.workoutId,
     required this.selectedSplitId,
+    required this.onEdit,
     required this.onLoadingChanged,
   });
 
@@ -1563,6 +1569,7 @@ class _ProgramLoadingStepState extends State<_ProgramLoadingStep> {
     if (!_isLoading) {
       setState(() {
         _isLoading = true;
+        _phaseIndex = 0;
         _error = null;
       });
     }
@@ -1577,20 +1584,44 @@ class _ProgramLoadingStepState extends State<_ProgramLoadingStep> {
         ApiUrls.workoutProgram(widget.workoutId),
         {'selectedSplitId': widget.selectedSplitId},
         traceId: traceId,
-      ).timeout(const Duration(seconds: 45));
+      );
       _logWorkoutHandoff(traceId, 'response_received', {
         'stage': 'program',
         'statusCode': response.statusCode,
         'bodyType': response.body.runtimeType.toString(),
       });
-      if (response.statusCode != 200) {
-        throw _responseFailure(
-          response,
-          'program_request_failed',
-          "We couldn't generate your workout program. Please try again.",
-        );
+      if (!mounted) return;
+      final status = response.statusCode ?? 0;
+      var data = status == 200 ? _asStringMap(_asStringMap(response.body)?['data']) : null;
+      if (status == 0 || status == 408 || status == 409 || status >= 500 ||
+          (status == 200 && (data?['program'] is! Map || data?['aiPlan'] is! Map))) {
+        // A lost response can arrive after the server has committed the plan.
+        // Only recover the same workout and selected split. Never repeat the POST here.
+        try {
+          final lookup = await ApiClient.getData(ApiUrls.workoutById(widget.workoutId))
+              .timeout(const Duration(seconds: 8));
+          if (!mounted) return;
+          final saved = _asStringMap(_asStringMap(lookup.body)?['data']);
+          if (lookup.statusCode == 200 && saved != null &&
+              saved['_id']?.toString() == widget.workoutId &&
+              _asStringMap(saved['selectedSplit'])?['id'] == widget.selectedSplitId &&
+              saved['weeklyProgram'] is Map && saved['aiPlan'] is Map) {
+            data = {
+              'workoutId': widget.workoutId,
+              'selectedSplit': saved['selectedSplit'],
+              'program': saved['weeklyProgram'],
+              'aiPlan': saved['aiPlan'],
+            };
+          }
+        } catch (_) {
+          if (!mounted) return;
+          _logWorkoutHandoff(traceId, 'recovery_unavailable');
+        }
       }
-      final data = _asStringMap(_asStringMap(response.body)?['data']);
+      if (status != 200 && data == null) {
+        throw _responseFailure(response, 'program_request_failed',
+          'We couldn’t load your program. Try again or choose a different split.');
+      }
       final program = _asStringMap(data?['program']);
       final workouts = program?['workouts'];
       final hasCompleteWorkouts = workouts is List &&
@@ -1656,7 +1687,7 @@ class _ProgramLoadingStepState extends State<_ProgramLoadingStep> {
   @override
   Widget build(BuildContext context) {
     if (!_isLoading && _error != null) {
-      return _GenerationError(message: _error!, onRetry: _generateProgram);
+      return _GenerationError(message: _error!, onRetry: _generateProgram, onEdit: widget.onEdit, editLabel: 'Choose another split');
     }
     final progress =
         (0.24 + (_phaseIndex * 0.17)).clamp(0.24, 0.94).toDouble();
@@ -2002,12 +2033,16 @@ class _GenerationError extends StatelessWidget {
   final String message;
   final VoidCallback onRetry;
 
-  const _GenerationError({required this.message, required this.onRetry});
+  final VoidCallback onEdit;
+  final String editLabel;
+  const _GenerationError({required this.message, required this.onRetry,
+    required this.onEdit, required this.editLabel});
 
   @override
   Widget build(BuildContext context) {
+    final parts = message.split('\nReference: ');
     return Center(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: EdgeInsets.all(24.w),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -2015,9 +2050,9 @@ class _GenerationError extends StatelessWidget {
             Icon(Icons.refresh_rounded, size: 46.sp, color: BrandColors.of(context).primary),
             SizedBox(height: 16.h),
             Text(
-              message,
+              parts.first,
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 16.sp, color: Colors.black87, height: 1.45),
+              style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w400, color: Colors.black87, height: 1.45),
             ),
             SizedBox(height: 20.h),
             SizedBox(
@@ -2039,6 +2074,11 @@ class _GenerationError extends StatelessWidget {
                 ),
               ),
             ),
+            TextButton(onPressed: onEdit, child: Text(editLabel)),
+            if (parts.length > 1)
+              SelectableText('Reference: ${parts.last}', textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 11, color: Colors.black54,
+                  fontWeight: FontWeight.w400)),
           ],
         ),
       ),

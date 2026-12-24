@@ -152,10 +152,8 @@ class _MealPlanScreenState extends State<MealPlanScreen> {
   Future<void> _generate() async {
     final data = store;
     if (data == null) return;
-    final saved = await showModalBottomSheet<bool>(
-      context: context, isScrollControlled: true, useSafeArea: true,
-      enableDrag: false, isDismissible: false, backgroundColor: Colors.transparent,
-      builder: (_) => _PrepReview(data, date),
+    final saved = await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(builder: (_) => _PrepReview(data, date)),
     );
     if (!mounted) return;
     setState(() {
@@ -198,7 +196,7 @@ class _MealPlanScreenState extends State<MealPlanScreen> {
       appBar: AppBar(
         backgroundColor: Colors.white,
         surfaceTintColor: Colors.white,
-        title: const Text('Nutrition', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w600)),
+        title: const Text('Nutrition', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w500)),
         actions: [TextButton.icon(
           icon: const Icon(Icons.calendar_today_outlined, size: 16),
           label: Text(DateFormat('MMM d').format(date)),
@@ -271,18 +269,18 @@ class _MealPlanScreenState extends State<MealPlanScreen> {
           },
         )),
         const SizedBox(height: 8),
-        const _ConsistencyBanner(),
+
         ],
         const SizedBox(height: 24),
         if (dashboardTab == 2) const Text('Your totals update as you save meals for this day.',
           style: TextStyle(color: _muted, fontSize: 12)),
         const SizedBox(height: 8),
-        const Text('Meal prep', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w600, color: _ink)),
+        const Text('Meal prep', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w500, color: _ink)),
         const SizedBox(height: 3),
         const Text('Plan your meals, hit your macros.', style: TextStyle(color: _muted, fontSize: 12)),
         const SizedBox(height: 16),
         for (final meal in _meals)
-          Padding(padding: const EdgeInsets.only(bottom: 10), child: _Card(child: ListTile(
+          Padding(padding: const EdgeInsets.only(bottom: 10), child: DecoratedBox(decoration: P2PGlass.choice(context, 18), child: ListTile(
             onTap: () => _open(meal),
             contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
             leading: _FoodThumbnail(asset: _mealPhoto(meal), size: 52),
@@ -768,30 +766,6 @@ class _DailyMacroSummary extends StatelessWidget {
   }
 }
 
-class _ConsistencyBanner extends StatelessWidget {
-  const _ConsistencyBanner();
-
-  @override
-  Widget build(BuildContext context) => Container(
-    width: double.infinity,
-    padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 17),
-    decoration: BoxDecoration(
-      gradient: const LinearGradient(colors: [Color(0xFF1D222B), Color(0xFF343743)]),
-      borderRadius: BorderRadius.circular(15)),
-    child: Row(children: [
-      const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('CONSISTENCY BUILDS RESULTS', maxLines: 2,
-          style: TextStyle(fontSize: 12, color: Colors.white,
-            fontWeight: FontWeight.w600, letterSpacing: 1)),
-        SizedBox(height: 5),
-        Text('Track. Fuel. Perform.', style: TextStyle(fontSize: 11, color: Color(0xFFB5BAC5))),
-      ])),
-      const SizedBox(width: 8),
-      Icon(Icons.bar_chart_rounded, color: _orange.withOpacity(.9), size: 23),
-    ]),
-  );
-}
-
 class _SectionTabs extends StatelessWidget {
   const _SectionTabs({required this.labels, required this.selected, required this.onChanged});
   final List<String> labels;
@@ -952,96 +926,27 @@ class _PrepButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final accent = TenantBrandService.to.activeBrand?.primaryColor ?? _orange;
-    const charcoal = Color(0xff211b19);
-    return Material(
-      color: charcoal,
-      borderRadius: BorderRadius.circular(20),
-      clipBehavior: Clip.antiAlias,
-      elevation: 6,
-      shadowColor: accent.withOpacity(.5),
-      child: Stack(
-        children: [
-          Positioned.fill(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [
-                    Color.lerp(charcoal, accent, .6)!,
-                    charcoal,
-                    charcoal,
-                    Color.lerp(charcoal, accent, .72)!,
-                  ],
-                  stops: const [0, .31, .72, 1],
-                ),
-              ),
-            ),
-          ),
-          Positioned(
-            top: -14,
-            right: -6,
-            child: ShaderMask(
-              blendMode: BlendMode.dstIn,
-              shaderCallback: (rect) => const RadialGradient(
-                radius: .56,
-                colors: [Colors.white, Colors.white, Colors.transparent],
-                stops: [0, .55, 1],
-              ).createShader(rect),
-              child: Image.asset(
-                'assets/images/meal_food/chicken_breast.jpg',
-                width: 108,
-                height: 88,
-                fit: BoxFit.cover,
-              ),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 18, 12, 14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Icon(Icons.auto_awesome, color: Color(0xffffb133), size: 26),
-                const SizedBox(height: 14),
-                Row(
-                  children: [
-                    const Expanded(
-                      child: Text(
-                        'Generate\nMeal Prep',
-                        style: TextStyle(
-                          fontSize: 16,
-                          height: 1.18,
-                          fontWeight: FontWeight.w700,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ),
-                    CircleAvatar(
-                      radius: 17,
-                      backgroundColor: accent,
-                      child: const Icon(Icons.arrow_forward_rounded, color: Colors.white, size: 21),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                const Text(
-                  'Breakfast & dinner',
-                  style: TextStyle(color: Colors.white70, fontSize: 12),
-                ),
-              ],
-            ),
-          ),
-          Positioned.fill(
-            child: Material(
-              color: Colors.transparent,
-              child: Semantics(
-                button: true,
-                label: 'Generate breakfast and dinner',
-                child: InkWell(onTap: onTap),
-              ),
-            ),
-          ),
-        ],
+    return Semantics(
+      button: true,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(18),
+        child: Container(
+          decoration: P2PGlass.choice(context, 18, selected: true),
+          padding: const EdgeInsets.all(16),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+              Icon(Icons.restaurant_rounded, color: accent, size: 21),
+              Icon(Icons.arrow_forward_rounded, color: accent, size: 20),
+            ]),
+            const SizedBox(height: 14),
+            const Text('Generate Meal Prep', style: TextStyle(
+              fontSize: 16, fontWeight: FontWeight.w500, color: _ink)),
+            const SizedBox(height: 5),
+            const Text('Choose meals and compare plans',
+              style: TextStyle(fontSize: 12, height: 1.35, color: _muted, fontWeight: FontWeight.w400)),
+          ]),
+        ),
       ),
     );
   }
@@ -1068,12 +973,61 @@ class _PrepReviewState extends State<_PrepReview> {
   bool busy = false;
   String? error;
 
-  bool generating = true;
+  int step = 0;
+  int scope = 0;
+  int choice = 0;
+  bool generating = false;
+  bool paired = false;
+  final scroll = ScrollController();
+  final picks = <String, _MealSuggestion>{};
+
+  List<String> get slots => scope == 0 ? _prepSlots : [_prepSlots[scope - 1]];
 
   @override
-  void initState() {
-    super.initState();
-    generatePair();
+  void dispose() {
+    scroll.dispose();
+    super.dispose();
+  }
+
+  void showStep(int next) {
+    if (scroll.hasClients) scroll.jumpTo(0);
+    setState(() {
+      error = null;
+      step = next;
+    });
+  }
+
+  Future<void> advance() async {
+    if (busy || generating) return;
+    if (step == 0) {
+      if (scope == 0 && !paired) {
+        setState(() => generating = true);
+        await generatePair();
+        if (!mounted) return;
+        paired = true;
+      }
+      choice = 0;
+      showStep(1);
+    } else if (step == 1) {
+      selected
+        ..clear()
+        ..addAll(slots.where((slot) => !existing.contains(slot)));
+      for (final slot in slots) {
+        picks[slot] = options[slot]![choice];
+      }
+      showStep(2);
+    } else {
+      await save();
+    }
+  }
+
+  void back() {
+    if (busy || generating) return;
+    if (step > 0 && saved.isEmpty) {
+      showStep(step - 1);
+    } else {
+      Navigator.pop(context, saved.isNotEmpty);
+    }
   }
 
   Future<void> generatePair() async {
@@ -1110,7 +1064,7 @@ class _PrepReviewState extends State<_PrepReview> {
     for (final slot in selected.toList()) {
       try {
         if (ProfileController.to.userData?.sId != widget.data.accountId ||
-            !await widget.data.saveMeal(widget.day, slot, options[slot]!.first.entries)) {
+            !await widget.data.saveMeal(widget.day, slot, picks[slot]!.entries)) {
           throw StateError('Save failed');
         }
         saved.add(slot);
@@ -1130,94 +1084,153 @@ class _PrepReviewState extends State<_PrepReview> {
   @override
   Widget build(BuildContext context) {
     final accent = TenantBrandService.to.activeBrand?.primaryColor ?? _orange;
-    return PopScope(
-      canPop: !busy,
-      child: Container(
-        clipBehavior: Clip.antiAlias,
-        decoration: BoxDecoration(
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
-          gradient: RadialGradient(
-            center: Alignment.topRight,
-            radius: .78,
-            colors: [Color.alphaBlend(accent.withAlpha(32), Colors.white),
-              const Color(0xFFFAFAFC), const Color(0xFFEFEFF5)],
+    final locked = busy || generating;
+    final canExit = step == 0 || saved.isNotEmpty;
+    final titles = ['Plan your meals', 'Choose your meal plan', 'Review your meals'];
+    final action = step == 0 ? 'Show meal plans' : step == 1 ? 'Review this plan'
+        : busy ? 'Saving…' : selected.length == 1 ? 'Save ${selected.single}' : 'Save meal prep';
+    return PopScope<bool>(
+      canPop: !locked && canExit,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && !locked && !canExit) back();
+      },
+      child: PearlScaffold(
+        body: SafeArea(child: Column(children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 8, 16, 4),
+            child: Row(children: [
+              IconButton(
+                tooltip: canExit ? 'Close' : 'Back',
+                onPressed: locked ? null : back,
+                icon: Icon(canExit ? Icons.close_rounded : Icons.arrow_back_ios_new, size: 19),
+              ),
+              for (var i = 0; i < 3; i++)
+                Expanded(child: Container(
+                  height: 4,
+                  margin: const EdgeInsets.symmetric(horizontal: 3),
+                  decoration: BoxDecoration(
+                    color: i <= step ? accent : const Color(0xFFE1E1E7),
+                    borderRadius: BorderRadius.circular(8)),
+                )),
+              const SizedBox(width: 12),
+              Text(DateFormat('MMM d').format(widget.day), style: _secondary),
+            ]),
           ),
-        ),
-        child: SafeArea(
-          top: false,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+          Expanded(child: ListView(
+            controller: scroll,
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
             children: [
-              Flexible(
-                child: ListView(
-                  shrinkWrap: true,
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Wrap(
-                            spacing: 12,
-                            crossAxisAlignment: WrapCrossAlignment.center,
-                            children: [
-                              const Text('Meal prep', style: TextStyle(
-                                fontSize: 21, fontWeight: FontWeight.w500, color: _ink)),
-                              Text(DateFormat('EEE, MMM d').format(widget.day),
-                                style: _secondary),
-                            ],
-                          ),
-                        ),
-                        IconButton(
-                          tooltip: 'Close',
-                          onPressed: busy ? null : () => Navigator.pop(context),
-                          icon: const Icon(Icons.close_rounded, size: 21),
-                        ),
-                      ],
-                    ),
-                    if (generating) ...[
-                      const SizedBox(height: 24),
-                      Center(child: CircularProgressIndicator(color: accent, strokeWidth: 2)),
-                      const SizedBox(height: 14),
-                      const Text('Preparing your meals…', textAlign: TextAlign.center,
-                        style: _secondary),
-                      const SizedBox(height: 24),
-                    ] else
-                      const Text('Review portions or swap a meal before saving.',
-                        style: _secondary),
-                    if (!generating)
-                    for (final slot in _prepSlots) ...[
-                      const SizedBox(height: 12),
-                      _mealCard(slot, accent),
-                    ],
-                  ],
-                ),
-              ),
-              if (error != null)
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: Text(error!, style: const TextStyle(color: Colors.red)),
-                ),
-              if (!generating)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
-                child: FilledButton(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: accent,
-                    foregroundColor: ThemeData.estimateBrightnessForColor(accent) == Brightness.light
-                        ? _ink : Colors.white,
-                    minimumSize: const Size(0, 50),
-                    textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500),
+              Text(titles[step], style: const TextStyle(fontSize: 21,
+                letterSpacing: -.5, fontWeight: FontWeight.w500, color: _ink)),
+              const SizedBox(height: 7),
+              Text([
+                'Which meals would you like to plan? You can still add lunch from Nutrition.',
+                'Portions reflect your meal targets. Compare the totals for the meals shown.',
+                'Check the ingredients and portions. Saved meals stay unchanged unless you choose to replace them.',
+              ][step], style: _secondary),
+              const SizedBox(height: 16),
+              if (step == 0) ...[
+                for (var i = 0; i < 3; i++)
+                  _choiceCard(
+                    title: ['Breakfast & dinner', 'Breakfast only', 'Dinner only'][i],
+                    selected: scope == i,
+                    onTap: () => setState(() => scope = i),
+                    details: [Text([
+                      'Compare three pairings for the day.',
+                      'Pick a morning meal and leave dinner as it is.',
+                      'Choose an evening meal and keep breakfast as it is.',
+                    ][i], style: _secondary)],
                   ),
-                  onPressed: busy || generating || selected.isEmpty ? null : save,
-                  child: Text(busy ? 'Saving…' : selected.length == 1
-                      ? 'Save ${selected.single}' : 'Save meal prep'),
-                ),
-              ),
+                if (generating) LinearProgressIndicator(color: accent),
+              ] else if (step == 1) ...[
+                for (var i = 0; i < 3; i++) _planCard(i, accent),
+              ] else ...[
+                for (final slot in slots) ...[
+                  _mealCard(slot, accent),
+                  const SizedBox(height: 12),
+                ],
+                if (selected.isEmpty && !busy)
+                  const Text('Select a meal to replace before saving.', style: _secondary),
+              ],
             ],
+          )),
+          if (error != null) Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Text(error!, style: const TextStyle(color: Colors.red))),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 14),
+            child: SizedBox(width: double.infinity, child: FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: accent,
+                foregroundColor: ThemeData.estimateBrightnessForColor(accent) == Brightness.light
+                    ? _ink : Colors.white,
+                minimumSize: const Size(0, 50),
+                textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500)),
+              onPressed: locked || (step == 2 && selected.isEmpty) ? null : advance,
+              child: Text(generating ? 'Preparing meals…' : action),
+            )),
           ),
+        ])),
+      ),
+    );
+  }
+
+  Widget _choiceCard({
+    required String title,
+    required bool selected,
+    required VoidCallback onTap,
+    required List<Widget> details,
+  }) => Padding(
+    padding: const EdgeInsets.only(bottom: 12),
+    child: Semantics(
+      button: true, selected: selected,
+      child: GestureDetector(
+        onTap: generating ? null : onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          padding: const EdgeInsets.all(16),
+          decoration: P2PGlass.choice(context, 18, selected: selected),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              Expanded(child: Text(title, style: const TextStyle(
+                fontSize: 16, fontWeight: FontWeight.w500, color: _ink))),
+              const SizedBox(width: 8),
+              Icon(selected ? Icons.radio_button_checked : Icons.radio_button_unchecked,
+                size: 20, color: selected ? Theme.of(context).colorScheme.primary : _muted),
+            ]),
+            const SizedBox(height: 8),
+            ...details,
+          ]),
         ),
       ),
+    ),
+  );
+
+  Widget _planCard(int index, Color accent) {
+    final recipes = [for (final slot in slots) options[slot]![index]];
+    final macros = MealMacros.total([for (final recipe in recipes) ...recipe.entries]);
+    return _choiceCard(
+      title: recipes.length == 2 ? 'Breakfast · ${recipes.first.name}' : recipes.first.name,
+      selected: choice == index,
+      onTap: () => setState(() => choice = index),
+      details: [
+        if (recipes.length == 2)
+          Text('Dinner · ${recipes.last.name}', style: _secondary.copyWith(color: _ink))
+        else
+          Text(recipes.first.entries.map((e) => e.food.name).join(' · '), style: _secondary),
+        const SizedBox(height: 12),
+        Wrap(spacing: 6, runSpacing: 6, children: [
+          for (final label in ['${macros.calories.round()} kcal',
+            '${macros.protein.round()}g protein', '${macros.carbs.round()}g carbs',
+            '${macros.fats.round()}g fat'])
+            Container(
+              decoration: BoxDecoration(color: accent.withAlpha(24),
+                borderRadius: BorderRadius.circular(20)),
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+              child: Text(label, style: const TextStyle(fontSize: 12,
+                color: _ink, fontWeight: FontWeight.w400))),
+        ]),
+      ],
     );
   }
 
@@ -1225,10 +1238,11 @@ class _PrepReviewState extends State<_PrepReview> {
     fontSize: 13, height: 1.35, fontWeight: FontWeight.w400, color: Color(0xFF595F6D));
 
   Widget _mealCard(String slot, Color accent) {
-    final recipe = options[slot]!.first;
+    final recipe = picks[slot]!;
     final m = MealMacros.total(recipe.entries);
     final actionColor = Color.alphaBlend(Colors.black38, accent);
-    return _Card(
+    return DecoratedBox(
+      decoration: P2PGlass.choice(context, 18),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(14, 4, 14, 14),
         child: Column(
@@ -1253,7 +1267,7 @@ class _PrepReviewState extends State<_PrepReview> {
                     label: const Text('Swap'),
                     onPressed: busy || generating ? null : () => setState(() {
                       final choices = options[slot]!;
-                      choices.add(choices.removeAt(0));
+                      picks[slot] = choices[(choices.indexOf(recipe) + 1) % choices.length];
                     }),
                   ),
               ],

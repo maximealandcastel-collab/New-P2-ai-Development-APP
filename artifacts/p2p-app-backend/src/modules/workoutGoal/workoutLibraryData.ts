@@ -256,7 +256,7 @@ export const WORKOUT_LIBRARY_DATA = [
     "id": "fedb:Flutter_Kicks",
     "name": "Flutter Kicks",
     "muscleGroup": "glutes",
-    "equipment": "bodyweight_only",
+    "equipment": "bench",
     "trainingStyles": [
       "calisthenics",
       "functional_training"
@@ -782,7 +782,7 @@ export const WORKOUT_LIBRARY_DATA = [
     "id": "uploaded:gym:inverted_row",
     "name": "Bodyweight Inverted Row",
     "muscleGroup": "back",
-    "equipment": "bodyweight_only",
+    "equipment": "pull_up_bar",
     "trainingStyles": ["calisthenics", "functional_training"],
     "instructions": [
       "Lie beneath a secure fixed horizontal bar and grasp it with an overhand grip.",

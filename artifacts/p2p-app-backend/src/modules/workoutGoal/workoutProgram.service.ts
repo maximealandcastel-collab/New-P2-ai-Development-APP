@@ -25,6 +25,7 @@ import {
 } from "../../services/ai.service";
 import { resolveWorkoutTrainer } from "./workoutTrainerResolver";
 import { WORKOUT_LIBRARY_DATA } from "./workoutLibraryData";
+import { equipmentAvailable, WorkoutEligibilityError } from "./workoutEligibility";
 import {
   buildStyleSchedules,
   exerciseMatchesStyle,
@@ -876,16 +877,10 @@ const filterLibraryForPreferences = (
   if (preferences.trainingStyles?.includes("rehabilitation")) {
     throw new Error("Rehabilitation requires an individually reviewed program; automatic generation is unavailable.");
   }
-  const selected = preferences.equipment_availablity.map(normalizedToken);
   const excluded = new Set(
     (preferences.excludedExercises || []).map((name) => normalizedToken(name)),
   );
   const styles = preferences.trainingStyles || [];
-  const noEquipment = selected.some((item) =>
-    ["no_equipment", "bodyweight_only"].includes(item),
-  );
-  const unrestricted = selected.includes("others") || selected.includes("full_gym");
-
   const allowed = exercises.filter((exercise) => {
     if (styles.length && !styles.some((style) => exerciseMatchesStyle(exercise, style))) {
       return false;
@@ -905,17 +900,7 @@ const filterLibraryForPreferences = (
     ) {
       return false;
     }
-    const equipment = normalizedToken(exercise.equipment);
-    if (!equipment) return true;
-    if (unrestricted) return true;
-    if (noEquipment) {
-      return ["bodyweight", "bodyweight_only", "none", "no_equipment"].some(
-        (token) => equipment.includes(token),
-      );
-    }
-    return selected.some(
-      (token) => equipment.includes(token) || token.includes(equipment),
-    );
+    return equipmentAvailable(exercise.equipment, preferences.equipment_availablity);
   });
 
   requireStyleCoverage(allowed, styles);
@@ -1280,6 +1265,36 @@ Return exactly:
   };
 };
 
+// Every error raised by these pure planner checks is a user-actionable refusal.
+const asEligibility = <T>(check: () => T): T => {
+  try {
+    return check();
+  } catch (error) {
+    if (error instanceof Error && error.constructor === Error) {
+      throw new WorkoutEligibilityError(error.message);
+    }
+    throw error;
+  }
+};
+
+/** Shared by splits and programs, so splits are only offered when they can be built. */
+const loadEligibleLibrary = async (
+  context: GenerationContext,
+  preferences: IWorkoutPreferenceSnapshot,
+): Promise<LibraryExercise[]> => {
+  const approvedLibrary = await loadApprovedLibrary(
+    context.trainer._id as Types.ObjectId,
+    !context.user.subscribedTrainer &&
+      (context.user.role === "trainer" || context.user.role === "admin"),
+  );
+  return asEligibility(() => {
+    const eligible = filterLibraryForPreferences(approvedLibrary, preferences);
+    // Dry run: also proves every training day can be filled without AI.
+    buildFallbackProgram(preferences, buildFallbackSplits(preferences)[0], eligible);
+    return eligible;
+  });
+};
+
 export const generateWorkoutSplits = async (
   userId: string,
   workoutId: string,
@@ -1310,6 +1325,8 @@ export const generateWorkoutSplits = async (
         splitOptions: context.workout.splitOptions,
       };
     }
+
+    await loadEligibleLibrary(context, preferences);
 
     const recentSplitSignatures = await getRecentSplitSignatures(
       userId,
@@ -1402,7 +1419,7 @@ export const generateSelectedWorkoutProgram = async (
   try {
     const context = await getGenerationContext(userId, workoutId);
     const preferences = buildPreferenceSnapshot(context);
-    resolveAutomatedSafetyPolicy(preferences);
+    asEligibility(() => resolveAutomatedSafetyPolicy(preferences));
     const selectedSplit = (context.workout.splitOptions || []).find(
       (option) => option.id === selectedSplitId,
     );
@@ -1433,6 +1450,9 @@ export const generateSelectedWorkoutProgram = async (
       };
     }
 
+    // Refuse before claiming a lease when the request cannot be built.
+    const eligibleLibrary = await loadEligibleLibrary(context, preferences);
+
     leaseId = await claimGenerationLease(
       userId,
       workoutId,
@@ -1457,15 +1477,6 @@ export const generateSelectedWorkoutProgram = async (
       };
     }
 
-    const approvedLibrary = await loadApprovedLibrary(
-      context.trainer._id as Types.ObjectId,
-      !context.user.subscribedTrainer &&
-        (context.user.role === "trainer" || context.user.role === "admin"),
-    );
-    const eligibleLibrary = filterLibraryForPreferences(
-      approvedLibrary,
-      preferences,
-    );
     const prompts = buildProgramPrompt(
       preferences,
       selectedSplit,
