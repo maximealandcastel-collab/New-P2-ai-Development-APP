@@ -8,7 +8,6 @@ import 'package:pler_to_pler_app/core/enums/loading_state.dart';
 import 'package:pler_to_pler_app/core/routes/app_routes.dart';
 import 'package:pler_to_pler_app/core/themes/brand_colors.dart';
 import 'package:pler_to_pler_app/core/themes/p2p_design_tokens.dart';
-import 'package:pler_to_pler_app/features/gyms/presentation/widgets/gym_brand_mesh.dart';
 import 'package:pler_to_pler_app/core/utils/assets.gen.dart';
 // import 'package:pler_to_pler_app/core/utils/helpers/toast_message_helper.dart';
 import 'package:pler_to_pler_app/features/authentication/presentation/controllers/login_controller.dart';
@@ -46,8 +45,6 @@ class _GymGatewayScreenState extends State<GymGatewayScreen> {
             _buildRoleToggle(),
             SizedBox(height: 22.h),
             _buildCredentialLogin(),
-            SizedBox(height: 24.h),
-            _buildAdminActions(),
             SizedBox(height: 24.h),
           ],
         ),
@@ -163,94 +160,52 @@ class _GymGatewayScreenState extends State<GymGatewayScreen> {
 
   Widget _buildClaimGymCard() {
     final primary = BrandColors.of(context).primary;
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(14.r),
-        onTap: () => Get.to(() => const GymApplicationScreen()),
-        child: Ink(
-          padding: EdgeInsets.symmetric(horizontal: 13.w, vertical: 12.h),
-          decoration: BoxDecoration(
-            gradient: GymBrandMesh.surface(Colors.white, primary),
-            borderRadius: BorderRadius.circular(14.r),
-            border: Border.all(color: const Color(0xFFFFE2D2)),
-          ),
-          child: Row(
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: P2PGlass.reportCard(context, 18, tint: .12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
             children: [
-              Container(
-                width: 36.r,
-                height: 36.r,
+              DecoratedBox(
                 decoration: BoxDecoration(
-                  color: primary.withValues(alpha: .10),
-                  borderRadius: BorderRadius.circular(10.r),
+                  color: BrandColors.of(context).soft,
+                  borderRadius: BorderRadius.circular(12),
                 ),
-                child: Icon(Icons.domain_outlined, color: primary, size: 20.sp),
+                child: Padding(
+                  padding: const EdgeInsets.all(10),
+                  child: Icon(Icons.apartment_rounded, color: primary),
+                ),
               ),
-              SizedBox(width: 11.w),
+              const SizedBox(width: 12),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Claim Your Gym',
-                      style: TextStyle(
-                        fontSize: 13.5.sp,
-                        fontWeight: FontWeight.w500,
-                        color: const Color(0xFF171820),
-                      ),
-                    ),
-                    SizedBox(height: 3.h),
-                    Text(
-                      'Bring your gym to P2P with a direct partnership.',
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 10.5.sp,
-                        height: 1.3,
-                        color: const Color(0xFF737580),
-                      ),
-                    ),
-                  ],
+                child: Text(
+                  'Claim Your Gym',
+                  style: Theme.of(context).textTheme.titleMedium,
                 ),
-              ),
-              SizedBox(width: 8.w),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Container(
-                    padding: EdgeInsets.symmetric(horizontal: 9.w, vertical: 7.h),
-                    decoration: P2PAccentPill.decoration(radius: 12.r),
-                    child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        'Claim gym',
-                        style: TextStyle(
-                          fontSize: 10.5.sp,
-                          fontWeight: FontWeight.w500,
-                          color: Colors.white,
-                        ),
-                      ),
-                      SizedBox(width: 3.w),
-                      Icon(Icons.arrow_forward_rounded, size: 14.sp, color: Colors.white),
-                    ],
-                  ),
-                  ),
-                  SizedBox(height: 5.h),
-                  Text(
-                    'TARGETED PARTNERSHIP',
-                    style: TextStyle(
-                      fontSize: 6.5.sp,
-                      fontWeight: FontWeight.w500,
-                      letterSpacing: .7,
-                      color: const Color(0xFF777984),
-                    ),
-                  ),
-                ],
               ),
             ],
           ),
-        ),
+          const SizedBox(height: 12),
+          const Text(
+            'Apply for a P2P FitTech AI partnership and license a white-label app with your gym’s name, logo, and colors.',
+            style: TextStyle(color: P2PColors.secondaryText, height: 1.4),
+          ),
+          const SizedBox(height: 14),
+          FilledButton(
+            onPressed: () => Get.to(() => const GymApplicationScreen()),
+            child: const Wrap(
+              spacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              alignment: WrapAlignment.center,
+              children: [
+                Text('Claim Your Partnership'),
+                Icon(Icons.arrow_forward_rounded, size: 18),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -605,85 +560,6 @@ class _GymGatewayScreenState extends State<GymGatewayScreen> {
     );
   }
 
-  Widget _buildAdminActions() {
-    return Row(
-      children: [
-        Expanded(
-        child: _buildAdminButton(
-            icon: Icons.shield_outlined,
-            title: 'Admin Demo Login',
-            subtitle: 'Use approved demo credentials',
-            onTap: _loginWithGymCredentials,
-          ),
-        ),
-        SizedBox(width: 10.w),
-        Expanded(
-          child: _buildAdminButton(
-            icon: Icons.login_outlined,
-            title: 'Gym Admin Login',
-            subtitle: 'Use your facility credentials',
-            onTap: _loginWithGymCredentials,
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildAdminButton({
-    required IconData icon,
-    required String title,
-    required String subtitle,
-    required VoidCallback onTap,
-  }) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: EdgeInsets.symmetric(horizontal: 9.w, vertical: 10.h),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(11.r),
-          border: Border.all(color: const Color(0xFFE7E8EC)),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: .018),
-              blurRadius: 5,
-              offset: const Offset(0, 2),
-            ),
-          ],
-        ),
-        child: Row(
-          children: [
-            Icon(icon, size: 18.sp, color: const Color(0xFF454750)),
-            SizedBox(width: 7.w),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: TextStyle(
-                      fontSize: 10.sp,
-                      fontWeight: FontWeight.w500,
-                      color: const Color(0xFF20212A),
-                    ),
-                  ),
-                  SizedBox(height: 2.h),
-                  Text(
-                    subtitle,
-                    style: TextStyle(
-                      fontSize: 8.5.sp,
-                      color: const Color(0xFF777985),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Icon(Icons.chevron_right, size: 14.sp, color: Colors.black38),
-          ],
-        ),
-      ),
-    );
-  }
 
 }
 

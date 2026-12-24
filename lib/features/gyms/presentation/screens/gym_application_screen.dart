@@ -435,7 +435,7 @@ class _GymApplicationScreenState extends State<GymApplicationScreen> {
           ? 'Enter your gym’s name and location, or find an existing branch.'
           : 'Enter your gym’s name and location.',
       'Choose your role and enter the contact details for this location.',
-      'Your logo and theme color will personalize the app members see when they join your gym.',
+      'Set the name, logo, and colors that members will see in your gym’s white-label app. The app is licensed by P2P FitTech AI after approval and activation.',
     ];
     return PopScope(
       canPop: !sending && (receipt != null || step == 0 || step == 3),

@@ -1,3 +1,4 @@
+import 'package:pler_to_pler_app/core/themes/p2p_design_tokens.dart';
 import 'package:pler_to_pler_app/widgets/pearl_scaffold.dart';
 import 'package:pler_to_pler_app/core/themes/app_typography.dart';
 import 'package:dio/dio.dart';
@@ -27,6 +28,7 @@ class AdminBypassScreen extends StatefulWidget {
 class _AdminBypassScreenState extends State<AdminBypassScreen> {
   final _codeController = TextEditingController();
   bool _loading = false;
+  bool _useKeyboard = false;
   String _error = '';
 
   @override
@@ -149,154 +151,142 @@ class _AdminBypassScreenState extends State<AdminBypassScreen> {
     Get.offAllNamed(AppRoute.bottonNavBar);
   }
 
+  void _dial(String? digit) {
+    if (_loading) return;
+    final code = _codeController.text;
+    if (digit == null && code.isEmpty) return;
+    setState(() {
+      _codeController.text = digit == null
+          ? String.fromCharCodes(code.runes.take(code.runes.length - 1))
+          : '$code$digit';
+      _error = '';
+    });
+  }
+
+  Widget _key(String? digit) {
+    return OutlinedButton(
+      onPressed: _loading || (digit == null && _codeController.text.isEmpty)
+          ? null
+          : () => _dial(digit),
+      style: OutlinedButton.styleFrom(
+        shape: const CircleBorder(),
+        minimumSize: const Size.square(52),
+        padding: EdgeInsets.zero,
+        backgroundColor: Colors.white70,
+        foregroundColor: P2PColors.charcoal,
+        side: const BorderSide(color: P2PColors.border),
+      ),
+      child: digit == null
+          ? const Tooltip(
+              message: 'Delete last character',
+              child: Icon(Icons.backspace_outlined, size: 20),
+            )
+          : Text(digit, style: const TextStyle(fontSize: 23)),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return PearlScaffold(
       backgroundColor: Colors.white,
       body: SafeArea(
-        child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 32.h),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Header
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 360),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Admin Access',
-                        style: TextStyle(
-                          color: Colors.black87,
-                          fontSize: 28.sp,
-                          fontWeight: AppFontWeight.section,
-                        ),
-                      ),
-                      SizedBox(height: 4.h),
-                      Text(
-                        'Enter your access code',
-                        style: TextStyle(
-                          color: Colors.grey.shade500,
-                          fontSize: 14.sp,
-                        ),
-                      ),
-                    ],
+                  Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: IconButton(
+                      tooltip: 'Close',
+                      icon: const Icon(Icons.close_rounded),
+                      onPressed: _loading ? null : _skip,
+                    ),
                   ),
-                  IconButton(
-                    icon: Icon(Icons.close, color: Colors.grey.shade600),
-                    onPressed: _skip,
+                  Text(
+                    'Admin Access',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: P2PColors.charcoal,
+                      fontSize: 24.sp,
+                      fontWeight: AppFontWeight.section,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  const Text(
+                    'Enter your access code',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: P2PColors.secondaryText),
+                  ),
+                  const SizedBox(height: 18),
+                  TextField(
+                    controller: _codeController,
+                    readOnly: !_useKeyboard || _loading,
+                    autofocus: _useKeyboard,
+                    obscureText: true,
+                    enableSuggestions: false,
+                    autocorrect: false,
+                    textAlign: TextAlign.center,
+                    textInputAction: TextInputAction.done,
+                    onChanged: (_) => setState(() => _error = ''),
+                    onSubmitted: (_) => _activate(),
+                    decoration: InputDecoration(
+                      labelText: 'Access code',
+                      prefixIcon: const Icon(Icons.lock_outline),
+                      errorText: _error.isEmpty ? null : _error,
+                      errorMaxLines: 3,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  if (!_useKeyboard)
+                    for (final row in const <List<String?>>[
+                      ['1', '2', '3'],
+                      ['4', '5', '6'],
+                      ['7', '8', '9'],
+                      ['', '0', null],
+                    ])
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                          children: [
+                            for (final digit in row)
+                              if (digit == '')
+                                const SizedBox(width: 52)
+                              else
+                                _key(digit),
+                          ],
+                        ),
+                      ),
+                  TextButton(
+                    onPressed: _loading ? null : () {
+                      FocusScope.of(context).unfocus();
+                      setState(() => _useKeyboard = !_useKeyboard);
+                    },
+                    child: Text(_useKeyboard ? 'Use dial pad' : 'Use keyboard'),
+                  ),
+                  const SizedBox(height: 8),
+                  FilledButton(
+                    onPressed: _loading || _codeController.text.trim().isEmpty
+                        ? null
+                        : _activate,
+                    child: _loading
+                        ? const SizedBox.square(
+                            dimension: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Text('Activate'),
+                  ),
+                  TextButton(
+                    onPressed: _loading ? null : _skip,
+                    child: const Text('Skip'),
                   ),
                 ],
               ),
-
-              SizedBox(height: 48.h),
-
-              // Code input
-              Container(
-                decoration: BoxDecoration(
-                  color: const Color(0xFF1A1A1A),
-                  borderRadius: BorderRadius.circular(12.r),
-                  border: Border.all(
-                    color: _error.isNotEmpty
-                        ? Colors.red.shade800
-                        : Colors.grey.shade800,
-                    width: 1,
-                  ),
-                ),
-                child: TextField(
-                  controller: _codeController,
-                  obscureText: true,
-                  style: TextStyle(color: Colors.white, fontSize: 16.sp),
-                  keyboardType: TextInputType.text,
-                  textInputAction: TextInputAction.done,
-                  onSubmitted: (_) => _activate(),
-                  decoration: InputDecoration(
-                    hintText: 'Access code',
-                    hintStyle: TextStyle(color: Colors.grey.shade600),
-                    contentPadding: EdgeInsets.symmetric(
-                        horizontal: 16.w, vertical: 14.h),
-                    border: InputBorder.none,
-                    prefixIcon: Icon(Icons.lock_outline,
-                        color: Colors.grey.shade600, size: 20.sp),
-                  ),
-                ),
-              ),
-
-              if (_error.isNotEmpty) ...[
-                SizedBox(height: 10.h),
-                Text(
-                  _error,
-                  style: TextStyle(color: Colors.red.shade400, fontSize: 13.sp),
-                ),
-              ],
-
-              SizedBox(height: 24.h),
-
-              // Activate button
-              SizedBox(
-                width: double.infinity,
-                height: 52.h,
-                child: ElevatedButton(
-                  onPressed: _loading ? null : _activate,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Theme.of(context).colorScheme.primary,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12.r),
-                    ),
-                    disabledBackgroundColor: Theme.of(context).colorScheme.primary.withOpacity(0.4),
-                  ),
-                  child: _loading
-                      ? SizedBox(
-                          width: 20.w,
-                          height: 20.w,
-                          child: const CircularProgressIndicator(
-                            color: Colors.white,
-                            strokeWidth: 2,
-                          ),
-                        )
-                      : Text(
-                          'Activate',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 16.sp,
-                            fontWeight: AppFontWeight.section,
-                          ),
-                        ),
-                ),
-              ),
-
-              SizedBox(height: 16.h),
-
-              // Skip button
-              SizedBox(
-                width: double.infinity,
-                height: 52.h,
-                child: TextButton(
-                  onPressed: _skip,
-                  child: Text(
-                    'Skip',
-                    style: TextStyle(
-                      color: Colors.grey.shade400,
-                      fontSize: 16.sp,
-                    ),
-                  ),
-                ),
-              ),
-
-              const Spacer(),
-
-              Center(
-                child: Text(
-                  'Only for authorized administrators.',
-                  style: TextStyle(
-                    color: Colors.grey.shade700,
-                    fontSize: 12.sp,
-                  ),
-                ),
-              ),
-            ],
+            ),
           ),
         ),
       ),
