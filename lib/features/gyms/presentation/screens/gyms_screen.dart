@@ -1,3 +1,4 @@
+import 'package:pler_to_pler_app/features/authentication/presentation/controllers/login_controller.dart';
 import 'package:pler_to_pler_app/widgets/pearl_scaffold.dart';
 import 'package:pler_to_pler_app/core/routes/directory_access.dart';
 import 'package:pler_to_pler_app/core/themes/app_typography.dart';
@@ -1023,14 +1024,16 @@ class _NavPills extends StatelessWidget {
         children: [
           _pill(context, 'Home', Icons.home_outlined, false, onHomeTap),
           SizedBox(width: 8.w),
-          _pill(
-            context,
-            'Find trainer',
-            Icons.person_search_outlined,
-            false,
-            () => Get.toNamed(AppRoute.findTrainerScreen),
-          ),
-          SizedBox(width: 8.w),
+          if (!LoginController.to.isTrainer()) ...[
+            _pill(
+              context,
+              'Find trainer',
+              Icons.person_search_outlined,
+              false,
+              () => Get.toNamed(AppRoute.findTrainerScreen),
+            ),
+            SizedBox(width: 8.w),
+          ],
           _pill(context, 'Gyms', Icons.fitness_center_rounded, true, onGymsTap),
         ],
       ),

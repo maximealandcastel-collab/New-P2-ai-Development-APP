@@ -20,11 +20,12 @@ class NavFabModel {
   static List<NavFabModel> get userFabItems => _items(P2PPostRole.user);
 
   static List<NavFabModel> _items(P2PPostRole role) => [
-    NavFabModel(
-      label: 'Find My Trainer',
-      icon: Assets.icons.person.path,
-      onTap: () => Get.toNamed(AppRoute.marketplaceScreen),
-    ),
+    if (role == P2PPostRole.user)
+      NavFabModel(
+        label: 'Find My Trainer',
+        icon: Assets.icons.person.path,
+        onTap: () => Get.toNamed(AppRoute.marketplaceScreen),
+      ),
     NavFabModel(
       label: 'Generate Workout',
       icon: Assets.icons.exercise.path,

@@ -279,12 +279,25 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         null,
                         heading: true,
                       ),
-                      menu.line(
-                        'Earnings',
-                        'Balance, payouts, and transfer history',
-                        Icons.attach_money,
-                        () => Get.to(() => const EarningsScreen()),
-                      ),
+                      if (LoginController.to.isTrainer())
+                        menu.line(
+                          'Earnings',
+                          'Balance, payouts, and transfer history',
+                          Icons.attach_money,
+                          () => Get.to(() => const EarningsScreen()),
+                        )
+                      else
+                        menu.line(
+                          'Refill balance',
+                          'Add funds for in-app purchases',
+                          Icons.add_card_outlined,
+                          () => Get.defaultDialog<void>(
+                            title: 'Refill balance',
+                            middleText: 'Balance refills are currently unavailable.',
+                            textConfirm: 'Done',
+                            onConfirm: () => Get.back<void>(),
+                          ),
+                        ),
                       menu.line(
                         'Connect Watch',
                         'Pair a device and sync your activity',

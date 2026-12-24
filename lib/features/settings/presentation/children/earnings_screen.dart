@@ -1,3 +1,5 @@
+import 'package:pler_to_pler_app/features/authentication/presentation/controllers/login_controller.dart';
+import 'package:pler_to_pler_app/services/network/api_client.dart';
 import 'package:pler_to_pler_app/features/settings/presentation/account_surface.dart';
 import 'package:pler_to_pler_app/core/themes/app_typography.dart';
 import 'package:flutter/material.dart';
@@ -30,6 +32,25 @@ class EarningsScreen extends StatelessWidget {
     );
   }
 
+  Future<void> _requestWithdrawal(
+    BuildContext context,
+    EarningsController controller,
+    int availableCents,
+  ) async {
+    final submitted = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => _WithdrawalDialog(availableCents: availableCents),
+    );
+    if (submitted != true) return;
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Withdrawal request submitted.')),
+      );
+    }
+    await controller.refresh();
+  }
+
   List<Widget> _buildSlivers(
     BuildContext context,
     EarningsController controller,
@@ -43,10 +64,20 @@ class EarningsScreen extends StatelessWidget {
       final pendingRaw = earningsData?.formatted?.pendingWithdrawal ?? '—';
       final pendingStr = pendingRaw.replaceAll('\$', '').trim();
 
+      final isTrainer = LoginController.to.isTrainer();
+      final availableCents = earningsData?.availableBalanceCents ?? 0;
+
       return BalancePanel(
         available: availableStr,
         pending: pendingStr,
-        onAddBankAccount: () => Get.toNamed(AppRoute.paymentRequestScreen),
+        onAddBankAccount: isTrainer
+            ? () => Get.toNamed(AppRoute.paymentRequestScreen)
+            : null,
+        onWithdraw: isTrainer && availableCents > 0 &&
+                (earningsData?.pendingWithdrawalCents ?? 0) == 0
+            ? () => _requestWithdrawal(context, controller, availableCents)
+            : null,
+        showWithdraw: isTrainer,
       );
     }).asSliver,
     CustomText(
@@ -198,9 +229,13 @@ class BalancePanel extends StatelessWidget {
     required this.available,
     required this.pending,
     this.onAddBankAccount,
+    this.onWithdraw,
+    this.showWithdraw = false,
   });
   final String available, pending;
   final VoidCallback? onAddBankAccount;
+  final VoidCallback? onWithdraw;
+  final bool showWithdraw;
   @override
   Widget build(BuildContext context) {
     final b = BrandColors.of(context);
@@ -271,6 +306,13 @@ class BalancePanel extends StatelessWidget {
                 Text('$pending USD'),
               ],
             ),
+            if (showWithdraw) ...[
+              const SizedBox(height: 8),
+              FilledButton(
+                onPressed: onWithdraw,
+                child: const Text('Withdraw amount'),
+              ),
+            ],
             if (onAddBankAccount != null) ...[
               const SizedBox(height: 8),
               OutlinedButton.icon(
@@ -285,6 +327,130 @@ class BalancePanel extends StatelessWidget {
             ],
           ],
         ),
+      ),
+    );
+  }
+}
+
+
+class _WithdrawalDialog extends StatefulWidget {
+  const _WithdrawalDialog({required this.availableCents});
+
+  final int availableCents;
+
+  @override
+  State<_WithdrawalDialog> createState() => _WithdrawalDialogState();
+}
+
+class _WithdrawalDialogState extends State<_WithdrawalDialog> {
+  final _form = GlobalKey<FormState>();
+  final _amount = TextEditingController();
+  final _email = TextEditingController();
+  bool _submitting = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _amount.dispose();
+    _email.dispose();
+    super.dispose();
+  }
+
+  int? _parseCents(String value) {
+    final match = RegExp(r'^(\d{1,12})(?:\.(\d{1,2}))?$').firstMatch(value.trim());
+    if (match == null) return null;
+    final dollars = int.parse(match.group(1)!);
+    final cents = int.parse((match.group(2) ?? '').padRight(2, '0'));
+    return dollars * 100 + cents;
+  }
+
+  Future<void> _submit() async {
+    if (_submitting || !(_form.currentState?.validate() ?? false)) return;
+    setState(() {
+      _submitting = true;
+      _error = null;
+    });
+    try {
+      final response = await ApiClient.postData('/withdrawal', {
+        'requestedAmountCents': _parseCents(_amount.text)!,
+        'withdrawalMethod': 'paypal',
+        'paymentEmail': _email.text.trim(),
+      });
+      if (!mounted) return;
+      final body = response.body;
+      if (response.statusCode == 201 && body is Map && body['success'] == true) {
+        Navigator.of(context).pop(true);
+        return;
+      }
+      setState(() => _error = body is Map && body['message'] is String
+          ? body['message'] as String
+          : 'Unable to submit the withdrawal request.');
+    } catch (_) {
+      if (mounted) {
+        setState(() => _error = 'Could not confirm submission. Refresh Earnings before trying again.');
+      }
+    } finally {
+      if (mounted) setState(() => _submitting = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final available = (widget.availableCents / 100).toStringAsFixed(2);
+    return PopScope(
+      canPop: !_submitting,
+      child: AlertDialog(
+        title: const Text('Withdraw earnings'),
+        content: Form(
+          key: _form,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Available: \$$available USD'),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: _amount,
+                  enabled: !_submitting,
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  decoration: const InputDecoration(labelText: 'Amount (USD)'),
+                  validator: (value) {
+                    final cents = _parseCents(value ?? '');
+                    if (cents == null || cents <= 0) return 'Enter a valid amount.';
+                    if (cents > widget.availableCents) return 'Amount exceeds available earnings.';
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: _email,
+                  enabled: !_submitting,
+                  keyboardType: TextInputType.emailAddress,
+                  decoration: const InputDecoration(labelText: 'PayPal email'),
+                  validator: (value) => RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$')
+                          .hasMatch(value?.trim() ?? '')
+                      ? null
+                      : 'Enter a valid PayPal email.',
+                ),
+                if (_error != null) ...[
+                  const SizedBox(height: 12),
+                  Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+                ],
+              ],
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: _submitting ? null : () => Navigator.of(context).pop(),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: _submitting ? null : _submit,
+            child: Text(_submitting ? 'Submitting…' : 'Request withdrawal'),
+          ),
+        ],
       ),
     );
   }
