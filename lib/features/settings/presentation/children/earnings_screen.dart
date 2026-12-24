@@ -26,22 +26,6 @@ class EarningsScreen extends StatelessWidget {
         paginationList: controller.paymentsList,
         appBar: CustomSliverAppBar(title: 'Earnings', titleSize: 17),
         bodyList: _buildSlivers(context, controller),
-        bottomNavigationBar: Padding(
-          padding: EdgeInsets.zero,
-          child: FilledButton.icon(
-            style: FilledButton.styleFrom(
-              backgroundColor: BrandColors.of(context).primary,
-              foregroundColor: BrandColors.of(context).onPrimary,
-              minimumSize: const Size.fromHeight(48),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(15),
-              ),
-            ),
-            onPressed: () => Get.toNamed(AppRoute.paymentRequestScreen),
-            icon: const Icon(Icons.north_east_rounded, size: 18),
-            label: const Text('Payout details'),
-          ),
-        ),
       ),
     );
   }
@@ -59,7 +43,11 @@ class EarningsScreen extends StatelessWidget {
       final pendingRaw = earningsData?.formatted?.pendingWithdrawal ?? '—';
       final pendingStr = pendingRaw.replaceAll('\$', '').trim();
 
-      return BalancePanel(available: availableStr, pending: pendingStr);
+      return BalancePanel(
+        available: availableStr,
+        pending: pendingStr,
+        onAddBankAccount: () => Get.toNamed(AppRoute.paymentRequestScreen),
+      );
     }).asSliver,
     CustomText(
       left: 16.w,
@@ -209,8 +197,10 @@ class BalancePanel extends StatelessWidget {
     super.key,
     required this.available,
     required this.pending,
+    this.onAddBankAccount,
   });
   final String available, pending;
+  final VoidCallback? onAddBankAccount;
   @override
   Widget build(BuildContext context) {
     final b = BrandColors.of(context);
@@ -281,6 +271,18 @@ class BalancePanel extends StatelessWidget {
                 Text('$pending USD'),
               ],
             ),
+            if (onAddBankAccount != null) ...[
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                onPressed: onAddBankAccount,
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: Colors.white,
+                  side: const BorderSide(color: Colors.white38),
+                ),
+                icon: const Icon(Icons.add_rounded, size: 18),
+                label: const Text('Add bank account'),
+              ),
+            ],
           ],
         ),
       ),
