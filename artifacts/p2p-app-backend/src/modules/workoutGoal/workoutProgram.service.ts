@@ -16,6 +16,7 @@ import { ExerciseModel } from "../exercise/exercise.model";
 import { ExerciseStepModel } from "../exerciseStep/exerciseStep.model";
 import {
   callAI,
+  callGrokWorkoutPlan,
   callOpenAIWorkoutPlan,
   parseAIJsonResponse,
   summarizeAIProviderFailure,
@@ -531,6 +532,9 @@ const validateSplitOptions = (
   return normalized;
 };
 
+const primaryWorkoutProvider = () =>
+  process.env.XAI_API_KEY?.trim() ? "grok" : "claude";
+
 const callStructuredWorkoutAI = async <T>({
   workoutId,
   stage,
@@ -547,12 +551,12 @@ const callStructuredWorkoutAI = async <T>({
   maxTokens: number;
   validate: (_raw: any) => T;
   fallback: () => T;
-}): Promise<{ value: T; provider: "openai" | "claude" | "library" }> => {
+}): Promise<{ value: T; provider: "grok" | "openai" | "claude" | "library" }> => {
   if (process.env.WORKOUT_GENERATION_MODE !== "ai") {
     return { value: fallback(), provider: "library" };
   }
   const totalStartedAt = Date.now();
-  type Provider = "claude" | "openai";
+  type Provider = "grok" | "claude" | "openai";
   type Attempt =
     | { ok: true; value: T; provider: Provider }
     | { ok: false; reason: string; provider: Provider };
@@ -569,20 +573,8 @@ const callStructuredWorkoutAI = async <T>({
     });
 
     try {
-      const response =
-        provider === "claude"
-          ? await callAI({
-              systemPrompt,
-              userMessage,
-              maxTokens,
-              timeoutMs,
-            })
-          : await callOpenAIWorkoutPlan({
-              systemPrompt,
-              userMessage,
-              maxTokens,
-              timeoutMs,
-            });
+      const call = { grok: callGrokWorkoutPlan, claude: callAI, openai: callOpenAIWorkoutPlan }[provider];
+      const response = await call({ systemPrompt, userMessage, maxTokens, timeoutMs });
       const providerDurationMs = Date.now() - providerStartedAt;
       const validationStartedAt = Date.now();
       const value = validate(parseAIJsonResponse(response));
@@ -594,7 +586,7 @@ const callStructuredWorkoutAI = async <T>({
         providerDurationMs,
         validationDurationMs,
         totalDurationMs: Date.now() - totalStartedAt,
-        fallbackUsed: provider !== "claude",
+        fallbackUsed: provider !== primaryWorkoutProvider(),
         finalFallbackUsed: false,
       });
       return { ok: true, value, provider };
@@ -612,29 +604,28 @@ const callStructuredWorkoutAI = async <T>({
   };
 
   const timeouts = WORKOUT_PROVIDER_TIMEOUTS_MS[stage];
-  const claude = await attemptProvider("claude", timeouts.claude);
-  if (claude.ok) {
-    return { value: claude.value, provider: claude.provider };
+  // Share the existing deadline so a third provider cannot extend the lease.
+  const deadline = totalStartedAt + timeouts.claude + timeouts.openai;
+  const providers: Provider[] = primaryWorkoutProvider() === "grok"
+    ? ["grok", "claude", "openai"] : ["claude", "openai"];
+  const reasons: Partial<Record<Provider, string>> = {};
+  for (const [index, provider] of providers.entries()) {
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) break;
+    const budget = provider === "openai" ? timeouts.openai
+      : provider === "claude" && index > 0
+        ? Math.max(0, remaining - timeouts.openai) : timeouts.claude;
+    if (budget < 1000) continue;
+    const attempt = await attemptProvider(provider, Math.min(remaining, budget));
+    if (attempt.ok) return { value: attempt.value, provider };
+    reasons[provider] = attempt.reason;
+    logWorkoutEvent("WORKOUT_PROVIDER_FALLBACK", workoutId, {
+      stage,
+      fromProvider: provider,
+      toProvider: providers[index + 1] ?? "library",
+      fallbackReason: attempt.reason,
+    });
   }
-
-  logWorkoutEvent("WORKOUT_PROVIDER_FALLBACK", workoutId, {
-    stage,
-    fromProvider: "claude",
-    toProvider: "openai",
-    fallbackReason: claude.reason,
-  });
-
-  const openai = await attemptProvider("openai", timeouts.openai);
-  if (openai.ok) {
-    return { value: openai.value, provider: openai.provider };
-  }
-
-  logWorkoutEvent("WORKOUT_PROVIDER_FALLBACK", workoutId, {
-    stage,
-    fromProvider: "openai",
-    toProvider: "library",
-    fallbackReason: openai.reason,
-  });
   const libraryStartedAt = Date.now();
   const value = fallback();
   logWorkoutEvent("WORKOUT_LIBRARY_FALLBACK_SUCCEEDED", workoutId, {
@@ -645,10 +636,7 @@ const callStructuredWorkoutAI = async <T>({
     totalDurationMs: Date.now() - totalStartedAt,
     fallbackUsed: true,
     finalFallbackUsed: true,
-    fallbackReason: {
-      claude: claude.reason,
-      openai: openai.reason,
-    },
+    fallbackReason: reasons,
   });
   return { value, provider: "library" };
 };
@@ -1368,7 +1356,7 @@ export const generateWorkoutSplits = async (
       traceId,
       provider: generated.provider,
       totalDurationMs: Date.now() - requestStartedAt,
-      fallbackUsed: generated.provider !== "claude",
+      fallbackUsed: generated.provider !== primaryWorkoutProvider(),
       finalFallbackUsed: generated.provider === "library",
     });
 
@@ -1537,7 +1525,7 @@ export const generateSelectedWorkoutProgram = async (
       traceId,
       provider: generated.provider,
       totalDurationMs: Date.now() - requestStartedAt,
-      fallbackUsed: generated.provider !== "claude",
+      fallbackUsed: generated.provider !== primaryWorkoutProvider(),
       finalFallbackUsed: generated.provider === "library",
     });
 

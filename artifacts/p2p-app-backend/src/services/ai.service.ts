@@ -79,6 +79,39 @@ const fetchTextWithTimeout = async (
   }
 };
 
+// Workout-only provider. Do not log prompts, upstream response bodies or keys.
+export const callGrokWorkoutPlan = async ({
+  systemPrompt, userMessage, maxTokens, timeoutMs,
+}: ICallAIParams): Promise<string> => {
+  const key = process.env.XAI_API_KEY?.trim();
+  if (!key) throw new Error("XAI_API_KEY is not configured");
+  const response = await fetchTextWithTimeout("https://api.x.ai/v1/responses", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${key}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      model: "grok-4.7",
+      store: false,
+      instructions: systemPrompt,
+      input: userMessage,
+      max_output_tokens: maxTokens,
+    }),
+  }, timeoutMs);
+  if (!response.ok) throw new Error(`Grok API error: ${response.status}`);
+  const result = JSON.parse(response.body) as {
+    status: string;
+    output?: Array<{ type: string; content?: Array<{ type: string; text?: string }> }>;
+  };
+  const text = result.output?.find(item => item.type === "message")
+    ?.content?.find(part => part.type === "output_text")?.text?.trim();
+  if (result.status !== "completed" || !text) {
+    throw new Error("Grok returned an incomplete workout response");
+  }
+  return text;
+};
+
 export const callAI = async ({
   systemPrompt,
   userMessage,
