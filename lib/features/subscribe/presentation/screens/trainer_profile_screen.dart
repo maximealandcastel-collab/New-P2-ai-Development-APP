@@ -13,6 +13,7 @@ import 'package:pler_to_pler_app/features/subscribe/presentation/controllers/sub
 import 'package:pler_to_pler_app/features/subscribe/presentation/screens/widgets/trainer_profile_shimmer.dart';
 
 void _openBookingPaywall(String? trainerID) {
+  if (trainerID == null || trainerID.trim().isEmpty) return;
   Get.toNamed(
     AppRoute.paywallScreen,
     arguments: {
@@ -257,7 +258,7 @@ class _Membership extends StatelessWidget {
             ),
           ),
           if (!subscribed)
-            _BookingButton(label: 'Book', onPressed: onBook),
+            _BookingButton(label: 'Book Now', onPressed: onBook),
         ],
       ),
     );

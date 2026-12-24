@@ -119,7 +119,9 @@ class FindTrainerCard extends StatelessWidget {
                     width: double.infinity,
                     height: 29.h,
                     child: FilledButton(
-                      onPressed: openProfile,
+                      onPressed: (trainer?.sId?.trim().isNotEmpty ?? false)
+                          ? openProfile
+                          : null,
                       style: FilledButton.styleFrom(
                         backgroundColor: Theme.of(context).colorScheme.primary,
                         elevation: 0,
@@ -137,7 +139,7 @@ class FindTrainerCard extends StatelessWidget {
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Text(
-                            'Book Trainer',
+                            'Book Now',
                             style: TextStyle(
                               color: Colors.white,
                               fontSize: 9.5.sp,

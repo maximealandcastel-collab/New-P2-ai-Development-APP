@@ -78,6 +78,7 @@ class _BoardState extends State<_Board> {
   bool busy = true, failed = false;
   int page = 0, revision = 0;
   Timer? _refreshTimer;
+  bool _pollingDiscussions = false;
   EnterpriseGymTheme get brand =>
       Theme.of(context).extension<EnterpriseGymTheme>() ??
       TenantBrandService.to.theme;
@@ -90,6 +91,12 @@ class _BoardState extends State<_Board> {
       if (widget.forum.active && ModalRoute.of(context)?.isCurrent == true &&
           WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
         widget.forum.onRefreshPosts?.call();
+        if (!busy && !_pollingDiscussions) {
+          _pollingDiscussions = true;
+          unawaited(load(resetPage: false).whenComplete(() {
+            _pollingDiscussions = false;
+          }));
+        }
       }
     });
   }
@@ -109,15 +116,16 @@ class _BoardState extends State<_Board> {
     return result.body['data'];
   }
 
-  Future<void> load() async {
+  Future<void> load({bool resetPage = true}) async {
     final id = ++revision;
     try {
-      final data = (await request('') as List).cast<_Post>();
+      final rows = await request('') as List;
+      final data = rows.whereType<Map>().map((row) => Map<String, dynamic>.from(row)).toList();
       if (mounted && id == revision)
         setState(() {
           posts = data;
           busy = failed = false;
-          page = 0;
+          if (resetPage) page = 0;
         });
     } catch (_) {
       if (mounted && id == revision)

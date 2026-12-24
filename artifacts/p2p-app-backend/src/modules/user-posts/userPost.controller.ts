@@ -115,8 +115,14 @@ export const createUserPost = async (req: Request, res: Response): Promise<void>
 // GET /user-posts — public, paginated
 export const getUserPosts = async (req: Request, res: Response): Promise<void> => {
   try {
-    const page  = Math.max(1, Number(req.query.page)  || 1);
-    const limit = Math.min(50, Number(req.query.limit) || 20);
+    const requestedPage = Number(req.query.page);
+    const requestedLimit = Number(req.query.limit);
+    const page = Number.isSafeInteger(requestedPage) &&
+      requestedPage >= 1 && requestedPage <= Number.MAX_SAFE_INTEGER / 50
+      ? requestedPage : 1;
+    const limit = Number.isSafeInteger(requestedLimit) && requestedLimit >= 1
+      ? Math.min(50, requestedLimit)
+      : 20;
     const skip  = (page - 1) * limit;
 
     const [posts, total] = await Promise.all([

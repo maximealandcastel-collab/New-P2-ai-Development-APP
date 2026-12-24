@@ -118,7 +118,7 @@ class _ContentsScreenState extends State<ContentsScreen> {
               post.beforeImageUrl.isNotEmpty || post.videoUrl.isNotEmpty ||
               (post.caption ?? '').trim().isNotEmpty))
           .toList();
-      if (_tab == 0 || _posts.isEmpty) setState(() => _posts = published);
+      setState(() => _posts = published);
     } catch (_) {
       // A photo request must never block playback of the video feed.
       log('Unable to refresh community photos');
