@@ -1,3 +1,4 @@
+import 'package:pler_to_pler_app/core/services/api_service.dart';
 import 'package:pler_to_pler_app/widgets/pearl_scaffold.dart';
 import 'package:flutter/material.dart';
 import 'package:pler_to_pler_app/core/themes/p2p_design_tokens.dart';
@@ -1067,8 +1068,41 @@ class _PrepReviewState extends State<_PrepReview> {
   bool busy = false;
   String? error;
 
+  bool generating = true;
+
+  @override
+  void initState() {
+    super.initState();
+    generatePair();
+  }
+
+  Future<void> generatePair() async {
+    try {
+      final response = await ApiService().post('/api/v1/meal-prep/generate', data: {
+        for (final slot in _prepSlots)
+          slot: options[slot]!.map((recipe) => recipe.name).toList(),
+      }).timeout(const Duration(seconds: 9));
+      if (!mounted) return;
+      final pair = {
+        for (final slot in _prepSlots)
+          slot: options[slot]!.firstWhere((recipe) => recipe.name == response.data[slot]),
+      };
+      setState(() {
+        for (final slot in _prepSlots) {
+          final choices = options[slot]!;
+          choices.remove(pair[slot]);
+          choices.insert(0, pair[slot]!);
+        }
+      });
+    } catch (_) {
+      // Keep local suggestions on timeout, invalid response or missing configuration.
+    } finally {
+      if (mounted) setState(() => generating = false);
+    }
+  }
+
   Future<void> save() async {
-    if (busy || selected.isEmpty) return;
+    if (busy || generating || selected.isEmpty) return;
     setState(() {
       busy = true;
       error = null;
@@ -1141,8 +1175,17 @@ class _PrepReviewState extends State<_PrepReview> {
                         ),
                       ],
                     ),
-                    const Text('Review portions or swap a meal before saving.',
-                      style: _secondary),
+                    if (generating) ...[
+                      const SizedBox(height: 24),
+                      Center(child: CircularProgressIndicator(color: accent, strokeWidth: 2)),
+                      const SizedBox(height: 14),
+                      const Text('Preparing your meals…', textAlign: TextAlign.center,
+                        style: _secondary),
+                      const SizedBox(height: 24),
+                    ] else
+                      const Text('Review portions or swap a meal before saving.',
+                        style: _secondary),
+                    if (!generating)
                     for (final slot in _prepSlots) ...[
                       const SizedBox(height: 12),
                       _mealCard(slot, accent),
@@ -1155,6 +1198,7 @@ class _PrepReviewState extends State<_PrepReview> {
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   child: Text(error!, style: const TextStyle(color: Colors.red)),
                 ),
+              if (!generating)
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
                 child: FilledButton(
@@ -1165,7 +1209,7 @@ class _PrepReviewState extends State<_PrepReview> {
                     minimumSize: const Size(0, 50),
                     textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500),
                   ),
-                  onPressed: busy || selected.isEmpty ? null : save,
+                  onPressed: busy || generating || selected.isEmpty ? null : save,
                   child: Text(busy ? 'Saving…' : selected.length == 1
                       ? 'Save ${selected.single}' : 'Save meal prep'),
                 ),
@@ -1207,7 +1251,7 @@ class _PrepReviewState extends State<_PrepReview> {
                     ),
                     icon: const Icon(Icons.swap_horiz, size: 17),
                     label: const Text('Swap'),
-                    onPressed: busy ? null : () => setState(() {
+                    onPressed: busy || generating ? null : () => setState(() {
                       final choices = options[slot]!;
                       choices.add(choices.removeAt(0));
                     }),
@@ -1261,7 +1305,7 @@ class _PrepReviewState extends State<_PrepReview> {
                 activeColor: accent,
                 title: Text('Replace saved ${slot.toLowerCase()}', style: _secondary),
                 value: selected.contains(slot),
-                onChanged: busy
+                onChanged: busy || generating
                     ? null
                     : (value) => setState(() {
                         if (value == true) {
