@@ -927,27 +927,97 @@ class _PrepButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final accent = TenantBrandService.to.activeBrand?.primaryColor ?? _orange;
-    return Semantics(
-      button: true,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(18),
-        child: Container(
-          decoration: P2PGlass.choice(context, 18, selected: true),
-          padding: const EdgeInsets.all(16),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-              Icon(Icons.restaurant_rounded, color: accent, size: 21),
-              Icon(Icons.arrow_forward_rounded, color: accent, size: 20),
-            ]),
-            const SizedBox(height: 14),
-            const Text('Generate Meal Prep', style: TextStyle(
-              fontSize: 16, fontWeight: FontWeight.w500, color: _ink)),
-            const SizedBox(height: 5),
-            const Text('Breakfast, lunch & dinner',
-              style: TextStyle(fontSize: 12, height: 1.35, color: _muted, fontWeight: FontWeight.w400)),
-          ]),
-        ),
+    const charcoal = Color(0xff211b19);
+    return Material(
+      color: charcoal,
+      borderRadius: BorderRadius.circular(20),
+      clipBehavior: Clip.antiAlias,
+      elevation: 6,
+      shadowColor: accent.withValues(alpha: .35),
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    Color.lerp(charcoal, accent, .6)!,
+                    charcoal,
+                    charcoal,
+                    Color.lerp(charcoal, accent, .72)!,
+                  ],
+                  stops: const [0, .31, .72, 1],
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            top: -14,
+            right: -6,
+            child: ShaderMask(
+              blendMode: BlendMode.dstIn,
+              shaderCallback: (rect) => const RadialGradient(
+                radius: .56,
+                colors: [Colors.white, Colors.white, Colors.transparent],
+                stops: [0, .55, 1],
+              ).createShader(rect),
+              child: Image.asset(
+                'assets/images/meal_food/chicken_breast.jpg',
+                width: 108,
+                height: 88,
+                fit: BoxFit.cover,
+                excludeFromSemantics: true,
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 18, 12, 14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(Icons.auto_awesome, color: Color(0xffffb133), size: 26),
+                const SizedBox(height: 14),
+                Row(
+                  children: [
+                    const Expanded(
+                      child: Text(
+                        'Generate\nMeal Prep',
+                        style: TextStyle(
+                          fontSize: 16,
+                          height: 1.18,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                    CircleAvatar(
+                      radius: 17,
+                      backgroundColor: accent,
+                      child: const Icon(Icons.arrow_forward_rounded, color: Colors.white, size: 21),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                const Text(
+                  'Breakfast, lunch & dinner',
+                  style: TextStyle(color: Colors.white70, fontSize: 12),
+                ),
+              ],
+            ),
+          ),
+          Positioned.fill(
+            child: Material(
+              color: Colors.transparent,
+              child: Semantics(
+                button: true,
+                label: 'Generate Meal Prep for breakfast, lunch, and dinner',
+                child: InkWell(onTap: onTap),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
