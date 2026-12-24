@@ -30,6 +30,7 @@ class ClientCardWidget extends StatelessWidget {
     return CustomContainer(
       radiusAll: 16.r,
       linearColors: P2PGlass.warmSurface(context).colors,
+      boxShadow: P2PShadows.card,
       begin: Alignment.topLeft,
       end: Alignment.bottomRight,
       paddingAll: 16.r,

@@ -450,7 +450,7 @@ class _WorkoutsEmptyCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      decoration: _glass(30.r),
+      decoration: _glass(30.r).copyWith(boxShadow: P2PShadows.card),
       clipBehavior: Clip.antiAlias,
       child: Column(
         mainAxisSize: MainAxisSize.min,

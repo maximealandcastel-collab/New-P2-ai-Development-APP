@@ -52,13 +52,7 @@ class _HistoryCardState extends State<HistoryCard> {
         gradient: P2PGlass.warmSurface(context, tint: .08),
         borderRadius: BorderRadius.circular(18.r),
         border: Border.all(color: const Color(0xFFE8E8EA)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.035),
-            blurRadius: 16,
-            offset: const Offset(0, 6),
-          ),
-        ],
+        boxShadow: P2PShadows.card,
       ),
       child: Column(
         children: [

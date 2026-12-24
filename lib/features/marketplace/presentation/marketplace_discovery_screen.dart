@@ -649,8 +649,11 @@ class MapTrainerCard extends StatelessWidget {
     ].join(' · ');
     return Material(
       color: MP.card,
+      elevation: 2,
+      shadowColor: P2PShadows.ambient,
+      surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(
-        side: BorderSide(color: selected ? MP.brand : MP.line),
+        side: BorderSide(color: selected ? MP.brand : P2PShadows.edge),
         borderRadius: BorderRadius.circular(16),
       ),
       clipBehavior: Clip.antiAlias,

@@ -74,13 +74,14 @@ class P2PMotion {
 class P2PShadows {
   P2PShadows._();
 
+  // A narrow contact shadow for repeated cards, softer than the final review.
   static const card = <BoxShadow>[
-    BoxShadow(
-      color: Color(0x0A11131A),
-      blurRadius: 14,
-      offset: Offset(0, 4),
-    ),
+    BoxShadow(color: Color(0x18000000), blurRadius: 10, offset: Offset(0, 4)),
+    BoxShadow(color: Color(0x38000000), spreadRadius: 0.6, offset: Offset(0, 0.5)),
   ];
+
+  static const edge = Color(0x33000000);
+  static const ambient = Color(0x40000000);
 
   static const floating = <BoxShadow>[
     BoxShadow(

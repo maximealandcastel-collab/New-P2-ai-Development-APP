@@ -280,7 +280,7 @@ class _MealPlanScreenState extends State<MealPlanScreen> {
         const Text('Plan your meals, hit your macros.', style: TextStyle(color: _muted, fontSize: 12)),
         const SizedBox(height: 16),
         for (final meal in _meals)
-          Padding(padding: const EdgeInsets.only(bottom: 10), child: DecoratedBox(decoration: P2PGlass.choice(context, 18), child: ListTile(
+          Padding(padding: const EdgeInsets.only(bottom: 10), child: DecoratedBox(decoration: P2PGlass.choice(context, 18).copyWith(boxShadow: P2PShadows.card), child: ListTile(
             onTap: () => _open(meal),
             contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
             leading: _FoodThumbnail(asset: _mealPhoto(meal), size: 52),
@@ -1298,9 +1298,7 @@ class _PrepReviewState extends State<_PrepReview> {
           duration: const Duration(milliseconds: 180),
           padding: const EdgeInsets.all(16),
           decoration: P2PGlass.choice(context, 18, selected: selected).copyWith(
-            boxShadow: const [
-              BoxShadow(color: Color(0x26000000), blurRadius: 14, offset: Offset(0, 5)),
-            ],
+            boxShadow: P2PShadows.card,
           ),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [

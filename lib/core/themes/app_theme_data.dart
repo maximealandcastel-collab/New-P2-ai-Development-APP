@@ -158,11 +158,11 @@ class AppThemeData {
     cardTheme: const CardThemeData(
       color: P2PColors.surface,
       surfaceTintColor: Colors.transparent,
-      elevation: 0,
+      elevation: 2,
       margin: EdgeInsets.zero,
-      shadowColor: Colors.transparent,
+      shadowColor: P2PShadows.ambient,
       shape: RoundedRectangleBorder(
-        side: BorderSide(color: P2PColors.border),
+        side: BorderSide(color: P2PShadows.edge),
         borderRadius: BorderRadius.all(Radius.circular(P2PRadius.card)),
       ),
     ),

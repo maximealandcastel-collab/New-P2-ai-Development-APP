@@ -680,7 +680,6 @@ class _BoardState extends State<_Board> {
                           for (final post in widget.forum.publicPosts.take(3))
                             Card(
                               color: Colors.white70,
-                              elevation: 0,
                               margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
                               child: ListTile(
                                 contentPadding: const EdgeInsets.all(12),
