@@ -215,6 +215,19 @@ class P2PGlass {
     );
   }
 
+  static BoxDecoration resultCard(
+    BuildContext context,
+    double radius, {
+    bool selected = false,
+  }) {
+    return choice(context, radius, selected: selected).copyWith(
+      boxShadow: const [
+        BoxShadow(color: Color(0x38000000), blurRadius: 10, offset: Offset(0, 5)),
+        BoxShadow(color: Color(0xE6000000), spreadRadius: 1, offset: Offset(0, 0.5)),
+      ],
+    );
+  }
+
   static BoxDecoration choice(BuildContext context, double radius, {bool selected = false}) {
     final accent = Theme.of(context).colorScheme.primary;
     return BoxDecoration(

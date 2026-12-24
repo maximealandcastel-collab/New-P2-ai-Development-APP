@@ -1331,7 +1331,7 @@ class _SplitSelectionStep extends StatelessWidget {
         ),
         Expanded(
           child: ListView.separated(
-            padding: EdgeInsets.symmetric(horizontal: 16.w),
+            padding: EdgeInsets.fromLTRB(16.w, 6, 16.w, 14),
             itemCount: options.length,
             separatorBuilder: (_, __) => SizedBox(height: 12.h),
             itemBuilder: (_, index) {
@@ -1355,7 +1355,7 @@ class _SplitSelectionStep extends StatelessWidget {
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 180),
                     padding: EdgeInsets.all(14.w),
-                    decoration: P2PGlass.choice(context, 18.r, selected: selected),
+                    decoration: P2PGlass.resultCard(context, 18.r, selected: selected),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [

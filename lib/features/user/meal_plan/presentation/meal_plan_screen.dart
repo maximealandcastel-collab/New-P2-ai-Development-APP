@@ -1355,7 +1355,7 @@ class _PrepReviewState extends State<_PrepReview> {
     final m = MealMacros.total(recipe.entries);
     final actionColor = Color.alphaBlend(Colors.black38, accent);
     return DecoratedBox(
-      decoration: P2PGlass.choice(context, 18),
+      decoration: P2PGlass.resultCard(context, 18),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(14, 4, 14, 14),
         child: Column(
