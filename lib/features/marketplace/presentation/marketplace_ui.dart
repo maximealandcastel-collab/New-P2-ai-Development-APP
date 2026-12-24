@@ -337,8 +337,8 @@ Future<void> openDirections(String address) async {
 
 /// Builds the Leaflet document. Only published business venue coordinates are
 /// plotted; trainers without coordinates are not placed anywhere.
-String buildLeafletHtml(List<MarketplaceTrainer> trainers, {double? userLat, double? userLng, required String brandHex}) {
-  final pins = trainers
+String buildLeafletHtml(List<MarketplaceTrainer> trainers, {double? userLat, double? userLng, required String brandHex, List<Map<String, dynamic>>? locationPins}) {
+  final pins = locationPins ?? trainers
       .where((t) => t.offering?.publicPin == true)
       .map((t) => {
             'id': t.id,
@@ -349,10 +349,27 @@ String buildLeafletHtml(List<MarketplaceTrainer> trainers, {double? userLat, dou
             'price': t.fromPriceCents == null ? '' : formatCents(t.fromPriceCents!),
           })
       .toList();
-  final data = jsonEncode({'pins': pins, 'user': userLat == null ? null : [userLat, userLng]})
+  const token = String.fromEnvironment('MAPBOX_ACCESS_TOKEN');
+  final useMapbox = RegExp(r'^pk\.[A-Za-z0-9._-]+$').hasMatch(token);
+  final tiles = useMapbox
+      ? 'https://api.mapbox.com/styles/v1/mapbox/streets-v12/tiles/256/{z}/{x}/{y}?access_token=${Uri.encodeQueryComponent(token)}'
+      : 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
+  const osm = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
+  final attribution = useMapbox
+      ? '&copy; <a href="https://www.mapbox.com/about/maps/">Mapbox</a> $osm · <a href="https://www.mapbox.com/contribute/">Improve this map</a>'
+      : '$osm contributors';
+  final data = jsonEncode({
+    'pins': pins,
+    'user': userLat == null || userLng == null ? null : [userLat, userLng],
+    'tiles': tiles,
+    'attribution': attribution,
+    'mapbox': useMapbox,
+    'pinType': locationPins == null ? 'trainers' : 'gyms',
+  })
       .replaceAll('<', r'\u003c');
   return '''<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src https://*.tile.openstreetmap.org https://unpkg.com data:; style-src https://unpkg.com 'unsafe-inline'; script-src https://unpkg.com 'unsafe-inline';">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src https://api.mapbox.com https://*.tile.openstreetmap.org https://unpkg.com data:; style-src https://api.mapbox.com https://unpkg.com 'unsafe-inline'; script-src https://unpkg.com 'unsafe-inline';">
+${useMapbox ? '<link rel="stylesheet" href="https://api.mapbox.com/mapbox-gl-js/v3.9.4/mapbox-gl.css">' : ''}
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <style>html,body,#m{height:100%;margin:0;background:#F3EFEA;font-family:-apple-system,sans-serif}
@@ -360,7 +377,17 @@ String buildLeafletHtml(List<MarketplaceTrainer> trainers, {double? userLat, dou
 .p span{color:$brandHex;margin-left:4px}#maperror{position:absolute;left:12px;right:12px;top:12px;z-index:1000;padding:10px;background:white;border-radius:10px;font-size:12px;display:none;pointer-events:none}</style></head><body><div id="maperror" role="status"></div><div id="m"></div><script>
 if(!window.L){document.getElementById('m').textContent='The map could not load. Check your connection or switch to List.';}else{
 var D=$data;var map=L.map('m',{zoomControl:false});
-L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).on('tileerror',function(){var e=document.getElementById('maperror');e.textContent='Some map tiles could not load. Switch to List to keep browsing.';e.style.display='block';}).addTo(map);
+L.tileLayer(D.tiles,{maxZoom:19,attribution:D.attribution}).on('tileerror',function(){var e=document.getElementById('maperror');e.textContent='Some map tiles could not load. You can still browse the results below.';e.style.display='block';}).addTo(map);
+if(D.mapbox){
+  var logo=L.control({position:'bottomleft'});
+  logo.onAdd=function(){
+    var link=L.DomUtil.create('a','mapboxgl-ctrl-logo');
+    link.href='https://www.mapbox.com/about/maps/';
+    link.setAttribute('aria-label','Mapbox');
+    return link;
+  };
+  logo.addTo(map);
+}
 var pts=[];function esc(s){var d=document.createElement('div');d.textContent=s;return d.innerHTML;}
 var markers=L.layerGroup().addTo(map), timer, version=0;
 function paint(pins) {
@@ -372,7 +399,7 @@ function paint(pins) {
   });
   Object.keys(groups).forEach(function(key){
     var group=groups[key], p=group[0];
-    var label=group.length>1?group.length+' trainers':esc(p.name)+(p.price?'<span>from '+esc(p.price)+'</span>':'');
+    var label=group.length>1?group.length+' '+D.pinType:esc(p.name)+(p.price?'<span>from '+esc(p.price)+'</span>':'');
     var ic=L.divIcon({className:'',html:'<div class="p">'+label+'</div>',iconAnchor:[20,14]});
     var marker=L.marker([p.lat,p.lng],{icon:ic,title:p.venue}).addTo(markers);
     function select(t){window.flutter_inappwebview.callHandler('pin',t.id);}
@@ -413,16 +440,17 @@ if(window.flutter_inappwebview && window.flutter_inappwebview.callHandler)refres
 }
 
 class VenueMap extends StatelessWidget {
-  const VenueMap({super.key, required this.trainers, this.userLat, this.userLng, required this.onPin, required this.loadPins});
+  const VenueMap({super.key, required this.trainers, this.userLat, this.userLng, required this.onPin, this.loadPins, this.locationPins});
   final List<MarketplaceTrainer> trainers;
   final double? userLat, userLng;
   final void Function(String trainerId) onPin;
-  final Future<List<Map<String,dynamic>>?> Function(List<double>) loadPins;
+  final Future<List<Map<String,dynamic>>?> Function(List<double>)? loadPins;
+  final List<Map<String, dynamic>>? locationPins;
 
   @override
   Widget build(BuildContext context) {
     final hex = '#${MP.brand.value.toRadixString(16).padLeft(8, '0').substring(2)}';
-    final html = buildLeafletHtml(trainers, userLat: userLat, userLng: userLng, brandHex: hex);
+    final html = buildLeafletHtml(trainers, userLat: userLat, userLng: userLng, brandHex: hex, locationPins: locationPins);
     return InAppWebView(
 
       initialData: InAppWebViewInitialData(data: html, baseUrl: WebUri('https://localhost/')),
@@ -437,12 +465,13 @@ class VenueMap extends StatelessWidget {
         useShouldOverrideUrlLoading: true,
       ),
       onWebViewCreated: (c) {
-        var allowed = trainers.where((t) => t.offering?.publicPin == true).map((t) => t.id).toSet();
+        var allowed = locationPins?.map((pin) => pin['id']).whereType<String>().toSet() ??
+            trainers.where((t) => t.offering?.publicPin == true).map((t) => t.id).toSet();
         var request = 0;
         c.addJavaScriptHandler(handlerName: 'viewport', callback: (args) async {
           if (args.length != 4 || args.any((n) => n is! num || !n.isFinite)) return null;
           final current = ++request;
-          final result = await loadPins(args.cast<num>().map((n) => n.toDouble()).toList());
+          final result = await loadPins?.call(args.cast<num>().map((n) => n.toDouble()).toList());
           if (current != request || result == null) return null;
           allowed = result.map((p) => p['id'] as String).toSet();
           return result;
@@ -459,7 +488,7 @@ class VenueMap extends StatelessWidget {
           return NavigationActionPolicy.ALLOW;
         }
         // Attribution links open outside; nothing else may navigate the map.
-        if (url.scheme == 'https' && (url.host == 'openstreetmap.org' || url.host.endsWith('.openstreetmap.org'))) {
+        if (url.scheme == 'https' && (url.host == 'openstreetmap.org' || url.host == 'www.openstreetmap.org' || url.host == 'www.mapbox.com')) {
           await launchUrl(url, mode: LaunchMode.externalApplication);
         }
         return NavigationActionPolicy.CANCEL;

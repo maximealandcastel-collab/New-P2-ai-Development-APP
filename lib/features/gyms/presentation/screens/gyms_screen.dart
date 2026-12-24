@@ -1,3 +1,4 @@
+import 'package:pler_to_pler_app/features/marketplace/presentation/marketplace_ui.dart' show VenueMap;
 import 'package:pler_to_pler_app/features/authentication/presentation/controllers/login_controller.dart';
 import 'package:pler_to_pler_app/widgets/pearl_scaffold.dart';
 import 'package:pler_to_pler_app/core/routes/directory_access.dart';
@@ -64,6 +65,7 @@ class _GymsScreenState extends State<GymsScreen> {
   String _activeFilter = 'All Types';
   String _searchQuery = '';
   bool _locationLoading = false;
+  bool _showMap = false;
   double? _searchLat,_searchLng;
   List<EnterpriseGymModel> _sortedGyms = [];
   Timer? _searchDebounce;
@@ -358,6 +360,68 @@ class _GymsScreenState extends State<GymsScreen> {
 
   // ── Filtering ─────────────────────────────────────────────────────────────
 
+  Widget _buildGymMap(List<EnterpriseGymModel> gyms) {
+    final mapped = {
+      for (final gym in gyms)
+        if (gym.lat.isFinite && gym.lng.isFinite &&
+            gym.lat.abs() <= 90 && gym.lng.abs() <= 180 &&
+            (gym.lat != 0 || gym.lng != 0))
+          gym.id: gym,
+    };
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          OutlinedButton.icon(
+            onPressed: () => setState(() => _showMap = !_showMap),
+            icon: Icon(_showMap ? Icons.expand_less : Icons.map_outlined),
+            label: Text(_showMap ? 'Hide gym map' : 'Show gym map'),
+          ),
+          if (_showMap)
+            if (mapped.isEmpty)
+              const Padding(
+                padding: EdgeInsets.all(12),
+                child: Text('Search for a location to find gyms with map pins.'),
+              )
+            else
+              ClipRRect(
+                borderRadius: BorderRadius.circular(18),
+                child: SizedBox(
+                  height: 300,
+                  child: VenueMap(
+                    key: ValueKey(Object.hash(
+                      _searchLat,
+                      _searchLng,
+                      Object.hashAll(mapped.values.map(
+                        (gym) => Object.hash(gym.id, gym.name, gym.address, gym.lat, gym.lng),
+                      )),
+                    )),
+                    trainers: const [],
+                    userLat: _searchLat,
+                    userLng: _searchLng,
+                    locationPins: [
+                      for (final gym in mapped.values)
+                        {
+                          'id': gym.id,
+                          'name': gym.name,
+                          'venue': gym.address,
+                          'lat': gym.lat,
+                          'lng': gym.lng,
+                        },
+                    ],
+                    onPin: (id) {
+                      final gym = mapped[id];
+                      if (gym != null) _openGymDetail(gym);
+                    },
+                  ),
+                ),
+              ),
+        ],
+      ),
+    );
+  }
+
   List<EnterpriseGymModel> get _displayedGyms {
     final displayed = _sortedGyms.where((g) {
       final query = _searchQuery.toLowerCase();
@@ -431,6 +495,7 @@ class _GymsScreenState extends State<GymsScreen> {
                     _buildFilterRow(),
                     _buildFeaturedSection(),
                     _buildAllGymsHeader(displayed.length, total),
+                    _buildGymMap(displayed),
                   ],
                 ),
               ),

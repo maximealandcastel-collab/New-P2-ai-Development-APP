@@ -405,6 +405,7 @@ workflows:
             --build-number="$IOS_BUILD_NUMBER" \
             --dart-define=BUILD_NUMBER="$IOS_BUILD_NUMBER" \
             --dart-define=API_ORIGIN="$API_ORIGIN" \
+            --dart-define=MAPBOX_ACCESS_TOKEN="${MAPBOX_ACCESS_TOKEN:-}" \
             --dart-define=GIT_COMMIT="$(git rev-parse HEAD)"
 
       - name: Verify intro fonts and logo in the signed IPA

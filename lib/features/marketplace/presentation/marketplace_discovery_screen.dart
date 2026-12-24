@@ -12,7 +12,7 @@ import 'package:pler_to_pler_app/features/marketplace/presentation/marketplace_b
 import 'package:pler_to_pler_app/features/marketplace/presentation/marketplace_trainer_screen.dart';
 import 'package:pler_to_pler_app/features/marketplace/presentation/marketplace_ui.dart';
 
-/// Discovery: map (secured Leaflet + OSM) and list of real catalog trainers.
+/// Discovery: map (Leaflet with Mapbox tiles when configured) and list of real catalog trainers.
 class MarketplaceDiscoveryScreen extends StatefulWidget {
   const MarketplaceDiscoveryScreen({super.key, this.service});
   final MarketplaceService? service;
