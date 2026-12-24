@@ -101,7 +101,7 @@ class _M extends State<MarketplaceTrainerManageScreen> {
     }
     setState(() => _looking = true);
     try {
-      final point = await _svc.locate(address);
+      final point = await _svc.locate(address, forVenue: true);
       if (!mounted || _addr.text.trim() != address) return;
       final use = await showDialog<bool>(context: context, builder: (context) => AlertDialog(
         title: const Text('Confirm business location'),

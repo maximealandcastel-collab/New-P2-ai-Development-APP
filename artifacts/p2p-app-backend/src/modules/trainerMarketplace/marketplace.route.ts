@@ -52,7 +52,10 @@ function throttle(max: number) {
 router.get("/map", throttle(90), endpoint((req, viewer) => catalog(viewer, req.query, true)));
 router.post("/geocode", throttle(12), endpoint(async (req) => {
   const address = z.string().trim().min(3).max(400).parse(req.body?.address);
-  return locate(address);
+  const venue = req.body?.purpose === "venue";
+  if (venue && (req.user as { role?: string } | undefined)?.role !== "trainer")
+    return fail(403, "Venue lookup is available to trainers.");
+  return locate(address, false, venue);
 }));
 router.get("/catalog", throttle(120), endpoint((req, viewer) => catalog(viewer, req.query)));
 router.get("/me/offering", endpoint((_req, viewer) => ownOffering(viewer)));

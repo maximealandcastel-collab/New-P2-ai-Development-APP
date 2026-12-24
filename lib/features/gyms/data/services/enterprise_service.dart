@@ -123,6 +123,25 @@ class EnterpriseService {
     return Map<String, dynamic>.from(decoded['data'] as Map);
   }
 
+  Future<({String city, String state})> reverseGymLocation(
+    double latitude,
+    double longitude,
+  ) async {
+    final result = await request(
+      '/enterprise/gym-location/reverse',
+      method: 'POST',
+      authenticated: false,
+      body: {'latitude': latitude, 'longitude': longitude},
+    );
+    final city = result['city'];
+    final state = result['state'];
+    if (city is! String || city.trim().isEmpty ||
+        state is! String || state.trim().isEmpty) {
+      throw const EnterpriseException('Could not identify the city and state.');
+    }
+    return (city: city, state: state);
+  }
+
   Future<String> uploadGymLogo(String filePath) async {
     final token = _token();
     if (token == null || token.isEmpty) {

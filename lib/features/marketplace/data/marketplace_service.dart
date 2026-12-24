@@ -123,8 +123,11 @@ class MarketplaceService {
         if (radiusKm != null && lat != null) 'radiusKm': radiusKm.toStringAsFixed(0),
       }));
 
-  Future<({double lat, double lng, String label})> locate(String address) async {
-    final result = await _send('POST', '/geocode', body: {'address': address.trim()});
+  Future<({double lat, double lng, String label})> locate(String address, {bool forVenue = false}) async {
+    final result = await _send('POST', '/geocode', body: {
+      'address': address.trim(),
+      if (forVenue) 'purpose': 'venue',
+    });
     final lat = result['latitude'], lng = result['longitude'];
     if (lat is! num || lng is! num || !lat.isFinite || !lng.isFinite || lat.abs() > 90 || lng.abs() > 180) {
       throw const MarketplaceException('No matching location. Check the address.');

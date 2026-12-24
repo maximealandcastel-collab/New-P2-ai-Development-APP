@@ -1,3 +1,4 @@
+import { forwardGeocode, GeocodingError, mapboxGeocodingEnabled } from "../location/mapboxGeocoding";
 import { z } from "zod";
 import { distanceKm, fail } from "./marketplace.policy";
 
@@ -42,7 +43,15 @@ export function nearby(row: Venue | undefined, lat: number, lng: number, radius:
 
 // Configure a private Nominatim-compatible service approved for stored results.
 let nextLookup = 0;
-export async function locate(text: string, area = false) {
+export async function locate(text: string, area = false, permanent = area) {
+  if (mapboxGeocodingEnabled()) {
+    try {
+      return await forwardGeocode(text, area, permanent);
+    } catch (error) {
+      if (error instanceof GeocodingError) return fail(error.status, error.message);
+      throw error;
+    }
+  }
   const origin = process.env.MARKETPLACE_GEOCODER_URL;
   if (!origin || !origin.startsWith("https://"))
     return fail(503, "Address lookup is unavailable. Enter public venue coordinates manually.");

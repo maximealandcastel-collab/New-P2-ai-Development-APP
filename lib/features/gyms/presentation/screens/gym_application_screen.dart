@@ -73,6 +73,8 @@ class _GymApplicationScreenState extends State<GymApplicationScreen> {
   final primary = TextEditingController(text: '#565B63'),
       secondary = TextEditingController(text: '#565B63');
   final addressSearch = TextEditingController();
+  bool fillingGymLocation = false;
+  String? gymLocationError;
   double? searchLat, searchLng;
   final form = GlobalKey<FormState>();
   final scroll = ScrollController();
@@ -247,6 +249,39 @@ class _GymApplicationScreenState extends State<GymApplicationScreen> {
       ),
     );
     if (selected != null && mounted) _chooseBranch(selected);
+  }
+
+  Future<void> fillGymLocation() async {
+    if (fillingGymLocation || selectedBranch != null) return;
+    final oldCity = text('city');
+    final oldState = text('state');
+    setState(() {
+      fillingGymLocation = true;
+      gymLocationError = null;
+    });
+    try {
+      final position = await GymLocationService().getCurrentPosition();
+      if (!mounted) return;
+      if (position == null) throw StateError('Location unavailable');
+      final location = await EnterpriseService.instance.reverseGymLocation(
+        position.latitude,
+        position.longitude,
+      );
+      if (!mounted || selectedBranch != null ||
+          text('city') != oldCity || text('state') != oldState) return;
+      setState(() {
+        fields['city']!.text = location.city;
+        fields['state']!.text = location.state;
+      });
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          gymLocationError = 'Could not fill in your location. Enter city and state manually.';
+        });
+      }
+    } finally {
+      if (mounted) setState(() => fillingGymLocation = false);
+    }
   }
 
   void addressChanged() {
@@ -601,6 +636,16 @@ class _GymApplicationScreenState extends State<GymApplicationScreen> {
                         'Your gym name',
                         onChanged: (_) => gymNameChanged(),
                       ),
+                      if (!widget.preview && selectedBranch == null)
+                        TextButton.icon(
+                          onPressed: fillingGymLocation ? null : fillGymLocation,
+                          icon: const Icon(Icons.my_location_outlined),
+                          label: Text(fillingGymLocation
+                              ? 'Finding city and state…'
+                              : 'Use my location to fill city and state'),
+                        ),
+                      if (gymLocationError != null && selectedBranch == null)
+                        Text(gymLocationError!, style: const TextStyle(color: muted)),
                       field('city', 'CITY', 'Austin'),
                       field('state', 'STATE / REGION', 'TX'),
                       choice('Gym type', gymType, types, (value) => gymType = value),

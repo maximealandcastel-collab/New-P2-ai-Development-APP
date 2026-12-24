@@ -38,6 +38,7 @@ class _MarketplaceDiscoveryScreenState extends State<MarketplaceDiscoveryScreen>
   int _selectedTrainerPage = 0;
   String? _error;
   double? _lat, _lng;
+  String? _areaLabel;
   double _radiusKm = 25;
   bool _locating = false;
   MarketplaceBooking? _activeBooking;
@@ -145,6 +146,7 @@ class _MarketplaceDiscoveryScreenState extends State<MarketplaceDiscoveryScreen>
       if (!mounted || address != _q.text.trim()) return;
       _lat = point.lat;
       _lng = point.lng;
+      _areaLabel = point.label;
       _q.clear();
       await _load();
     } catch (e) {
@@ -156,7 +158,10 @@ class _MarketplaceDiscoveryScreenState extends State<MarketplaceDiscoveryScreen>
 
   Future<void> _locate() async {
     if (_lat != null) {
-      setState(() => _lat = _lng = null);
+      setState(() {
+        _lat = _lng = null;
+        _areaLabel = null;
+      });
       return _load();
     }
     setState(() => _locating = true);
@@ -171,6 +176,7 @@ class _MarketplaceDiscoveryScreenState extends State<MarketplaceDiscoveryScreen>
       if (!mounted) return;
       _lat = pos.latitude;
       _lng = pos.longitude;
+      _areaLabel = 'Current location';
       await _load();
     } catch (e) {
       showMpError(e);
@@ -354,6 +360,11 @@ class _MarketplaceDiscoveryScreenState extends State<MarketplaceDiscoveryScreen>
                   ),
                   if (_lat != null) ...[
                     const SizedBox(height: 6),
+                    if (_areaLabel != null)
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: Text(_areaLabel!, maxLines: 2, overflow: TextOverflow.ellipsis),
+                      ),
                     Row(children: [
                       Text('Within ${_radiusKm.round()} km', style: const TextStyle(fontWeight: FontWeight.w700, color: MP.ink)),
                       Expanded(

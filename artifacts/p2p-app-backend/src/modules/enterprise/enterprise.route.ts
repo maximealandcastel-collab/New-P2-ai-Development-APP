@@ -1,3 +1,4 @@
+import { GeocodingError, reverseGymLocation } from "../location/mapboxGeocoding";
 import { Router, Request, Response, NextFunction } from "express";
 import { randomBytes } from "crypto";
 import { Storage } from "@google-cloud/storage";
@@ -111,7 +112,7 @@ router.get(
 );
 
 const gymSearchLimits = new Map<string, { start: number; count: number }>();
-router.get("/gym-search", async (req, res) => {
+function limitLocationSearch(req: Request, res: Response, next: NextFunction) {
   const now = Date.now();
   const key = req.ip || "unknown";
   for (const [ip, value] of gymSearchLimits) {
@@ -134,6 +135,31 @@ router.get("/gym-search", async (req, res) => {
     });
     return;
   }
+  next();
+}
+
+router.post("/gym-location/reverse", limitLocationSearch, async (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  const { latitude, longitude } = req.body ?? {};
+  if (typeof latitude !== "number" || typeof longitude !== "number" ||
+      !Number.isFinite(latitude) || !Number.isFinite(longitude) ||
+      Math.abs(latitude) > 90 || Math.abs(longitude) > 180) {
+    res.status(400).json({ success: false, message: "A valid location is required." });
+    return;
+  }
+  try {
+    const data = await reverseGymLocation(latitude, longitude);
+    res.json({ success: true, data });
+  } catch (error) {
+    const status = error instanceof GeocodingError ? error.status : 503;
+    res.status(status).json({
+      success: false,
+      message: "Could not fill in your location. Enter your city and state manually.",
+    });
+  }
+});
+
+router.get("/gym-search", limitLocationSearch, async (req, res) => {
   try {
     res.json({
       success: true,
