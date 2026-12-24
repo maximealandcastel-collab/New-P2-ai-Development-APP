@@ -1,7 +1,7 @@
+import 'package:pler_to_pler_app/core/themes/p2p_design_tokens.dart';
 import 'package:pler_to_pler_app/core/themes/app_typography.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:pler_to_pler_app/core/utils/app_colors.dart';
 import 'package:pler_to_pler_app/features/user/workout/data/models/workout_model.dart';
 import 'package:pler_to_pler_app/features/user/workout/presentation/screens/widgets/workout_exercise_card.dart';
 import 'package:pler_to_pler_app/widgets/widgets.dart';
@@ -24,7 +24,8 @@ class WorkoutExerciseSection extends StatelessWidget {
     return CustomContainer(
       radiusAll: 16.r,
       paddingAll: 16.r,
-      color: AppColors.textWhite,
+      linearColors: P2PGlass.warmSurface(context, tint: .06).colors,
+      boxShadow: P2PShadows.card,
       width: double.infinity,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

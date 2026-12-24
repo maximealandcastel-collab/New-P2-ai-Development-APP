@@ -80,7 +80,8 @@ class _Dashboard extends State<AdminDashboardScreen> {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      backgroundColor: Colors.white,
+      backgroundColor: P2PColors.warmCanvas,
+      dragHandleColor: P2PColors.tertiaryText,
       showDragHandle: true,
       builder: (ctx) => Padding(
         padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(ctx).bottom),
@@ -700,29 +701,36 @@ class _Dashboard extends State<AdminDashboardScreen> {
     final total = m == null ? null : values.fold<int>(0, (s, r) => s + r.$2);
     void open() => sheet(
       'Signups · Last $days days',
-      Column(
-        children: [
-          menu.line(
-            'Today',
-            _num(m?.overview.todaySignups),
-            Icons.today,
-            () => users('today', 'New Today'),
-          ),
-          if (m != null)
-            for (final d in values.reversed)
-              ListTile(
-                title: Text(DateFormat('EEE, MMM d', 'en_US').format(d.$1)),
-                trailing: Text(_num(d.$2)),
-              )
-          else
-            TextButton(
-              onPressed: () {
-                Navigator.pop(context);
-                c.loadAll();
-              },
-              child: const Text('Retry'),
+      Container(
+        padding: const EdgeInsets.all(8),
+        decoration: P2PGlass.reportCard(context, 18),
+        child: Column(
+          children: [
+            menu.line(
+              'Today',
+              _num(m?.overview.todaySignups),
+              Icons.today,
+              () => users('today', 'New Today'),
             ),
-        ],
+            if (m != null)
+              for (final d in values.reversed)
+                ListTile(
+                  dense: true,
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+                  title: Text(DateFormat('EEE, MMM d', 'en_US').format(d.$1),
+                      style: type(14)),
+                  trailing: Text(_num(d.$2), style: type(14, true, _tSec)),
+                )
+            else
+              TextButton(
+                onPressed: () {
+                  Navigator.pop(context);
+                  c.loadAll();
+                },
+                child: const Text('Retry'),
+              ),
+          ],
+        ),
       ),
     );
     return frame(
@@ -1070,7 +1078,7 @@ class _OnboardedGymsSheet extends StatelessWidget {
         maxHeight: MediaQuery.sizeOf(context).height * .78,
       ),
       decoration: BoxDecoration(
-        color: Colors.white,
+        gradient: P2PGradients.sheet,
         borderRadius: BorderRadius.vertical(top: Radius.circular(28.r)),
       ),
       child: SafeArea(

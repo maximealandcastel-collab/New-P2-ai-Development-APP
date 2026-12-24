@@ -1,3 +1,5 @@
+import 'package:pler_to_pler_app/core/themes/p2p_design_tokens.dart';
+import 'package:intl/intl.dart';
 import 'package:pler_to_pler_app/widgets/pearl_scaffold.dart';
 import 'package:pler_to_pler_app/core/themes/brand_colors.dart';
 import 'package:flutter/material.dart';
@@ -668,9 +670,7 @@ class _AiPlanResultScreenState extends State<AiPlanResultScreen> {
     final focusList = (plan?['thisWeekFocus'] is List)
         ? (plan!['thisWeekFocus'] as List).map((e) => e.toString()).toList()
         : const ['Chest'];
-    final today = DateTime.now();
-    final dateStr =
-        '${today.year}-${today.month.toString().padLeft(2, '0')}-${today.day.toString().padLeft(2, '0')}';
+    final dateStr = DateFormat.yMMMd().format(DateTime.now());
 
     return PearlScaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
@@ -859,8 +859,8 @@ class _AiPlanResultScreenState extends State<AiPlanResultScreen> {
                                   ? 'Complete Workout'
                                   : '$completedExerciseCount/${sessionExercises.length} Exercises Complete',
                           style: TextStyle(
-                            fontSize: 17.sp,
-                            fontWeight: FontWeight.w700,
+                            fontSize: 15.sp,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
                 ),
@@ -947,13 +947,7 @@ class _SessionProgressCard extends StatelessWidget {
         totalExercises == 0 ? 0.0 : completedExercises / totalExercises;
     return Container(
       padding: EdgeInsets.all(16.w),
-      decoration: BoxDecoration(
-        color: started ? const Color(0xFFFFF5EA) : Colors.white,
-        borderRadius: BorderRadius.circular(18.r),
-        border: Border.all(
-          color: started ? BrandColors.of(context).border : Colors.grey.shade200,
-        ),
-      ),
+      decoration: P2PGlass.reportCard(context, 18.r, tint: started ? .12 : .06),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1033,10 +1027,7 @@ class _ProgramOverviewCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: EdgeInsets.all(18.w),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20.r),
-      ),
+      decoration: P2PGlass.reportCard(context, 20.r),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1064,8 +1055,8 @@ class _ProgramOverviewCard extends StatelessWidget {
             children: [
               _Chip('$daysPerWeek days/week'),
               _Chip('$duration min/session'),
-              if (experience.trim().isNotEmpty) _Chip(experience),
-              if (goal.trim().isNotEmpty) _Chip(goal),
+              if (experience.trim().isNotEmpty) _Chip(_displayPreference(experience)),
+              if (goal.trim().isNotEmpty) _Chip(_displayPreference(goal)),
             ],
           ),
           if (schedule.isNotEmpty) ...[
@@ -1165,11 +1156,7 @@ class _ProgramDayCardState extends State<_ProgramDayCard> {
   Widget build(BuildContext context) {
     return Container(
       padding: EdgeInsets.all(18.w),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20.r),
-        border: Border.all(color: Colors.grey.shade200),
-      ),
+      decoration: P2PGlass.reportCard(context, 20.r),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1295,10 +1282,7 @@ class _ProgramGuidanceCard extends StatelessWidget {
     ].where((section) => section.value.trim().isNotEmpty).toList();
     return Container(
       padding: EdgeInsets.all(18.w),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20.r),
-      ),
+      decoration: P2PGlass.reportCard(context, 20.r),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1350,29 +1334,26 @@ class _PlanHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: EdgeInsets.all(20.w),
-      decoration: BoxDecoration(
-        color: BrandColors.of(context).primary,
-        borderRadius: BorderRadius.circular(20.r),
-      ),
+      decoration: P2PGlass.reportCard(context, 20.r, tint: .18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(date,
-              style: TextStyle(color: Colors.white, fontSize: 13.sp)),
+              style: TextStyle(color: P2PColors.charcoal, fontSize: 13.sp)),
           SizedBox(height: 6.h),
           Text(
             title,
             style: TextStyle(
-              color: Colors.white,
-              fontSize: 26.sp,
-              fontWeight: FontWeight.w700,
+              color: P2PColors.charcoal,
+              fontSize: 23.sp,
+              fontWeight: FontWeight.w600,
             ),
           ),
           SizedBox(height: 6.h),
           Text(
             subtitle,
             style: TextStyle(
-                color: Colors.white, fontSize: 14.sp, height: 1.4),
+                color: P2PColors.secondaryText, fontSize: 13.sp, height: 1.4),
           ),
         ],
       ),
@@ -1391,10 +1372,7 @@ class _SectionCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: EdgeInsets.all(18.w),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20.r),
-      ),
+      decoration: P2PGlass.reportCard(context, 20.r),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1606,6 +1584,11 @@ class _ExerciseCardState extends State<_ExerciseCard> {
   }
 }
 
+String _displayPreference(String value) {
+  final label = value.trim().replaceAll('_', ' ');
+  return label.isEmpty ? label : '${label[0].toUpperCase()}${label.substring(1)}';
+}
+
 class _Chip extends StatelessWidget {
   final String label;
 
@@ -1616,7 +1599,7 @@ class _Chip extends StatelessWidget {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 9.h),
       decoration: BoxDecoration(
-        color: const Color(0xFFF2F2F2),
+        color: BrandColors.of(context).soft,
         borderRadius: BorderRadius.circular(12.r),
       ),
       child: Text(
@@ -1691,10 +1674,7 @@ class _InfoCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: EdgeInsets.all(18.w),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20.r),
-      ),
+      decoration: P2PGlass.reportCard(context, 20.r),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1727,10 +1707,7 @@ class _WeekFocusCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: EdgeInsets.all(18.w),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20.r),
-      ),
+      decoration: P2PGlass.reportCard(context, 20.r),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1774,10 +1751,7 @@ class _CheckInCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: EdgeInsets.all(18.w),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20.r),
-      ),
+      decoration: P2PGlass.reportCard(context, 20.r),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

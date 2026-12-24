@@ -583,7 +583,7 @@ class _UserDetailSheetState extends State<_UserDetailSheet> {
       maxChildSize: 0.95,
       builder: (ctx, scrollCtrl) => Container(
         decoration: BoxDecoration(
-          color: Colors.white,
+          gradient: P2PGradients.sheet,
           borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
         ),
         child: ListView(

@@ -1,3 +1,4 @@
+import 'package:pler_to_pler_app/core/themes/p2p_design_tokens.dart';
 import 'package:pler_to_pler_app/core/themes/app_typography.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -23,7 +24,8 @@ class WorkoutTimedStepSection extends StatelessWidget {
     return CustomContainer(
       radiusAll: 16.r,
       paddingAll: 16.r,
-      color: AppColors.textWhite,
+      linearColors: P2PGlass.warmSurface(context, tint: .06).colors,
+      boxShadow: P2PShadows.card,
       width: double.infinity,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

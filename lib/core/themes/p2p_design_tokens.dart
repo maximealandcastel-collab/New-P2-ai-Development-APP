@@ -95,6 +95,12 @@ class P2PShadows {
 class P2PGradients {
   P2PGradients._();
 
+  static const sheet = LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [Color(0xFFFFFFFF), Color(0xFFF0EDF5)],
+  );
+
   static const primary = LinearGradient(
     begin: Alignment.centerLeft,
     end: Alignment.centerRight,
@@ -213,6 +219,19 @@ class P2PGlass {
         Color.lerp(Colors.white, accent, tint * .25)!,
         Color.lerp(Colors.white, accent, tint)!,
       ],
+    );
+  }
+
+  static BoxDecoration reportCard(
+    BuildContext context,
+    double radius, {
+    double tint = .06,
+  }) {
+    return BoxDecoration(
+      gradient: warmSurface(context, tint: tint),
+      borderRadius: BorderRadius.circular(radius),
+      border: Border.all(color: P2PShadows.edge.withValues(alpha: .12)),
+      boxShadow: P2PShadows.card,
     );
   }
 
