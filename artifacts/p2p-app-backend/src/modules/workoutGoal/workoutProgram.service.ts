@@ -1206,6 +1206,9 @@ Respect all selected equipment, duration, focus areas, experience, injuries, lim
 Order compound movements before accessory and isolation work unless there is a stated programming reason.
 Use realistic volume, sets, reps, rest, RPE, warm-ups, cool-downs, recovery, cardio, and double-progression guidance.
 Every training day must fit the requested session duration and contain 2-8 unique exercises.
+Return exactly ${split.daysPerWeek} workouts, one per scheduled day, in schedule order. The template shows only one day.
+Every day needs at least two distinct warmUp instructions and two distinct coolDown instructions, each with a duration.
+Return compact minified JSON. Keep every instruction and guidance string to one short sentence.
 `.trim(),
     userMessage: `
 WORKOUT PREFERENCES:
@@ -1238,7 +1241,8 @@ Return exactly:
       "title": "Exact selected schedule title",
       "muscleGroups": ["Primary muscle"],
       "warmUp": [
-        { "order": 1, "instruction": "Specific warm-up", "duration": "3 minutes" }
+        { "order": 1, "instruction": "Specific warm-up one", "duration": "3 minutes" },
+        { "order": 2, "instruction": "Different warm-up two", "duration": "2 minutes" }
       ],
       "exercises": [
         {
@@ -1252,7 +1256,8 @@ Return exactly:
         }
       ],
       "coolDown": [
-        { "order": 1, "instruction": "Specific cool-down", "duration": "3 minutes" }
+        { "order": 1, "instruction": "Specific cool-down one", "duration": "2 minutes" },
+        { "order": 2, "instruction": "Different cool-down two", "duration": "2 minutes" }
       ],
       "estimatedDurationMinutes": ${preferences.duration},
       "cardioGuidance": "Optional day-specific guidance"

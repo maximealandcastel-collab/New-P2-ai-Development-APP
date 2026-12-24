@@ -19,6 +19,8 @@ export async function managedGrok(system: string, input: string, limit: number, 
       model: "x-ai/grok-4.7",
       messages: [{ role: "system", content: system }, { role: "user", content: input }],
       max_tokens: limit,
+      // Lowest effort grok-4.7 supports; reasoning cannot be disabled.
+      reasoning: { effort: "low" },
       provider: { data_collection: "deny" },
       store: false,
     }),
