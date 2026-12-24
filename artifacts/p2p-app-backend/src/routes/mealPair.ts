@@ -1,3 +1,4 @@
+import { managedGrokEnabled, managedGrok } from "../services/managedGrok";
 import type { Request, Response } from "express";
 
 const catalog = {
@@ -11,7 +12,7 @@ export async function createMealPair(req: Request, res: Response): Promise<void>
   const key = process.env.XAI_API_KEY?.trim();
   const id = (req as Request & { user?: { id: string } }).user?.id;
   if (!id) { res.sendStatus(401); return; }
-  if (!key) { res.sendStatus(503); return; }
+  if (!key && !managedGrokEnabled()) { res.sendStatus(503); return; }
 
   // Only forward permutations of known names, never the raw client payload.
   const ranked = { Breakfast: req.body?.Breakfast, Dinner: req.body?.Dinner };
@@ -37,6 +38,22 @@ export async function createMealPair(req: Request, res: Response): Promise<void>
   total++;
 
   try {
+    const prompt = "Choose a complementary breakfast and dinner with varied ingredients and easy prep. " +
+          "Each list is ranked by target fit, best first. Prefer high ranks. " +
+          'Return only JSON {"Breakfast":"exact name","Dinner":"exact name"}. Options: ' +
+          JSON.stringify(ranked);
+    const text = managedGrokEnabled()
+      ? await managedGrok("Return only the requested JSON.", prompt, 512, 7500)
+      : await directPair(key!, prompt);
+    const pair = JSON.parse(text);
+    if (!slots.every(slot => catalog[slot].includes(pair[slot]))) throw new Error();
+    res.json({ Breakfast: pair.Breakfast, Dinner: pair.Dinner });
+  } catch {
+    res.sendStatus(502);
+  }
+}
+
+async function directPair(key: string, prompt: string) {
     const response = await fetch("https://api.x.ai/v1/responses", {
       method: "POST",
       headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" },
@@ -45,10 +62,7 @@ export async function createMealPair(req: Request, res: Response): Promise<void>
         model: "grok-4.7",
         store: false,
         max_output_tokens: 512,
-        input: "Choose a complementary breakfast and dinner with varied ingredients and easy prep. " +
-          "Each list is ranked by target fit, best first. Prefer high ranks. " +
-          'Return only JSON {"Breakfast":"exact name","Dinner":"exact name"}. Options: ' +
-          JSON.stringify(ranked),
+        input: prompt,
       }),
     });
     if (!response.ok) throw new Error();
@@ -59,12 +73,7 @@ export async function createMealPair(req: Request, res: Response): Promise<void>
     const text = result.output.find(item => item.type === "message")
       ?.content?.find(part => part.type === "output_text")?.text;
     if (result.status !== "completed" || !text) throw new Error();
-    const pair = JSON.parse(text);
-    if (!slots.every(slot => catalog[slot].includes(pair[slot]))) throw new Error();
-    res.json({ Breakfast: pair.Breakfast, Dinner: pair.Dinner });
-  } catch {
-    res.sendStatus(502);
-  }
+    return text;
 }
 
 let currentMinute = -1;

@@ -1,3 +1,4 @@
+import { managedGrokEnabled, managedGrok } from "./managedGrok";
 // ─────────────────────────────────────────────────────────────
 // AI SERVICE
 // Core LLM wrapper + trainer system prompts + memory summarizer
@@ -83,6 +84,9 @@ const fetchTextWithTimeout = async (
 export const callGrokWorkoutPlan = async ({
   systemPrompt, userMessage, maxTokens, timeoutMs,
 }: ICallAIParams): Promise<string> => {
+  if (managedGrokEnabled()) {
+    return managedGrok(systemPrompt, userMessage, maxTokens ?? 6500, timeoutMs ?? 45000);
+  }
   const key = process.env.XAI_API_KEY?.trim();
   if (!key) throw new Error("XAI_API_KEY is not configured");
   const response = await fetchTextWithTimeout("https://api.x.ai/v1/responses", {

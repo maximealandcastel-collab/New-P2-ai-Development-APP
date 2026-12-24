@@ -1,3 +1,4 @@
+import { managedGrokEnabled } from "../../services/managedGrok";
 import { Types } from "mongoose";
 import { createHash, randomUUID } from "crypto";
 import {
@@ -533,7 +534,7 @@ const validateSplitOptions = (
 };
 
 const primaryWorkoutProvider = () =>
-  process.env.XAI_API_KEY?.trim() ? "grok" : "claude";
+  managedGrokEnabled() || process.env.XAI_API_KEY?.trim() ? "grok" : "claude";
 
 const callStructuredWorkoutAI = async <T>({
   workoutId,
