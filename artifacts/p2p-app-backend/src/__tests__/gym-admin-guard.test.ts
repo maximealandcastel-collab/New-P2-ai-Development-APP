@@ -31,6 +31,11 @@ const res = () => ({ statusCode: 200, _payload: null });
 beforeEach(() => {
   process.env.SESSION_SECRET = secret;
   jest.clearAllMocks();
+  // resetMocks in jest.config erases the factory implementation before each test.
+  mockSendResponse.mockImplementation((res: any, payload: any) => {
+    res.statusCode = payload.statusCode;
+    res._payload = payload;
+  });
   mockFindLiveTenant.mockImplementation(async (tenantId) =>
     tenantId === "other-gym"
       ? null

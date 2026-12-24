@@ -69,7 +69,7 @@ describe("trainer mutation ownership", () => {
   });
 
   test("rejects a cross-trainer exercise block mutation", async () => {
-    mockTrainer("owner-a");
+    mockTrainer("owner-b");
     mockBlock("trainer-a");
 
     await expect(

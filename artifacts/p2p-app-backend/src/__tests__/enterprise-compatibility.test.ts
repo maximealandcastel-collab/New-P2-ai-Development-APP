@@ -22,9 +22,11 @@ import { EnterpriseSessionModel } from "../modules/enterprise/enterprise-session
 import { tenantConfiguration } from "../modules/enterprise/enterprise.service";
 import { UserModel } from "../modules/user/user.model";
 import { findLiveTenant } from "../modules/tenantAccess/tenantAccess.service";
+import sendResponse from "../utils/sendResponse";
 
 const secret = "enterprise-compatibility-test-secret";
 const mockUserModel = UserModel as jest.Mocked<typeof UserModel>;
+const mockSendResponse = sendResponse as jest.MockedFunction<typeof sendResponse>;
 const mockFindLiveTenant = findLiveTenant as jest.MockedFunction<typeof findLiveTenant>;
 const response = () => ({ statusCode: 200, _payload: null });
 const request = (claims: Record<string, unknown> = {}) => ({
@@ -39,6 +41,11 @@ const userQuery = (user: any) => ({
 beforeEach(() => {
   process.env.SESSION_SECRET = secret;
   jest.clearAllMocks();
+  // resetMocks in jest.config erases the factory implementation before each test.
+  mockSendResponse.mockImplementation((res: any, payload: any) => {
+    res.statusCode = payload.statusCode;
+    res._payload = payload;
+  });
   (EnterpriseSessionModel.findOne as jest.Mock).mockReturnValue({
     lean: jest.fn().mockResolvedValue(null),
   });
