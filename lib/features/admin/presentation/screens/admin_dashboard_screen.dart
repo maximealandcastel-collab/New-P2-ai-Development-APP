@@ -81,7 +81,6 @@ class _Dashboard extends State<AdminDashboardScreen> {
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: P2PColors.warmCanvas,
-      dragHandleColor: P2PColors.tertiaryText,
       showDragHandle: true,
       builder: (ctx) => Padding(
         padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(ctx).bottom),

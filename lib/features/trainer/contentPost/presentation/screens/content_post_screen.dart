@@ -217,7 +217,7 @@ class _ContentPostScreenState extends State<ContentPostScreen> {
                     ? null
                     : (selectedTab == 0 ? _postVideo : _postUpdate),
                 child: (selectedTab == 0 ? videoLoading : updateLoading)
-                    ? const SizedBox(
+                    ? SizedBox(
                         height: 22,
                         width: 22,
                         child: CircularProgressIndicator(

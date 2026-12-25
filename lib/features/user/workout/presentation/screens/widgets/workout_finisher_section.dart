@@ -33,12 +33,13 @@ class WorkoutFinisherSection extends StatelessWidget {
           left: 4.w,
           bottom: 10.h,
         ),
-        ...sortedExercises.map(_buildFinisherCard),
+        ...sortedExercises.map((e) => _buildFinisherCard(context, e)),
       ],
     );
   }
 
-  Widget _buildFinisherCard(WorkoutExerciseModel exercise) {
+  Widget _buildFinisherCard(
+      BuildContext context, WorkoutExerciseModel exercise) {
     return CustomContainer(
       radiusAll: 16.r,
       paddingAll: 16.r,
