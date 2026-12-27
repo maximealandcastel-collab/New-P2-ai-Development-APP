@@ -1,3 +1,4 @@
+import 'package:pler_to_pler_app/features/user/workout/presentation/screens/workout_video_guide_screen.dart';
 import 'package:pler_to_pler_app/core/themes/p2p_design_tokens.dart';
 import 'package:intl/intl.dart';
 import 'package:pler_to_pler_app/widgets/pearl_scaffold.dart';
@@ -27,6 +28,11 @@ class PlanExercise {
   final String name;
   final String muscleGroup;
   final String? videoUrl;
+
+  WorkoutVideoStep get guideStep => WorkoutVideoStep(
+        name: name, sets: sets, reps: reps, rest: rest, videoUrl: videoUrl,
+      );
+
   final int setCount;
   final String sets;
   final String reps;
@@ -812,6 +818,19 @@ class _AiPlanResultScreenState extends State<AiPlanResultScreen> {
                               20,
                       question: checkInQuestion,
                     ),
+                    if (program == null &&
+                        sessionExercises.any((exercise) => exercise.videoUrl != null)) ...[
+                      SizedBox(height: 20.h),
+                      OutlinedButton.icon(
+                        icon: const Icon(Icons.play_circle_outline),
+                        label: const Text('Watch workout guide'),
+                        onPressed: () => WorkoutVideoGuideScreen.open(
+                          context,
+                          title: 'Workout guide',
+                          steps: sessionExercises.map((exercise) => exercise.guideStep).toList(),
+                        ),
+                      ),
+                    ],
                     if (program == null && sessionVideo != null) ...[
                       SizedBox(height: 20.h),
                       _WatchVideoButton(onTap: () {
@@ -1233,6 +1252,16 @@ class _ProgramDayCardState extends State<_ProgramDayCard> {
               ),
             ),
           ],
+          if (widget.exercises.any((exercise) => exercise.videoUrl != null))
+            TextButton.icon(
+              icon: const Icon(Icons.play_circle_outline),
+              label: const Text('Watch workout guide'),
+              onPressed: () => WorkoutVideoGuideScreen.open(
+                context,
+                title: widget.title,
+                steps: widget.exercises.map((exercise) => exercise.guideStep).toList(),
+              ),
+            ),
           if (widget.videoUrl != null)
             TextButton.icon(
               icon: const Icon(Icons.play_circle_outline),

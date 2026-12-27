@@ -1,3 +1,6 @@
+import 'package:pler_to_pler_app/features/user/workout/presentation/screens/workout_video_guide_screen.dart';
+import 'package:pler_to_pler_app/features/contents/presentation/arguments/video_player_args.dart';
+import 'package:pler_to_pler_app/features/user/workout/data/models/workout_model.dart';
 import 'package:pler_to_pler_app/core/themes/app_typography.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -32,7 +35,7 @@ class WorkoutPlanDetailsScreen extends StatelessWidget {
         refreshEdgeOffset: MediaQuery.sizeOf(context).height * 0.1,
         bodyList: isLoading
             ? WorkoutPlanDetailsShimmer.contentSlivers()
-            : _buildBodyList(controller, plan),
+            : _buildBodyList(context, controller, plan),
         bottomNavigationBar: !isLoading && controller.showSessionButton
             ? CustomButton(
                 radius: 12.r,
@@ -49,7 +52,11 @@ class WorkoutPlanDetailsScreen extends StatelessWidget {
     });
   }
 
-  List<Widget> _buildBodyList(WorkoutController controller, plan) {
+  List<Widget> _buildBodyList(
+    BuildContext context,
+    WorkoutController controller,
+    WorkoutAiPlanModel? plan,
+  ) {
     if (plan == null) {
       return [
         _buildUnavailablePlan().asSliverWithPadding(
@@ -60,7 +67,30 @@ class WorkoutPlanDetailsScreen extends StatelessWidget {
       ];
     }
 
+    final exercises = [...?plan.mainWork, ...?plan.accessories, ...?plan.finisher];
+    final steps = exercises.map((exercise) {
+      final sets = exercise.sets;
+      final reps = exercise.reps?.trim() ?? '';
+      final rest = exercise.restTime?.trim() ?? '';
+      return WorkoutVideoStep(
+        name: exercise.exerciseName ?? 'Exercise',
+        sets: sets == null ? '' : '$sets sets',
+        reps: reps.isEmpty ? '' : '$reps reps',
+        rest: rest.isEmpty ? '' : 'Rest $rest',
+        videoUrl: VideoPlayerArgs.httpsUrl(exercise.suggestedVideo),
+      );
+    }).toList();
     return [
+      if (steps.any((step) => step.videoUrl != null))
+        OutlinedButton.icon(
+          icon: const Icon(Icons.play_circle_outline),
+          label: const Text('Watch workout guide'),
+          onPressed: () => WorkoutVideoGuideScreen.open(
+            context,
+            title: 'Workout guide',
+            steps: steps,
+          ),
+        ).asSliverWithPadding(horizontal: 16.w, vertical: 8.h),
       if (controller.hasVideo)
         CustomButton(
           radius: 12.r,
