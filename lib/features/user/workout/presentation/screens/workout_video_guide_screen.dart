@@ -151,6 +151,16 @@ class _WorkoutVideoGuideScreenState extends State<WorkoutVideoGuideScreen>
     final player = _player;
     final theme = Theme.of(context);
     final last = _index == widget.steps.length - 1;
+    final currentUrl = VideoPlayerArgs.httpsUrl(step.videoUrl);
+    final shownUrls = <String>{if (currentUrl != null) currentUrl};
+    final related = <int>[];
+    for (final (index, candidate) in widget.steps.indexed) {
+      final url = VideoPlayerArgs.httpsUrl(candidate.videoUrl);
+      if (index != _index && url != null && shownUrls.add(url)) {
+        related.add(index);
+      }
+    }
+
     return Scaffold(
       appBar: AppBar(title: Text(widget.title)),
       body: SafeArea(
@@ -225,6 +235,22 @@ class _WorkoutVideoGuideScreenState extends State<WorkoutVideoGuideScreen>
                 ),
               ],
             ),
+            if (related.isNotEmpty) ...[
+              const SizedBox(height: 24),
+              const Divider(),
+              const SizedBox(height: 8),
+              Text('Related videos', style: theme.textTheme.titleMedium),
+              const SizedBox(height: 8),
+              for (final index in related)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.play_circle_outline),
+                  title: Text(widget.steps[index].name),
+                  subtitle: Text('Exercise ${index + 1}'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => _openStep(index),
+                ),
+            ],
           ],
         ),
       ),
