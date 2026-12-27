@@ -1,8 +1,29 @@
+import 'package:pler_to_pler_app/features/contents/core/workout_tutorial.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:pler_to_pler_app/features/contents/presentation/arguments/video_player_args.dart';
 import 'package:video_player/video_player.dart';
+
+class ExerciseVideoButton extends StatelessWidget {
+  const ExerciseVideoButton({super.key, required this.name, this.videoUrl});
+
+  final String name;
+  final String? videoUrl;
+
+  @override
+  Widget build(BuildContext context) {
+    final related = WorkoutTutorial.relatedTo(name);
+    final url = videoUrl ?? related?.url;
+    if (url == null) return const SizedBox.shrink();
+    final title = videoUrl == null ? related!.title : name;
+    return TextButton.icon(
+      icon: const Icon(Icons.play_circle_outline),
+      label: Text(videoUrl == null ? 'Related video · $title' : 'Watch exercise demo'),
+      onPressed: () => VideoPlayerArgs.open(videoUrl: url, title: title),
+    );
+  }
+}
 
 class WorkoutVideoStep {
   const WorkoutVideoStep({
@@ -36,7 +57,7 @@ class WorkoutVideoGuideScreen extends StatefulWidget {
     required String title,
     required List<WorkoutVideoStep> steps,
   }) async {
-    if (!steps.any((step) => VideoPlayerArgs.httpsUrl(step.videoUrl) != null)) {
+    if (!steps.any((step) => WorkoutTutorial.playable(step.videoUrl) != null)) {
       return;
     }
     await Navigator.of(context).push<void>(MaterialPageRoute(
@@ -61,7 +82,10 @@ class _WorkoutVideoGuideScreenState extends State<WorkoutVideoGuideScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    unawaited(_openStep(0));
+    final first = widget.steps.indexWhere(
+      (step) => WorkoutTutorial.playable(step.videoUrl) != null,
+    );
+    unawaited(_openStep(first < 0 ? 0 : first));
   }
 
   @override
@@ -78,7 +102,7 @@ class _WorkoutVideoGuideScreenState extends State<WorkoutVideoGuideScreen>
     if (!mounted || index < 0 || index >= widget.steps.length) return;
     final version = ++_loadVersion;
     final oldPlayer = _player;
-    final url = VideoPlayerArgs.httpsUrl(widget.steps[index].videoUrl);
+    final url = WorkoutTutorial.playable(widget.steps[index].videoUrl);
 
     setState(() {
       _player = null;
@@ -91,7 +115,7 @@ class _WorkoutVideoGuideScreenState extends State<WorkoutVideoGuideScreen>
     await oldPlayer?.dispose();
     if (!mounted || version != _loadVersion || url == null) return;
 
-    final player = VideoPlayerController.networkUrl(Uri.parse(url));
+    final player = WorkoutTutorial.player(url);
     _player = player;
     try {
       await player.initialize();
@@ -151,15 +175,21 @@ class _WorkoutVideoGuideScreenState extends State<WorkoutVideoGuideScreen>
     final player = _player;
     final theme = Theme.of(context);
     final last = _index == widget.steps.length - 1;
-    final currentUrl = VideoPlayerArgs.httpsUrl(step.videoUrl);
+    final currentUrl = WorkoutTutorial.playable(step.videoUrl);
     final shownUrls = <String>{if (currentUrl != null) currentUrl};
     final related = <int>[];
     for (final (index, candidate) in widget.steps.indexed) {
-      final url = VideoPlayerArgs.httpsUrl(candidate.videoUrl);
+      final url = WorkoutTutorial.playable(candidate.videoUrl);
       if (index != _index && url != null && shownUrls.add(url)) {
         related.add(index);
       }
     }
+
+    final extras = widget.steps
+        .map((item) => WorkoutTutorial.relatedTo(item.name))
+        .whereType<WorkoutTutorial>()
+        .where((clip) => shownUrls.add(clip.url))
+        .toList();
 
     return Scaffold(
       appBar: AppBar(title: Text(widget.title)),
@@ -235,7 +265,7 @@ class _WorkoutVideoGuideScreenState extends State<WorkoutVideoGuideScreen>
                 ),
               ],
             ),
-            if (related.isNotEmpty) ...[
+            if (related.isNotEmpty || extras.isNotEmpty) ...[
               const SizedBox(height: 24),
               const Divider(),
               const SizedBox(height: 8),
@@ -249,6 +279,17 @@ class _WorkoutVideoGuideScreenState extends State<WorkoutVideoGuideScreen>
                   subtitle: Text('Exercise ${index + 1}'),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => _openStep(index),
+                ),
+              for (final clip in extras)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.play_circle_outline),
+                  title: Text(clip.title),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () async {
+                    await _player?.pause();
+                    if (mounted) VideoPlayerArgs.open(videoUrl: clip.url, title: clip.title);
+                  },
                 ),
             ],
           ],

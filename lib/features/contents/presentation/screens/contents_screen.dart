@@ -1,3 +1,4 @@
+import 'package:pler_to_pler_app/features/contents/core/workout_tutorial.dart';
 import 'package:pler_to_pler_app/features/community/data/models/user_post_model.dart';
 import 'dart:developer';
 import 'package:pler_to_pler_app/features/community/presentation/screens/community_forum.dart';
@@ -60,7 +61,10 @@ class _ContentsScreenState extends State<ContentsScreen> {
   final PageController _pageCtrl = PageController(keepPage: false);
 
   bool _loading = true;
-  List<_FeedVideo> _videos = const [];
+  final List<_FeedVideo> _videos = [
+    for (final tutorial in WorkoutTutorial.values)
+      _FeedVideo(title: tutorial.title, videoUrl: tutorial.url),
+  ];
   List<UserPostModel> _posts = const [];
   int _postRequest = 0;
 
@@ -149,10 +153,10 @@ class _ContentsScreenState extends State<ContentsScreen> {
           }
           if (!mounted) return;
           setState(() {
-            final seen = <String>{};
-            _videos = [...parse(data['community']), ...parse(data['trainer'])]
-                .where((v) => v.videoUrl != null && seen.add(v.videoUrl!))
-                .toList();
+            final seen = _videos.map((video) => video.videoUrl).toSet();
+            final remote = [...parse(data['community']), ...parse(data['trainer'])];
+            _videos.addAll(remote.where((video) =>
+                video.videoUrl != null && seen.add(video.videoUrl)));
             _loading = false;
           });
           return;
@@ -222,7 +226,7 @@ class _ContentsScreenState extends State<ContentsScreen> {
                 onRefreshPosts: _refreshPosts,
                 active: _visible,
               ))
-            else if (_loading && _posts.isEmpty)
+            else if (_loading && items.isEmpty)
               const Center(child: CircularProgressIndicator(color: Colors.white))
             else if (items.isEmpty)
               Center(
@@ -381,12 +385,7 @@ class _VideoPageState extends State<_VideoPage> {
 
     VideoPlayerController? controller;
     try {
-      final uri = Uri.tryParse(url);
-      if (uri == null || !uri.hasScheme ||
-          (uri.scheme != 'http' && uri.scheme != 'https')) {
-        throw const FormatException('Unsupported video URL');
-      }
-      controller = VideoPlayerController.networkUrl(uri)..setLooping(true);
+      controller = WorkoutTutorial.player(url)..setLooping(true);
       await controller.initialize().timeout(const Duration(seconds: 20));
       if (!mounted || initializationId != _initializationId) {
         await controller.dispose();
@@ -488,7 +487,9 @@ class _VideoPageState extends State<_VideoPage> {
           // Video
           if (_ready && _ctrl != null)
             FittedBox(
-              fit: BoxFit.cover,
+              fit: WorkoutTutorial.fromUrl(widget.video.videoUrl) == null
+                  ? BoxFit.cover
+                  : BoxFit.contain,
               child: SizedBox(
                 width: _ctrl!.value.size.width,
                 height: _ctrl!.value.size.height,

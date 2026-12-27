@@ -1,4 +1,5 @@
-import 'package:pler_to_pler_app/features/contents/presentation/arguments/video_player_args.dart';
+import 'package:pler_to_pler_app/features/contents/core/workout_tutorial.dart';
+import 'package:pler_to_pler_app/features/user/workout/presentation/screens/workout_video_guide_screen.dart';
 import 'package:pler_to_pler_app/core/themes/brand_colors.dart';
 import 'package:pler_to_pler_app/core/themes/app_typography.dart';
 import 'package:flutter/material.dart';
@@ -37,7 +38,7 @@ class _WorkoutExerciseCardState extends State<WorkoutExerciseCard> {
   Widget build(BuildContext context) {
     final exercise = widget.exercise;
     final steps = _steps;
-    final videoUrl = VideoPlayerArgs.httpsUrl(exercise.suggestedVideo);
+    final videoUrl = WorkoutTutorial.forExercise(exercise.exerciseName, exercise.suggestedVideo);
 
     return CustomContainer(
       radiusAll: 16.r,
@@ -86,15 +87,10 @@ class _WorkoutExerciseCardState extends State<WorkoutExerciseCard> {
                 WorkoutMetricChip(label: 'RPE ${exercise.rpe}'),
             ],
           ),
-          if (videoUrl != null)
-            TextButton.icon(
-              icon: const Icon(Icons.play_circle_outline),
-              label: const Text('Watch exercise demo'),
-              onPressed: () => VideoPlayerArgs.open(
-                videoUrl: videoUrl,
-                title: exercise.exerciseName ?? 'Exercise demo',
-              ),
-            ),
+          ExerciseVideoButton(
+            name: exercise.exerciseName ?? 'Exercise demo',
+            videoUrl: videoUrl,
+          ),
           if (steps.isNotEmpty) ...[
             SizedBox(height: 14.h),
             Divider(height: 1.h, color: AppColors.colorE6E6E6),

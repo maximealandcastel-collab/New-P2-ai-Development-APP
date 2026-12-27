@@ -116,6 +116,52 @@ class PlatformBrandHeader extends StatelessWidget {
   );
 }
 
+class HeaderHomeButton extends StatelessWidget {
+  const HeaderHomeButton({super.key});
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder(
+        valueListenable: EnterpriseService.instance.active,
+        builder: (context, _, __) {
+          final accent = TenantBrandService.to.primaryColor;
+          return Padding(
+            padding: const EdgeInsets.only(right: 10),
+            child: Material(
+              type: MaterialType.transparency,
+              child: TextButton.icon(
+                onPressed: () => _openShellTab(NavItemId.home),
+                style: TextButton.styleFrom(
+                  minimumSize: const Size(44, 32),
+                  tapTargetSize: MaterialTapTargetSize.padded,
+                  foregroundColor: const Color(0xff161619),
+                  backgroundColor: Color.alphaBlend(
+                    accent.withValues(alpha: .12), Colors.white,
+                  ),
+                  padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+                  shape: const StadiumBorder(),
+                  textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                ),
+                icon: Icon(Icons.home_outlined, color: accent, size: 19),
+                label: const Text('Home', maxLines: 1),
+              ),
+            ),
+          );
+        },
+      );
+}
+
+void _openShellTab(NavItemId id) {
+  final shell = BottomNavBarMain.currentShell;
+  final navigator = shell?.navigator;
+  if (shell == null || !shell.isActive || navigator == null ||
+      !Get.isRegistered<BottomNavBarController>()) return;
+  final tabs = BottomNavBarController.to;
+  final index = tabs.indexOfTab(id);
+  if (index < 0) return;
+  navigator.popUntil((route) => identical(route, shell) || route.isFirst);
+  if (shell.isCurrent) tabs.onChange(index);
+}
+
 RawDialogRoute<void>? _menuRoute;
 
 void openBrandAccountMenu() {
@@ -135,13 +181,6 @@ void openBrandAccountMenu() {
       !Get.isRegistered<BottomNavBarController>())
     return;
   final tabs = BottomNavBarController.to;
-  void go(NavItemId id) {
-    if (!shell.isActive) return;
-    final index = tabs.indexOfTab(id);
-    if (index < 0) return;
-    navigator.popUntil((route) => identical(route, shell) || route.isFirst);
-    if (shell.isCurrent) tabs.onChange(index);
-  }
 
   final route = RawDialogRoute<void>(
     barrierDismissible: true,
@@ -179,7 +218,7 @@ void openBrandAccountMenu() {
                         TextButton.icon(
                           icon: Icon(Icons.home_outlined, color: style.accent),
                           label: Text('Home', style: style.style(14, true)),
-                          onPressed: () => go(NavItemId.home),
+                          onPressed: () => _openShellTab(NavItemId.home),
                         ),
 
                         TextButton.icon(
@@ -207,7 +246,7 @@ void openBrandAccountMenu() {
                         final selection = tabs.selectedIndex;
                         if (selection >= 0 && tabs.clientsTabIndex >= 0) {
                           return ProfileScreen(
-                            menuClients: () => go(NavItemId.clients),
+                            menuClients: () => _openShellTab(NavItemId.clients),
                           );
                         }
                         return const SettingsScreen(embedded: true);

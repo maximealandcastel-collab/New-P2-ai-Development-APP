@@ -1,5 +1,5 @@
+import 'package:pler_to_pler_app/features/contents/core/workout_tutorial.dart';
 import 'package:pler_to_pler_app/features/user/workout/presentation/screens/workout_video_guide_screen.dart';
-import 'package:pler_to_pler_app/features/contents/presentation/arguments/video_player_args.dart';
 import 'package:pler_to_pler_app/features/user/workout/data/models/workout_model.dart';
 import 'package:pler_to_pler_app/core/themes/app_typography.dart';
 import 'package:flutter/material.dart';
@@ -77,14 +77,14 @@ class WorkoutPlanDetailsScreen extends StatelessWidget {
         sets: sets == null ? '' : '$sets sets',
         reps: reps.isEmpty ? '' : '$reps reps',
         rest: rest.isEmpty ? '' : 'Rest $rest',
-        videoUrl: VideoPlayerArgs.httpsUrl(exercise.suggestedVideo),
+        videoUrl: WorkoutTutorial.forExercise(exercise.exerciseName, exercise.suggestedVideo),
       );
     }).toList();
     return [
       if (steps.any((step) => step.videoUrl != null))
         OutlinedButton.icon(
           icon: const Icon(Icons.play_circle_outline),
-          label: const Text('Watch workout guide'),
+          label: const Text('Watch Video Guide'),
           onPressed: () => WorkoutVideoGuideScreen.open(
             context,
             title: 'Workout guide',

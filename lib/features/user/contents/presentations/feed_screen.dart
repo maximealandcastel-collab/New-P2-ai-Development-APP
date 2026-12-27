@@ -1,3 +1,4 @@
+import 'package:pler_to_pler_app/features/contents/core/workout_tutorial.dart';
 import 'dart:developer';
 
 import 'package:pler_to_pler_app/core/themes/app_typography.dart';
@@ -39,7 +40,10 @@ class _FeedScreenState extends State<FeedScreen> {
   final PageController _pageController = PageController();
 
   bool _loading = true;
-  List<ExerciseVideo> _communityVideos = const [];
+  final List<ExerciseVideo> _communityVideos = [
+    for (final tutorial in WorkoutTutorial.values)
+      ExerciseVideo(title: tutorial.title, videoUrl: tutorial.url),
+  ];
   List<ExerciseVideo> _trainerVideos = const [];
 
   VideoPlaybackManager get _vpm => Get.find<VideoPlaybackManager>();
@@ -108,8 +112,9 @@ class _FeedScreenState extends State<FeedScreen> {
             }).toList();
           }
 
+          if (!mounted) return;
           setState(() {
-            _communityVideos = parse(data['community']);
+            _communityVideos.addAll(parse(data['community']));
             _trainerVideos = parse(data['trainer']);
             _loading = false;
           });
@@ -301,7 +306,7 @@ class _VideoPageState extends State<_VideoPage> {
     super.initState();
     final url = widget.video.videoUrl;
     if (url != null) {
-      _controller = VideoPlayerController.networkUrl(Uri.parse(url))
+      _controller = WorkoutTutorial.player(url)
         ..setLooping(true)
         ..initialize().then((_) {
           if (mounted) {
@@ -363,7 +368,7 @@ class _VideoPageState extends State<_VideoPage> {
           child: GestureDetector(
             onTap: _togglePlay,
             child: AspectRatio(
-              aspectRatio: 4 / 3,
+              aspectRatio: WorkoutTutorial.fromUrl(widget.video.videoUrl) == null ? 4 / 3 : 9 / 16,
               child: Container(
                 color: Colors.white,
                 child: _ready && _controller != null

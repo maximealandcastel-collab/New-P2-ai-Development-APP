@@ -1,3 +1,4 @@
+import 'package:pler_to_pler_app/features/contents/core/workout_tutorial.dart';
 import 'package:pler_to_pler_app/features/user/workout/presentation/screens/workout_video_guide_screen.dart';
 import 'package:pler_to_pler_app/core/themes/p2p_design_tokens.dart';
 import 'package:intl/intl.dart';
@@ -451,7 +452,10 @@ class _AiPlanResultScreenState extends State<AiPlanResultScreen> {
         id: (e['exerciseId'] ?? e['_id'] ?? e['id'] ?? '').toString(),
         name: (e['exerciseName'] ?? e['name'] ?? 'Exercise').toString(),
         muscleGroup: (e['muscleGroup'] ?? '').toString(),
-        videoUrl: VideoPlayerArgs.httpsUrl(e['suggestedVideo']),
+        videoUrl: WorkoutTutorial.forExercise(
+          (e['exerciseName'] ?? e['name'])?.toString(),
+          e['suggestedVideo'],
+        ),
         setCount: (e['sets'] as num?)?.toInt() ?? 3,
         sets: '${e['sets'] ?? 3} sets',
         reps: '${e['reps'] ?? '8-12'} reps',
@@ -823,7 +827,7 @@ class _AiPlanResultScreenState extends State<AiPlanResultScreen> {
                       SizedBox(height: 20.h),
                       OutlinedButton.icon(
                         icon: const Icon(Icons.play_circle_outline),
-                        label: const Text('Watch workout guide'),
+                        label: const Text('Watch Video Guide'),
                         onPressed: () => WorkoutVideoGuideScreen.open(
                           context,
                           title: 'Workout guide',
@@ -1255,7 +1259,7 @@ class _ProgramDayCardState extends State<_ProgramDayCard> {
           if (widget.exercises.any((exercise) => exercise.videoUrl != null))
             TextButton.icon(
               icon: const Icon(Icons.play_circle_outline),
-              label: const Text('Watch workout guide'),
+              label: const Text('Watch Video Guide'),
               onPressed: () => WorkoutVideoGuideScreen.open(
                 context,
                 title: widget.title,
@@ -1588,12 +1592,7 @@ class _ExerciseCardState extends State<_ExerciseCard> {
           _Chip(e.rpe),
         ],
       ),
-      if (e.videoUrl != null)
-        TextButton.icon(
-          icon: const Icon(Icons.play_circle_outline),
-          label: const Text('Watch exercise demo'),
-          onPressed: () => VideoPlayerArgs.open(videoUrl: e.videoUrl!, title: e.name),
-        ),
+      ExerciseVideoButton(name: e.name, videoUrl: e.videoUrl),
       SizedBox(height: 6.h),
     ];
 

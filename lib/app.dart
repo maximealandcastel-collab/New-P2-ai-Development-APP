@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:pler_to_pler_app/core/services/admin_mode_service.dart';
+import 'package:pler_to_pler_app/features/bottom_nav_bar/presentation/bottom_nav_bar.dart';
 import 'package:pler_to_pler_app/features/splash/presentation/screens/splash_screen.dart';
 import 'package:pler_to_pler_app/widgets/workout_brand_header.dart';
 import 'package:flutter/material.dart';
@@ -169,22 +170,43 @@ class _TopHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Obx(() {
-    if (!AdminModeService.isAdminActive.value) {
-      return PlatformBrandHeader(compact: compact);
-    }
-    return LayoutBuilder(builder: (context, box) {
-      if (box.maxWidth < 310 || MediaQuery.textScalerOf(context).scale(12) > 14) {
-        return Column(mainAxisSize: MainAxisSize.min, children: [
-          const AdminModeSwitch(),
-          PlatformBrandHeader(compact: compact),
-        ]);
-      }
-      return const Row(children: [
-        Expanded(child: PlatformBrandHeader(compact: true, besideSwitch: true)),
-        AdminModeSwitch(),
-        Spacer(),
-      ]);
-    });
+    final admin = AdminModeService.isAdminActive.value;
+    return ValueListenableBuilder<bool>(
+      valueListenable: BottomNavBarMain.homeAvailable,
+      builder: (context, available, _) {
+        if (!admin && !available) return PlatformBrandHeader(compact: compact);
+        return LayoutBuilder(builder: (context, box) {
+          final stackSwitch = admin &&
+              (box.maxWidth < 350 || MediaQuery.textScalerOf(context).scale(12) > 14);
+          final header = Row(
+            children: [
+              Expanded(
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: PlatformBrandHeader(
+                    compact: compact || admin,
+                    besideSwitch: admin && !stackSwitch,
+                  ),
+                ),
+              ),
+              if (admin && !stackSwitch) const AdminModeSwitch(),
+              if (admin && !stackSwitch)
+                Expanded(child: Align(
+                  alignment: Alignment.centerRight,
+                  child: available ? const HeaderHomeButton() : const SizedBox.shrink(),
+                ))
+              else if (available)
+                const HeaderHomeButton(),
+            ],
+          );
+          if (!stackSwitch) return header;
+          return Column(mainAxisSize: MainAxisSize.min, children: [
+            header,
+            const AdminModeSwitch(),
+          ]);
+        });
+      },
+    );
   });
 }
 

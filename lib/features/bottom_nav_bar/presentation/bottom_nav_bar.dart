@@ -37,6 +37,14 @@ class BottomNavBarMain extends StatefulWidget {
 
   // Track the actual shell, including unnamed routes opened with Get.offAll.
   static ModalRoute<dynamic>? currentShell;
+  static final homeAvailable = ValueNotifier<bool>(false);
+
+  // The global header sits above the Navigator. Notify it after route layout.
+  static void _refreshHomeAvailability() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      homeAvailable.value = currentShell?.isActive == true;
+    });
+  }
 
   @override
   State<BottomNavBarMain> createState() => _BottomNavBarMainState();
@@ -49,13 +57,17 @@ class _BottomNavBarMainState extends State<BottomNavBarMain> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     _route = ModalRoute.of(context);
-    if (_route?.isCurrent == true) BottomNavBarMain.currentShell = _route;
+    if (_route?.isCurrent == true && !identical(BottomNavBarMain.currentShell, _route)) {
+      BottomNavBarMain.currentShell = _route;
+      BottomNavBarMain._refreshHomeAvailability();
+    }
   }
 
   @override
   void dispose() {
     if (identical(BottomNavBarMain.currentShell, _route)) {
       BottomNavBarMain.currentShell = null;
+      BottomNavBarMain._refreshHomeAvailability();
     }
     super.dispose();
   }
