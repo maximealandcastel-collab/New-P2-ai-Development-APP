@@ -88,6 +88,7 @@ export interface IPlannedSubstitutions {
 // ─────────────────────────────────────────────────────────────
 
 export interface IPlannedExercise {
+  suggestedVideo?: string;
   // References to separate collections
   exerciseId?: Types.ObjectId; // ref → exercises collection
   blockId?: Types.ObjectId; // ref → exercise_blocks collection
@@ -166,6 +167,7 @@ export interface IWorkoutSplitOption {
 }
 
 export interface IWorkoutDay {
+  suggestedVideo?: string;
   day: number;
   title: string;
   muscleGroups: string[];

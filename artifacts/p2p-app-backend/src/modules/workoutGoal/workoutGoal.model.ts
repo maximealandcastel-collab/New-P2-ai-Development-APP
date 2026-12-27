@@ -34,6 +34,7 @@ const plannedExerciseSchema = new Schema(
     blockId: { type: Schema.Types.ObjectId, ref: "ExerciseBlock" },
     blockName: { type: String },
     exerciseName: { type: String, required: true },
+    suggestedVideo: { type: String },
     muscleGroup: { type: String },
 
     // Prescription snapshotted from Exercise doc
@@ -115,6 +116,7 @@ const workoutDaySchema = new Schema(
     muscleGroups: [{ type: String }],
     warmUp: [sessionStepSchema],
     exercises: [plannedExerciseSchema],
+    suggestedVideo: { type: String },
     coolDown: [sessionStepSchema],
     estimatedDurationMinutes: { type: Number, required: true },
     cardioGuidance: { type: String },

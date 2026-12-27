@@ -91,8 +91,7 @@ class WorkoutController extends GetxController {
   bool get showSessionButton => !isWorkoutCompleted;
 
   bool get hasVideo {
-    final video = plan?.suggestedVideo?.trim() ?? '';
-    return video.isNotEmpty;
+    return VideoPlayerArgs.httpsUrl(plan?.suggestedVideo) != null;
   }
 
   Future<void> fetchTodayWorkout({bool silent = false}) async {
@@ -410,8 +409,8 @@ class WorkoutController extends GetxController {
   }
 
   void watchVideo() {
-    final videoUrl = plan?.suggestedVideo?.trim();
-    if (videoUrl == null || videoUrl.isEmpty) return;
+    final videoUrl = VideoPlayerArgs.httpsUrl(plan?.suggestedVideo);
+    if (videoUrl == null) return;
 
     VideoPlayerArgs.open(
       videoUrl: videoUrl,

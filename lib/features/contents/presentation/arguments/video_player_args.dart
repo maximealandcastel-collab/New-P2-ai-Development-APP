@@ -10,6 +10,14 @@ class VideoPlayerArgs {
   final String videoUrl;
   final String? title;
 
+  static String? httpsUrl(Object? value) {
+    if (value is! String) return null;
+    final url = Uri.tryParse(value.trim());
+    if (url == null || url.scheme != 'https' ||
+        url.host.isEmpty || url.userInfo.isNotEmpty) return null;
+    return url.toString();
+  }
+
   static Future<T?>? open<T>({
     required String videoUrl,
     String? title,

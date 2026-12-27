@@ -8,7 +8,7 @@ import 'package:get/get.dart';
 import 'package:pler_to_pler_app/features/user/achievements/data/achievement_service.dart';
 import 'package:pler_to_pler_app/features/user/achievements/data/achievement_unlock.dart';
 import 'package:pler_to_pler_app/features/user/achievements/presentation/compact_achievement_sheet.dart';
-import 'package:pler_to_pler_app/features/user/contents/presentations/feed_screen.dart';
+import 'package:pler_to_pler_app/features/contents/presentation/arguments/video_player_args.dart';
 import 'package:pler_to_pler_app/features/user/workout/data/models/workout_model.dart';
 import 'package:pler_to_pler_app/features/user/workout/presentation/screens/workout_completion_screen.dart';
 import 'package:pler_to_pler_app/services/api_urls.dart';
@@ -26,6 +26,7 @@ class PlanExercise {
   final String id;
   final String name;
   final String muscleGroup;
+  final String? videoUrl;
   final int setCount;
   final String sets;
   final String reps;
@@ -37,6 +38,7 @@ class PlanExercise {
     required this.id,
     required this.name,
     required this.muscleGroup,
+    this.videoUrl,
     required this.setCount,
     required this.sets,
     required this.reps,
@@ -443,6 +445,7 @@ class _AiPlanResultScreenState extends State<AiPlanResultScreen> {
         id: (e['exerciseId'] ?? e['_id'] ?? e['id'] ?? '').toString(),
         name: (e['exerciseName'] ?? e['name'] ?? 'Exercise').toString(),
         muscleGroup: (e['muscleGroup'] ?? '').toString(),
+        videoUrl: VideoPlayerArgs.httpsUrl(e['suggestedVideo']),
         setCount: (e['sets'] as num?)?.toInt() ?? 3,
         sets: '${e['sets'] ?? 3} sets',
         reps: '${e['reps'] ?? '8-12'} reps',
@@ -607,6 +610,7 @@ class _AiPlanResultScreenState extends State<AiPlanResultScreen> {
     final selectedSplit = response?['selectedSplit'] is Map
         ? Map<String, dynamic>.from(response!['selectedSplit'] as Map)
         : null;
+    final sessionVideo = VideoPlayerArgs.httpsUrl(plan?['suggestedVideo']);
     final programWorkouts = program?['workouts'] is List
         ? (program!['workouts'] as List)
             .whereType<Map>()
@@ -723,6 +727,7 @@ class _AiPlanResultScreenState extends State<AiPlanResultScreen> {
                               (day['estimatedDurationMinutes'] as num?)?.toInt() ??
                                   30,
                           exercises: _parseExercises(day['exercises']),
+                          videoUrl: VideoPlayerArgs.httpsUrl(day['suggestedVideo']),
                           warmUp: _parsePhaseSteps(
                             day['warmUp'],
                             fallback: _fallbackWarmUp(),
@@ -807,10 +812,12 @@ class _AiPlanResultScreenState extends State<AiPlanResultScreen> {
                               20,
                       question: checkInQuestion,
                     ),
-                    SizedBox(height: 20.h),
-                    _WatchVideoButton(onTap: () {
-                      Get.to(() => const FeedScreen());
-                    }),
+                    if (program == null && sessionVideo != null) ...[
+                      SizedBox(height: 20.h),
+                      _WatchVideoButton(onTap: () {
+                        VideoPlayerArgs.open(videoUrl: sessionVideo, title: 'Workout video');
+                      }),
+                    ],
                   ],
                 ),
               ),
@@ -1110,6 +1117,7 @@ class _ProgramDayCard extends StatefulWidget {
   final List<String> muscleGroups;
   final int duration;
   final List<PlanExercise> exercises;
+  final String? videoUrl;
   final List<WorkoutPhaseStep> warmUp;
   final List<WorkoutPhaseStep> coolDown;
   final String cardioGuidance;
@@ -1120,6 +1128,7 @@ class _ProgramDayCard extends StatefulWidget {
     required this.muscleGroups,
     required this.duration,
     required this.exercises,
+    this.videoUrl,
     required this.warmUp,
     required this.coolDown,
     required this.cardioGuidance,
@@ -1224,6 +1233,15 @@ class _ProgramDayCardState extends State<_ProgramDayCard> {
               ),
             ),
           ],
+          if (widget.videoUrl != null)
+            TextButton.icon(
+              icon: const Icon(Icons.play_circle_outline),
+              label: const Text('Watch workout video'),
+              onPressed: () => VideoPlayerArgs.open(
+                videoUrl: widget.videoUrl!,
+                title: widget.title,
+              ),
+            ),
           if (_expanded) ...[
             SizedBox(height: 16.h),
             Text(
@@ -1541,6 +1559,12 @@ class _ExerciseCardState extends State<_ExerciseCard> {
           _Chip(e.rpe),
         ],
       ),
+      if (e.videoUrl != null)
+        TextButton.icon(
+          icon: const Icon(Icons.play_circle_outline),
+          label: const Text('Watch exercise demo'),
+          onPressed: () => VideoPlayerArgs.open(videoUrl: e.videoUrl!, title: e.name),
+        ),
       SizedBox(height: 6.h),
     ];
 

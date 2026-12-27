@@ -61,14 +61,14 @@ class WorkoutPlanDetailsScreen extends StatelessWidget {
     }
 
     return [
+      if (controller.hasVideo)
+        CustomButton(
+          radius: 12.r,
+          label: 'Watch Video',
+          onPressed: controller.watchVideo,
+        ).asSliverWithPadding(horizontal: 16.w, vertical: 12.h),
       WorkoutPlanDetailsContent(plan: plan)
           .asSliverWithPadding(horizontal: 16.w, vertical: 12.h),
-      CustomButton(
-        radius: 12.r,
-        label: 'Watch Video',
-        onPressed: controller.hasVideo ? controller.watchVideo : null,
-        isDisabled: !controller.hasVideo,
-      ).asSliverWithPadding(horizontal: 16.w, vertical: 12.h),
       SizedBox(height: 200.h).asSliver,
     ];
   }

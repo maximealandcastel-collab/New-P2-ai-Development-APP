@@ -1,3 +1,4 @@
+import { attachWorkoutVideos } from "./workoutVideoCatalog";
 import { managedGrokEnabled } from "../../services/managedGrok";
 import { Types } from "mongoose";
 import { createHash, randomUUID } from "crypto";
@@ -1495,7 +1496,8 @@ export const generateSelectedWorkoutProgram = async (
         buildFallbackProgram(preferences, selectedSplit, eligibleLibrary),
     });
 
-    const firstDay = generated.value.workouts[0];
+    const program = attachWorkoutVideos(generated.value);
+    const firstDay = program.workouts[0];
     const aiPlan: IAIGeneratedPlan = {
       coachNote: `${context.trainer.name} built this ${selectedSplit.daysPerWeek}-day ${selectedSplit.name} program around your selections.`,
       thisWeekFocus: preferences.focusArea.slice(0, 3),
@@ -1503,6 +1505,7 @@ export const generateSelectedWorkoutProgram = async (
         "Hydrate consistently and spread protein across meals to support training and recovery.",
       warmUp: firstDay.warmUp,
       mainWork: firstDay.exercises,
+      suggestedVideo: firstDay.suggestedVideo,
       accessories: [],
       finisher: [],
       coolDown: firstDay.coolDown,
@@ -1525,7 +1528,7 @@ export const generateSelectedWorkoutProgram = async (
 
     context.workout.workoutPreferences = preferences;
     context.workout.selectedSplit = selectedSplit;
-    context.workout.weeklyProgram = generated.value;
+    context.workout.weeklyProgram = program;
     context.workout.aiPlan = aiPlan;
     context.workout.status = "pending";
     await context.workout.save();
@@ -1549,7 +1552,7 @@ export const generateSelectedWorkoutProgram = async (
     return {
       workoutId,
       selectedSplit,
-      program: generated.value,
+      program,
       aiPlan,
     };
   } catch (error) {

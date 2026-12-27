@@ -50,6 +50,7 @@ class WorkoutExerciseModel {
   String? blockId;
   String? blockName;
   String? exerciseName;
+  String? suggestedVideo;
   String? muscleGroup;
   int? sets;
   String? reps;
@@ -69,6 +70,7 @@ class WorkoutExerciseModel {
     this.blockId,
     this.blockName,
     this.exerciseName,
+    this.suggestedVideo,
     this.muscleGroup,
     this.sets,
     this.reps,
@@ -90,6 +92,7 @@ class WorkoutExerciseModel {
       blockId: json['blockId']?.toString(),
       blockName: json['blockName']?.toString(),
       exerciseName: json['exerciseName']?.toString(),
+      suggestedVideo: json['suggestedVideo']?.toString(),
       muscleGroup: json['muscleGroup']?.toString(),
       sets: json['sets'] is int ? json['sets'] as int : int.tryParse('${json['sets']}'),
       reps: json['reps']?.toString(),
