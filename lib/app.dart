@@ -180,23 +180,21 @@ class _TopHeader extends StatelessWidget {
               (box.maxWidth < 350 || MediaQuery.textScalerOf(context).scale(12) > 14);
           final header = Row(
             children: [
+              if (available) const HeaderHomeButton(),
               Expanded(
                 child: Align(
                   alignment: Alignment.centerLeft,
                   child: PlatformBrandHeader(
                     compact: compact || admin,
-                    besideSwitch: admin && !stackSwitch,
+                    besideSwitch: available || (admin && !stackSwitch),
                   ),
                 ),
               ),
-              if (admin && !stackSwitch) const AdminModeSwitch(),
               if (admin && !stackSwitch)
-                Expanded(child: Align(
-                  alignment: Alignment.centerRight,
-                  child: available ? const HeaderHomeButton() : const SizedBox.shrink(),
-                ))
-              else if (available)
-                const HeaderHomeButton(),
+                const Padding(
+                  padding: EdgeInsets.only(right: 10),
+                  child: AdminModeSwitch(),
+                ),
             ],
           );
           if (!stackSwitch) return header;

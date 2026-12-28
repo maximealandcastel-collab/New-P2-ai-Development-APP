@@ -120,34 +120,49 @@ class HeaderHomeButton extends StatelessWidget {
   const HeaderHomeButton({super.key});
 
   @override
-  Widget build(BuildContext context) => ValueListenableBuilder(
-        valueListenable: EnterpriseService.instance.active,
-        builder: (context, _, __) {
-          final accent = TenantBrandService.to.primaryColor;
-          return Padding(
-            padding: const EdgeInsets.only(right: 10),
-            child: Material(
-              type: MaterialType.transparency,
-              child: TextButton.icon(
-                onPressed: () => _openShellTab(NavItemId.home),
-                style: TextButton.styleFrom(
-                  minimumSize: const Size(44, 32),
-                  tapTargetSize: MaterialTapTargetSize.padded,
-                  foregroundColor: const Color(0xff161619),
-                  backgroundColor: Color.alphaBlend(
-                    accent.withValues(alpha: .12), Colors.white,
+  Widget build(BuildContext context) {
+    Widget line(double width) => Container(
+      width: width,
+      height: 2,
+      decoration: BoxDecoration(
+        color: const Color(0xff242426),
+        borderRadius: BorderRadius.circular(1),
+      ),
+    );
+
+    return Padding(
+      padding: const EdgeInsets.only(left: 8),
+      child: Tooltip(
+        message: 'Home',
+        excludeFromSemantics: true,
+        child: Semantics(
+          button: true,
+          label: 'Home',
+          child: Material(
+            color: Colors.white,
+            shape: const CircleBorder(),
+            elevation: 2,
+            shadowColor: const Color(0x30000000),
+            surfaceTintColor: Colors.transparent,
+            child: InkWell(
+              customBorder: const CircleBorder(),
+              onTap: () => _openShellTab(NavItemId.home),
+              child: SizedBox.square(
+                dimension: 44,
+                child: Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [line(18), const SizedBox(height: 6), line(12)],
                   ),
-                  padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
-                  shape: const StadiumBorder(),
-                  textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
                 ),
-                icon: Icon(Icons.home_outlined, color: accent, size: 19),
-                label: const Text('Home', maxLines: 1),
               ),
             ),
-          );
-        },
-      );
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 void _openShellTab(NavItemId id) {
