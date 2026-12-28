@@ -86,6 +86,18 @@ router.get("/feed", async (req: Request, res: Response) => {
     const limit = Math.min(50, Math.max(1, parseInt((req.query.limit as string) || "20", 10)));
     const skip = (page - 1) * limit;
 
+    const fullWorkouts = req.query.type === "full-workouts";
+    const durationFilter = fullWorkouts ? {
+      $and: [{ $or: [
+        { durationSeconds: { $gte: 900 } },
+        { durationSeconds: { $exists: false } },
+        { durationSeconds: null },
+        { durationSeconds: 0 },
+      ] }],
+    } : {};
+    const order: Record<string, 1 | -1> = fullWorkouts
+      ? { durationSeconds: -1, _playableTier: 1, createdAt: -1, _id: -1 }
+      : { _playableTier: 1, createdAt: -1, _id: -1 };
     const baseQuery = {
       isActive: true,
       isPublished: true,
@@ -94,6 +106,7 @@ router.get("/feed", async (req: Request, res: Response) => {
       contentLanguage: "en-US",
       market: "US",
       themes: "fitness",
+      ...durationFilter,
     };
 
     // ── Community feed ───────────────────────────────────────────────────────
@@ -108,7 +121,7 @@ router.get("/feed", async (req: Request, res: Response) => {
         },
       },
       PLAYABLE_TIER,
-      { $sort: { _playableTier: 1, createdAt: -1, _id: -1 } },
+      { $sort: order },
       { $skip: skip },
       { $limit: limit + 1 },
       { $project: FEED_PROJECT },
@@ -145,7 +158,7 @@ router.get("/feed", async (req: Request, res: Response) => {
               },
             },
             PLAYABLE_TIER,
-            { $sort: { _playableTier: 1, createdAt: -1, _id: -1 } },
+            { $sort: order },
             { $limit: 100 },
             { $project: FEED_PROJECT },
           ]);
