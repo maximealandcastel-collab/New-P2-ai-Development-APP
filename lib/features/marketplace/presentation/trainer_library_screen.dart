@@ -33,7 +33,7 @@ class TrainerLibraryActions extends StatelessWidget {
       child: Column(children: [
         ListTile(
           leading: Icon(Icons.play_circle_outline, color: accent),
-          title: const Text('Coach videos'),
+          title: const Text('Exercise video library'),
           trailing: const Icon(Icons.chevron_right),
           onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
             builder: (_) => _TrainerLibrary(
@@ -94,9 +94,9 @@ class _TrainerLibraryState extends State<_TrainerLibrary> {
         _offset = 0;
         _error = 'Check your booking or subscription to access these videos.';
       } else if (status == 503) {
-        _error = 'This coach’s video library is not available yet.';
+        _error = 'The exercise library is temporarily unavailable.';
       } else {
-        _error = 'Couldn’t load trainer videos. Please try again.';
+        _error = 'Couldn’t load exercise videos. Please try again.';
       }
     });
   }
@@ -113,12 +113,13 @@ class _TrainerLibraryState extends State<_TrainerLibrary> {
       final page = await widget.service.trainerVideos(widget.trainerId, offset: offset);
       if (!mounted) return;
       setState(() {
-        if (refresh) _videos.clear();
+        if (offset == 0) _videos.clear();
         final seen = _videos.map((video) => video.id).toSet();
         _videos.addAll(page.items.where((item) => seen.add(item.id)));
         _offset = page.nextOffset;
       });
     } catch (error) {
+      if (refresh && mounted) _offset = 0;
       _handleError(error);
     } finally {
       if (mounted) setState(() => _loading = false);
@@ -150,7 +151,7 @@ class _TrainerLibraryState extends State<_TrainerLibrary> {
   Widget build(BuildContext context) {
     final accent = TenantBrandService.to.primaryColor;
     return PearlScaffold(
-      appBar: AppBar(title: const Text('Trainer videos')),
+      appBar: AppBar(title: const Text('Exercise video library')),
       body: SafeArea(
         child: RefreshIndicator(
           onRefresh: () => _load(refresh: true),
@@ -188,7 +189,7 @@ class _TrainerLibraryState extends State<_TrainerLibrary> {
                   return TextButton(onPressed: () => _load(), child: const Text('Load more'));
                 }
                 return _videos.isEmpty
-                    ? const Text('This trainer hasn’t added videos yet.')
+                    ? const Text('No exercise videos are available yet.')
                     : const SizedBox.shrink();
               }
               final video = _videos[index - 1];

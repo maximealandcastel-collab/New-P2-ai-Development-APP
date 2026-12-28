@@ -8,6 +8,25 @@ void main() {
       MarketplaceService(client: client, baseUrl: 'https://example.org/api/v1',
           tokenReader: () async => token);
 
+  test('shared clips still request playback separately for each coach', () async {
+    final requests = <String>[];
+    final api = service(MockClient((req) async {
+      final coach = req.url.queryParameters['trainerId']!;
+      requests.add(coach);
+      if (req.url.path.endsWith('/shared/play')) {
+        return http.Response('{"success":true,"data":{"videoUrl":"https://example.org/$coach.mp4"}}', 200);
+      }
+      return http.Response('{"success":true,"data":{"items":[{"id":"shared","title":"Squat"}],"nextOffset":null}}', 200);
+    }));
+    for (final coach in ['one', 'two']) {
+      final page = await api.trainerVideos(coach);
+      final clip = page.items.single;
+      expect(clip.id, 'shared');
+      expect(await api.trainerPlayback(coach, clip.id), 'https://example.org/$coach.mp4');
+    }
+    expect(requests, ['one', 'one', 'two', 'two']);
+  });
+
   test('library scopes pages and rejects unsafe IDs and repeated offsets', () async {
     final api = service(MockClient((req) async {
       expect(req.headers['Authorization'], 'Bearer test');
