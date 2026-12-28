@@ -27,7 +27,8 @@ class _FeedVideo {
   final String? videoUrl;
   final String? thumbnailUrl;
   final int? durationSeconds;
-  const _FeedVideo({required this.title, this.videoUrl, this.thumbnailUrl, this.durationSeconds});
+  final String? fallbackUrl;
+  const _FeedVideo({required this.title, this.videoUrl, this.thumbnailUrl, this.durationSeconds, this.fallbackUrl});
 }
 
 /// GET helper. The session token lives in Hive via CacheService — this used to
@@ -147,6 +148,7 @@ class _ContentsScreenState extends State<ContentsScreen> {
                 videoUrl: videoUrl.isEmpty ? null : videoUrl,
                 thumbnailUrl: thumbnailUrl.isEmpty ? null : thumbnailUrl,
                 durationSeconds: content.durationSeconds,
+                fallbackUrl: ContentMediaResolver.resolveUrl(content.videoUrl),
               );
             }).toList();
           }
@@ -390,32 +392,38 @@ class _VideoPageState extends State<_VideoPage> {
       return;
     }
 
-    VideoPlayerController? controller;
-    try {
-      controller = WorkoutTutorial.player(url)..setLooping(true);
-      await controller.initialize().timeout(const Duration(seconds: 20));
-      if (!mounted || initializationId != _initializationId) {
-        await controller.dispose();
+    final candidates = <String>{url, if (widget.video.fallbackUrl?.isNotEmpty == true) widget.video.fallbackUrl!};
+    for (final source in candidates) {
+      if (!mounted || initializationId != _initializationId) return;
+      VideoPlayerController? controller;
+      try {
+        controller = WorkoutTutorial.player(source);
+        await controller.initialize().timeout(const Duration(seconds: 35));
+        if (!mounted || initializationId != _initializationId) {
+          await controller.dispose();
+          return;
+        }
+        if (widget.requireFullWorkout && controller.value.duration < const Duration(minutes: 15)) {
+          throw const FormatException('Full workout video unavailable');
+        }
+        await controller.setLooping(!widget.requireFullWorkout);
+        if (!mounted || initializationId != _initializationId) {
+          await controller.dispose();
+          return;
+        }
+        _ctrl = controller;
+        setState(() { _ready = true; _failed = false; });
+        _syncPlayback();
         return;
+      } catch (error) {
+        log('Video initialization failed: ${error.runtimeType}');
+        if (controller != null) {
+          try { await controller.dispose(); } catch (_) {}
+        }
       }
-      if (widget.requireFullWorkout && controller.value.duration < const Duration(minutes: 15)) {
-        throw const FormatException('Full workout video unavailable');
-      }
-      _ctrl = controller;
-      setState(() {
-        _ready = true;
-        _failed = false;
-      });
-      _syncPlayback();
-    } catch (error) {
-      log('video init error: $error');
-      if (controller != null) await controller.dispose();
-      if (mounted && initializationId == _initializationId) {
-        setState(() {
-          _ready = false;
-          _failed = true;
-        });
-      }
+    }
+    if (mounted && initializationId == _initializationId) {
+      setState(() { _ready = false; _failed = true; });
     }
   }
 
