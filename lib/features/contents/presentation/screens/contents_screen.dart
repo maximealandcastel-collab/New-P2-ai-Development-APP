@@ -129,7 +129,7 @@ class _ContentsScreenState extends State<ContentsScreen> {
 
   Future<void> _loadFeed() async {
     try {
-      final response = await _get('/content/feed');
+      final response = await _get('/content/feed?type=full-workouts&limit=50');
       if (response.statusCode == 200 && response.body is Map) {
         final data = (response.body as Map)['data'];
         if (data is Map) {
@@ -159,7 +159,7 @@ class _ContentsScreenState extends State<ContentsScreen> {
             _videos
               ..clear()
               ..addAll(remote.where((video) => video.videoUrl != null &&
-                  (video.durationSeconds == null || video.durationSeconds! >= 900) &&
+                  (video.durationSeconds == null || video.durationSeconds == 0 || video.durationSeconds! >= 900) &&
                   seen.add(video.videoUrl!)));
             _loading = false;
           });
