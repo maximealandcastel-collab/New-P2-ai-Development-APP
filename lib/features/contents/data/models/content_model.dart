@@ -81,25 +81,29 @@ class ContentModel {
   });
 
   ContentModel.fromJson(Map<String, dynamic> json) {
-    id = json['_id'];
-    trainerId = json['trainerId'];
-    categoryId = json['categoryId'] != null
-        ? ContentCategoryRef.fromJson(json['categoryId'])
-        : null;
+    id = (json['_id'] ?? json['id'])?.toString();
+    final trainer = json['trainerId'];
+    trainerId = trainer is Map ? (trainer['_id'] ?? trainer['id'])?.toString() : trainer?.toString();
+    final category = json['categoryId'];
+    categoryId = category is Map
+        ? ContentCategoryRef.fromJson(Map<String, dynamic>.from(category))
+        : category is String ? ContentCategoryRef(id: category) : null;
     title = json['title'];
     description = json['description'];
     contentType = json['contentType'];
-    videoUrl = json['videoUrl'] ?? json['videoPath'];
+    videoUrl = _readMediaPath(json['videoUrl']) ?? _readMediaPath(json['videoPath']);
     thumbnailUrl = _readThumbnail(json);
-    durationSeconds = json['durationSeconds'];
+    final duration = json['durationSeconds'];
+    durationSeconds = duration is num && duration.isFinite ? duration.round() : int.tryParse(duration?.toString() ?? '');
     exerciseName = json['exerciseName'];
-    muscleGroups = json['muscleGroups']?.cast<String>();
+    muscleGroups = json['muscleGroups'] is List ? (json['muscleGroups'] as List).whereType<String>().toList() : null;
     difficulty = json['difficulty'];
-    equipment = json['equipment']?.cast<String>();
-    tags = json['tags']?.cast<String>();
+    equipment = json['equipment'] is List ? (json['equipment'] as List).whereType<String>().toList() : null;
+    tags = json['tags'] is List ? (json['tags'] as List).whereType<String>().toList() : null;
     isPublished = json['isPublished'];
     isActive = json['isActive'];
-    viewCount = json['viewCount'];
+    final views = json['viewCount'];
+    viewCount = views is num && views.isFinite ? views.round() : int.tryParse(views?.toString() ?? '');
     createdAt = json['createdAt'];
     updatedAt = json['updatedAt'];
     // Mux fields
