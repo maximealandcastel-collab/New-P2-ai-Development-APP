@@ -1,9 +1,19 @@
+import 'package:pler_to_pler_app/features/marketplace/data/marketplace_models.dart';
+import 'package:pler_to_pler_app/features/marketplace/presentation/shared_workout_player.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:pler_to_pler_app/features/marketplace/data/marketplace_service.dart';
 
 void main() {
+  test('renewing a signed link keeps the exercise, changing the sequence resets it', () {
+    WorkoutSegment clip(String path) => WorkoutSegment(
+        'Squat', Uri.parse('https://example.org/$path'), 30, true, const []);
+    final initial = [clip('squat.mp4?token=old')];
+    expect(sameWorkoutSequence(initial, [clip('squat.mp4?token=new')]), isTrue);
+    expect(sameWorkoutSequence(initial, [clip('press.mp4')]), isFalse);
+    expect(sameWorkoutSequence(initial, []), isFalse);
+  });
   MarketplaceService service(MockClient client, {String? token = 'test'}) =>
       MarketplaceService(client: client, baseUrl: 'https://example.org/api/v1',
           tokenReader: () async => token);

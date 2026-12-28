@@ -5,7 +5,8 @@ import '../data/marketplace_models.dart';
 import 'package:pler_to_pler_app/core/services/tenant_brand_service.dart';
 
 class SharedWorkoutPlayer extends StatefulWidget {
-  const SharedWorkoutPlayer({super.key, required this.title, required this.segments});
+  const SharedWorkoutPlayer({super.key, required this.title, required this.segments, required this.reload});
+  final Future<List<WorkoutSegment>> Function() reload;
   final String title;
   final List<WorkoutSegment> segments;
 
@@ -21,7 +22,27 @@ class _PlayerState extends State<SharedWorkoutPlayer> with WidgetsBindingObserve
   final audio = <VideoPlayerController>[];
   final clock = Stopwatch();
   Timer? timer;
-  WorkoutSegment get current => widget.segments[index];
+  late List<WorkoutSegment> playlist = widget.segments;
+  WorkoutSegment get current => playlist[index];
+  String? failure;
+
+  Future<void> _retry() async {
+    if (loading) return;
+    final token = ++epoch;
+    setState(() { failed = false; loading = true; });
+    try {
+      final fresh = await widget.reload();
+      if (!mounted || token != epoch) return;
+      if (!sameWorkoutSequence(playlist, fresh)) index = 0;
+      playlist = fresh;
+      failure = null;
+      await _open();
+    } catch (_) {
+      if (!mounted || token != epoch) return;
+      failure = 'Unable to refresh this workout. Check your connection and training access.';
+      _error(token);
+    }
+  }
 
   @override
   void initState() {
@@ -92,15 +113,22 @@ class _PlayerState extends State<SharedWorkoutPlayer> with WidgetsBindingObserve
       }
       if (!mounted || token != epoch) return;
       setState(() => loading = false);
+      if (!paused) clock.start();
       final cues = [...segment.cues];
+      DateTime? bufferingSince;
       timer = Timer.periodic(const Duration(milliseconds: 200), (_) {
         if (!mounted || epoch != token || paused) return;
         final value = video?.value;
         if (value?.hasError == true) { _error(token); return; }
         if (value?.isBuffering == true && value?.isCompleted != true) {
           clock.stop();
+          bufferingSince ??= DateTime.now();
+          if (DateTime.now().difference(bufferingSince!) > const Duration(seconds: 25)) {
+            _error(token);
+          }
           return;
         }
+        bufferingSince = null;
         clock.start();
         final elapsed = clock.elapsedMilliseconds / 1000;
         for (final cue in cues.toList()) {
@@ -111,7 +139,7 @@ class _PlayerState extends State<SharedWorkoutPlayer> with WidgetsBindingObserve
         }
         if ((segment.seconds > 0 && elapsed >= segment.seconds) ||
             (segment.seconds <= 0 && value?.isCompleted == true)) {
-          if (index + 1 < widget.segments.length) {
+          if (index + 1 < playlist.length) {
             index++;
             _open();
           } else {
@@ -145,7 +173,7 @@ class _PlayerState extends State<SharedWorkoutPlayer> with WidgetsBindingObserve
     return Scaffold(
       appBar: AppBar(title: Text(widget.title)),
       body: SafeArea(child: ListView(padding: const EdgeInsets.all(18), children: [
-        LinearProgressIndicator(value: finished ? 1 : index / widget.segments.length, color: accent),
+        LinearProgressIndicator(value: finished ? 1 : index / playlist.length, color: accent),
         const SizedBox(height: 20),
         Text(finished ? 'Workout video complete' : current.title,
             style: Theme.of(context).textTheme.headlineSmall),
@@ -153,8 +181,8 @@ class _PlayerState extends State<SharedWorkoutPlayer> with WidgetsBindingObserve
         if (finished)
           TextButton(onPressed: () => Navigator.pop(context), child: const Text('Done'))
         else if (failed) ...[
-          const Text('Video unavailable. Reopen this workout to refresh its links.'),
-          TextButton(onPressed: _open, child: const Text('Retry segment')),
+          Text(failure ?? 'Video unavailable. Retry to refresh the workout links.'),
+          TextButton(onPressed: _retry, child: const Text('Retry')),
         ] else if (loading)
           Center(child: CircularProgressIndicator(color: accent))
         else ...[
@@ -170,4 +198,14 @@ class _PlayerState extends State<SharedWorkoutPlayer> with WidgetsBindingObserve
       ])),
     );
   }
+}
+
+bool sameWorkoutSequence(List<WorkoutSegment> before, List<WorkoutSegment> after) {
+  if (before.length != after.length) return false;
+  for (var i = 0; i < before.length; i++) {
+    final a = before[i], b = after[i];
+    if (a.title != b.title || a.seconds != b.seconds || a.loop != b.loop ||
+        a.url?.path != b.url?.path) return false;
+  }
+  return true;
 }

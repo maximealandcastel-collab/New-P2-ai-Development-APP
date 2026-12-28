@@ -150,7 +150,10 @@ class _TrainerLibraryState extends State<_TrainerLibrary> {
         final segments = await widget.service.sharedPlayback(widget.trainerId, video.id);
         if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
         await Navigator.of(context).push(MaterialPageRoute<void>(
-          builder: (_) => SharedWorkoutPlayer(title: video.title, segments: segments)));
+          builder: (_) => SharedWorkoutPlayer(
+            title: video.title, segments: segments,
+            reload: () => widget.service.sharedPlayback(widget.trainerId, video.id),
+          )));
         return;
       }
       final url = await widget.service.trainerPlayback(widget.trainerId, video.id);
