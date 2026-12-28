@@ -158,7 +158,7 @@ class _TrainerLibraryState extends State<_TrainerLibrary> {
         if (offset == 0) { _videos.clear(); _category = null; }
         final seen = _videos.map((video) => video.id).toSet();
         _videos.addAll(page.items.where((item) =>
-            (!widget.full || item.durationSeconds == null || item.durationSeconds! >= 900) && seen.add(item.id)));
+            seen.add(item.id)));
         _offset = page.nextOffset;
       });
     } catch (error) {
@@ -198,11 +198,6 @@ class _TrainerLibraryState extends State<_TrainerLibrary> {
       if (widget.full) {
         final segments = await widget.service.sharedPlayback(widget.trainerId, video.id);
         if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
-        final knownDuration = segments.fold<int>(0, (sum, item) => sum + item.seconds);
-        if (segments.every((item) => item.seconds > 0) && knownDuration < 900) {
-          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('This is a short clip, not a full workout session.')));
-          return;
-        }
         await Navigator.of(context).push(MaterialPageRoute<void>(
           builder: (_) => SharedWorkoutPlayer(
             title: video.title, segments: segments,
@@ -258,7 +253,7 @@ class _TrainerLibraryState extends State<_TrainerLibrary> {
                     Expanded(child: Text(widget.trainerName, style: Theme.of(context).textTheme.titleLarge)),
                     ]),
                     const SizedBox(height: 12),
-                    Text(widget.full ? 'Full guided sessions · 15 minutes and longer' : 'Short technique and exercise demonstrations'),
+                    Text(widget.full ? 'Full guided workout sessions' : 'Short technique and exercise demonstrations'),
                     if (categories.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Wrap(spacing: 8, children: [
                       ChoiceChip(label: const Text('All'), selected: _category == null, onSelected: (_) => setState(() => _category = null)),
                       for (final category in categories) ChoiceChip(label: Text(category), selected: _category == category, onSelected: (_) => setState(() => _category = category)),
