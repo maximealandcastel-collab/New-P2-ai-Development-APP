@@ -93,6 +93,61 @@ class _TrainingState extends State<_Training> {
 
   late Future<List<WorkoutModel>> plans = _fetch();
 
+  BoxDecoration _card() => BoxDecoration(
+    color: Colors.white,
+    borderRadius: BorderRadius.circular(20),
+    border: Border.all(color: const Color(0xffeeeeee)),
+    boxShadow: const [BoxShadow(color: Color(0x16000000), blurRadius: 12, offset: Offset(0, 5))],
+  );
+
+  void _showDetails(String title, List<Widget> children) {
+    showModalBottomSheet<void>(
+      context: context, showDragHandle: true, useSafeArea: true,
+      isScrollControlled: true,
+      builder: (sheet) => FractionallySizedBox(
+        heightFactor: .7,
+        child: ListView(padding: const EdgeInsets.all(20), children: [
+          Text(title, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 16), ...children,
+        ]),
+      ),
+    );
+  }
+
+  Widget _tile(IconData icon, String title, VoidCallback action, {bool active = false}) {
+    final accent = TenantBrandService.to.primaryColor;
+    return Expanded(child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 3),
+      child: Material(
+        color: active ? accent : Colors.white,
+        elevation: 3, shadowColor: Colors.black26,
+        borderRadius: BorderRadius.circular(16),
+        child: InkWell(borderRadius: BorderRadius.circular(16), onTap: action,
+          child: Padding(padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 2),
+            child: Column(children: [
+              Icon(icon, color: active ? Colors.white : Colors.black87, size: 26),
+              const SizedBox(height: 6),
+              FittedBox(fit: BoxFit.scaleDown, child: Text(title, style: TextStyle(
+                fontSize: 12, fontWeight: FontWeight.w700, color: active ? Colors.white : Colors.black87))),
+            ]),
+          ),
+        ),
+      ),
+    ));
+  }
+
+  Widget _metric(IconData icon, String value, String label) => Expanded(
+    child: Padding(padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 12),
+      child: Column(children: [
+        Icon(icon, color: TenantBrandService.to.primaryColor, size: 23),
+        const SizedBox(height: 5),
+        Text(value, maxLines: 2, textAlign: TextAlign.center,
+          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+        Text(label, textAlign: TextAlign.center, style: const TextStyle(fontSize: 10, color: Colors.black54)),
+      ]),
+    ),
+  );
+
   Future<List<WorkoutModel>> _fetch() async {
     if (widget.preview) return previewWeek(DateTime.now(), variant);
     final response = await ApiClient.getData(ApiUrls.workoutList);
@@ -126,21 +181,42 @@ class _TrainingState extends State<_Training> {
     return Padding(
       padding: EdgeInsets.fromLTRB(18.w, 16, 18.w, 132),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text('MY TRAINING', style: TextStyle(color: accent, letterSpacing: 1.6,
-            fontSize: 12, fontWeight: FontWeight.w600)),
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          leading: CircleAvatar(backgroundColor: accent.withOpacity(.1),
-              radius: 26, foregroundColor: accent,
-              child: ClipOval(child: SizedBox.square(dimension: 52, child: _portrait()))),
-          title: Text(widget.name, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w500)),
-          subtitle: Text([
-            if (widget.specialty.isNotEmpty) widget.specialty,
-            if (widget.expires != null) 'Package ends ${MaterialLocalizations.of(context).formatMediumDate(widget.expires!.toLocal())}',
-          ].join(' · ')),
-          trailing: IconButton(tooltip: 'Message coach', onPressed: widget.onChat,
-              icon: const Icon(Icons.chat_bubble_outline)),
-        ),
+        Row(children: [
+          Icon(Icons.fitness_center, color: accent, size: 20),
+          const SizedBox(width: 7),
+          Text('MY TRAINING', style: TextStyle(color: accent, letterSpacing: 1.1,
+              fontSize: 14, fontWeight: FontWeight.w800)),
+        ]),
+        const SizedBox(height: 12),
+        Row(children: [
+          Container(
+            padding: const EdgeInsets.all(2),
+            decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: accent, width: 2)),
+            child: ClipOval(child: SizedBox.square(dimension: 58, child: _portrait())),
+          ),
+          const SizedBox(width: 10),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(widget.name, style: const TextStyle(fontSize: 23, fontWeight: FontWeight.w800)),
+            if (widget.specialty.isNotEmpty)
+              Text(widget.specialty, style: const TextStyle(color: Colors.black54, fontWeight: FontWeight.w600)),
+            if (widget.expires != null)
+              Text('Package ends ${MaterialLocalizations.of(context).formatMediumDate(widget.expires!.toLocal())}',
+                style: const TextStyle(fontSize: 11, color: Colors.black54)),
+          ])),
+          Material(color: Colors.white, elevation: 2, borderRadius: BorderRadius.circular(13),
+            child: IconButton(tooltip: 'Message coach', onPressed: widget.onChat, icon: const Icon(Icons.chat_bubble_outline))),
+          const SizedBox(width: 6),
+          Material(color: Colors.white, elevation: 2, borderRadius: BorderRadius.circular(13),
+            child: IconButton(tooltip: 'Notifications', icon: const Icon(Icons.notifications_none),
+              onPressed: () {
+                if (widget.preview) {
+                  _showDetails('Sample notifications', [const Text('This is a subscriber preview.')]);
+                } else {
+                  Get.toNamed(AppRoute.notificationsScreen);
+                }
+              })),
+        ]),
+        const SizedBox(height: 16),
         FutureBuilder<List<WorkoutModel>>(
           future: plans,
           builder: (context, snapshot) {
@@ -168,64 +244,127 @@ class _TrainingState extends State<_Training> {
             final minutes = next?.aiPlan?.estimatedDurationMinutes ?? next?.duration;
             final demos = moves.where((m) => VideoPlayerArgs.httpsUrl(m.suggestedVideo) != null).take(2);
             return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(22),
-                child: Stack(children: [
-                  Positioned.fill(child: ColoredBox(
-                    color: Color.alphaBlend(Colors.black.withOpacity(.72), accent),
-                    child: Align(alignment: Alignment.centerRight,
-                      child: FractionallySizedBox(widthFactor: .65, heightFactor: 1,
-                        child: _portrait(banner: true))),
-                  )),
-                  const Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(
-                    gradient: LinearGradient(colors: [Color(0xff151416), Color(0xe6151416), Color(0x00151416)],
-                      stops: [0, .38, 1]),
-                  ))),
-                  Container(
-                    constraints: const BoxConstraints(minHeight: 166),
-                    width: double.infinity,
-                    alignment: Alignment.bottomLeft,
-                    padding: const EdgeInsets.all(18),
-                    child: FractionallySizedBox(widthFactor: .62, alignment: Alignment.centerLeft,
-                child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(next == null ? 'Build your next workout' : focus.isEmpty ? 'Your next workout' : focus,
-                      style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w500)),
-                    if (next != null) Text([
-                      if (minutes != null) '$minutes min', '${moves.length} main exercises',
-                    ].join(' · '), style: const TextStyle(color: Colors.white)),
+              Container(
+                decoration: _card(),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(20),
+                  child: Stack(children: [
+                    Positioned.fill(child: ColoredBox(color: const Color(0xfff5f5f5),
+                      child: Align(alignment: Alignment.centerRight,
+                        child: FractionallySizedBox(widthFactor: .60, heightFactor: 1, child: _portrait(banner: true))))),
+                    const Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(
+                      gradient: LinearGradient(colors: [Colors.white, Color(0xfaffffff), Color(0x00ffffff)],
+                        stops: [0, .42, 1])))),
+                    Padding(padding: const EdgeInsets.all(15),
+                      child: FractionallySizedBox(widthFactor: .70, alignment: Alignment.centerLeft,
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Container(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                            decoration: BoxDecoration(border: Border.all(color: accent), borderRadius: BorderRadius.circular(20)),
+                            child: Text('NEXT WORKOUT', style: TextStyle(color: accent, fontWeight: FontWeight.w800, fontSize: 11))),
+                          const SizedBox(height: 10),
+                          Text(next == null ? 'Build your next workout' : focus.isEmpty ? 'Your next workout' : focus,
+                            style: const TextStyle(color: Colors.black, fontSize: 27, height: 1.05, fontWeight: FontWeight.w800)),
+                          const SizedBox(height: 10),
+                          if (next != null) Text([
+                            if (minutes != null) '$minutes min', '${moves.length} main exercises',
+                          ].join(' · '), style: const TextStyle(color: Colors.black87, fontWeight: FontWeight.w600)),
+                          const SizedBox(height: 12),
+                          DecoratedBox(
+                            decoration: BoxDecoration(borderRadius: BorderRadius.circular(24),
+                              gradient: LinearGradient(colors: [accent, Color.alphaBlend(Colors.black.withOpacity(.16), accent)])),
+                            child: TextButton.icon(
+                              style: TextButton.styleFrom(foregroundColor: Colors.white, minimumSize: const Size(0, 48)),
+                              icon: Icon(next == null ? Icons.auto_awesome_outlined : Icons.play_arrow),
+                              label: Text(next == null ? 'Generate workout' : 'Start workout', style: const TextStyle(fontWeight: FontWeight.bold)),
+                              onPressed: next == null ? _generate : () async {
+                                if (widget.preview) { await _guide(context, variant); return; }
+                                await Get.toNamed(AppRoute.workoutPlanDetailsScreen, arguments: next.id);
+                                _refresh();
+                              },
+                            ),
+                          ),
+                        ]),
+                      ),
+                    ),
                   ]),
-              ),
-                  ),
-                ]),
-              ),
-              const SizedBox(height: 12),
-              DecoratedBox(
-                decoration: BoxDecoration(borderRadius: BorderRadius.circular(30),
-                  gradient: LinearGradient(colors: [Color.alphaBlend(Colors.black.withOpacity(.78), accent), accent])),
-                child: TextButton.icon(
-                  style: TextButton.styleFrom(foregroundColor: Colors.white, minimumSize: const Size(0, 50)),
-                  icon: Icon(next == null ? Icons.auto_awesome_outlined : Icons.play_arrow),
-                  label: Text(next == null ? 'Generate workout' : 'Start workout'),
-                  onPressed: next == null ? _generate : () async {
-                    if (widget.preview) {
-                      await _guide(context, variant);
-                      return;
-                    }
-                    await Get.toNamed(AppRoute.workoutPlanDetailsScreen, arguments: next.id);
-                    _refresh();
-                  },
                 ),
               ),
+              const SizedBox(height: 16),
+              Row(children: [
+                _tile(Icons.fitness_center, 'Workouts', () => _showDetails('Your workouts', [
+                  if (snapshot.data!.isEmpty) const Text('No workouts yet.'),
+                  for (final workout in snapshot.data!) ListTile(
+                    title: Text(workout.focusArea?.join(' & ') ?? 'Workout'),
+                    subtitle: Text(workout.status ?? ''),
+                    onTap: () {
+                      Navigator.of(context).pop();
+                      if (widget.preview) { _guide(context, variant); }
+                      else { Get.toNamed(AppRoute.workoutPlanDetailsScreen, arguments: workout.id); }
+                    }),
+                ]), active: true),
+                _tile(Icons.restaurant_outlined, 'Nutrition', () => _showDetails('Nutrition', [
+                  Text(next?.aiPlan?.nutritionTip ?? 'No coach nutrition guidance available for this workout yet.'),
+                ])),
+                _tile(Icons.trending_up, 'Progress', () => _showDetails('Weekly progress', [
+                  Text('$done of ${week.length} workouts completed'),
+                  const SizedBox(height: 12),
+                  LinearProgressIndicator(value: week.isEmpty ? 0 : done / week.length, color: accent),
+                ])),
+                _tile(Icons.calendar_today_outlined, 'Plan', () => _showDetails('Your schedule', [
+                  if (week.isEmpty) const Text('No sessions scheduled this week.'),
+                  for (final workout in week) ListTile(
+                    leading: Icon(workout.status == 'completed' ? Icons.check_circle_outline : Icons.calendar_today_outlined),
+                    title: Text(workout.focusArea?.join(' & ') ?? 'Workout'),
+                    subtitle: Text(workout.date ?? workout.status ?? ''),
+                  ),
+                ])),
+              ]),
+              const SizedBox(height: 22),
+              Row(children: [
+                const Expanded(child: Text('Your Week', style: TextStyle(fontSize: 23, fontWeight: FontWeight.w800))),
+                TextButton(onPressed: () => _showDetails('Your schedule', [
+                  if (week.isEmpty) const Text('No sessions scheduled this week.'),
+                  for (final workout in week) ListTile(title: Text(workout.focusArea?.join(' & ') ?? 'Workout'),
+                    subtitle: Text(workout.date ?? workout.status ?? '')),
+                ]), child: Text('View schedule →', style: TextStyle(color: accent, fontWeight: FontWeight.w700))),
+              ]),
+              Container(decoration: _card(), padding: const EdgeInsets.all(14), child: Row(children: [
+                Icon(Icons.event_available, color: accent, size: 30),
+                const SizedBox(width: 12),
+                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(week.isEmpty ? 'No sessions this week' : '$done of ${week.length} completed',
+                    style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+                  const SizedBox(height: 8),
+                  ClipRRect(borderRadius: BorderRadius.circular(8), child: LinearProgressIndicator(
+                    minHeight: 8, value: week.isEmpty ? 0 : done / week.length,
+                    color: accent, backgroundColor: accent.withOpacity(.16))),
+                ])),
+                const SizedBox(width: 10),
+                Text('${week.isEmpty ? 0 : (done * 100 / week.length).round()}%', style: const TextStyle(fontWeight: FontWeight.w800)),
+              ])),
               const SizedBox(height: 20),
-              const Text('Your week', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w500)),
-              Card(color: Colors.white, margin: const EdgeInsets.symmetric(vertical: 10), elevation: 0,
-                child: ListTile(
-                  leading: const Icon(Icons.calendar_today_outlined),
-                  title: Text(week.isEmpty ? 'No sessions this week' : '$done of ${week.length} completed'),
-                  subtitle: LinearProgressIndicator(value: week.isEmpty ? 0 : done / week.length, color: accent),
-                  trailing: IconButton(icon: const Icon(Icons.refresh), tooltip: 'Refresh', onPressed: _refresh),
-                )),
+              const Text('Your Program', style: TextStyle(fontSize: 23, fontWeight: FontWeight.w800)),
+              const Text('Training built around your goals.', style: TextStyle(color: Colors.black54)),
+              const SizedBox(height: 10),
+              Builder(builder: (context) {
+                final user = widget.preview ? null : ProfileController.to.userData;
+                final days = widget.preview ? 3 : user?.trainingDaysPerWeek;
+                final level = widget.preview ? 'Intermediate' : user?.fitnessLevel?.replaceAll('_', ' ');
+                final goal = widget.preview ? 'Muscle gain' : user?.primaryGoal?.replaceAll('_', ' ');
+                final tier = widget.preview ? 'Standard package' : user?.subscriptionTier;
+                return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  if (tier != null && tier.isNotEmpty) Align(alignment: Alignment.centerRight,
+                    child: Chip(avatar: Icon(Icons.workspace_premium_outlined, color: accent, size: 18),
+                      label: Text(tier), backgroundColor: Colors.white, side: BorderSide(color: accent))),
+                  Container(decoration: _card(), child: Row(children: [
+                    _metric(Icons.fitness_center, days?.toString() ?? '—', 'Days/week'),
+                    _metric(Icons.timer_outlined, minutes == null ? '—' : '$minutes min', 'Next session'),
+                    _metric(Icons.bar_chart, level ?? '—', 'Level'),
+                    _metric(Icons.flag_outlined, goal ?? '—', 'Goal'),
+                  ])),
+                ]);
+              }),
+              const SizedBox(height: 16),
               if (demos.isNotEmpty)
                 Wrap(spacing: 8, children: [
                   for (final m in demos)
@@ -255,7 +394,7 @@ class _TrainingState extends State<_Training> {
                   ]),
                 )
               else TrainerLibraryActions(trainerId: widget.id, trainerName: widget.name,
-                showGenerate: next != null, onGenerate: _generate),
+                showGenerate: true, onGenerate: _generate),
             ]);
           },
         ),
