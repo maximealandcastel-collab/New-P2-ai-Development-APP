@@ -2,7 +2,7 @@ import { Document, Types } from "mongoose";
 
 export type TWithdrawalStatus =
   | "pending" // trainer submitted, waiting for admin
-  | "approved" // admin approved, payment sent manually
+  | "approved" // approved, awaiting settlement
   | "rejected" // admin rejected with reason
   | "paid"; // admin confirmed manual payment sent
 
@@ -32,6 +32,10 @@ export interface IWithdrawal extends Document {
   adminNote?: string; // reason for rejection or payment confirmation
   processedByAdminId?: string; // which admin handled it
   processedAt?: Date;
+  reservationKey?: string;
+  transferRef?: string;
+  approvedBy?: string;
+  approvedAt?: Date;
 
   createdAt: Date;
   updatedAt: Date;

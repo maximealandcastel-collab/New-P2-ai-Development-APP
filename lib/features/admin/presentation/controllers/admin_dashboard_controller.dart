@@ -170,11 +170,14 @@ class WithdrawalItem {
 
   double get amountDollars => requestedAmountCents / 100.0;
   bool get isPending => status == 'pending';
-  bool get requiresApproval => isPending && requestedAmountCents >= 200000;
+  bool get requiresApproval => isPending;
+  bool get isOpen => isPending || status == 'approved';
 
   factory WithdrawalItem.fromJson(Map<String, dynamic> json) => WithdrawalItem(
         id: json['_id']?.toString() ?? '',
-        trainerId: json['trainerId']?.toString() ?? '',
+        trainerId: json['trainerId'] is Map
+            ? (json['trainerId']['name'] ?? json['trainerId']['_id'] ?? 'Trainer').toString()
+            : json['trainerId']?.toString() ?? 'Trainer',
         requestedAmountCents:
             (json['requestedAmountCents'] as num?)?.toInt() ?? 0,
         status: json['status']?.toString() ?? 'pending',
@@ -425,7 +428,7 @@ class AdminDashboardController extends GetxController {
     _withdrawalsError.value=false;
     _withdrawalsLoading.value = true;
     try {
-      final resp = await _dio.get('/api/v1/withdrawal/admin/all');
+      final resp = await _dio.get('/api/v1/withdrawal/admin/all?status=open');
       if (resp.data['success'] == true) {
         final list = (resp.data['data'] as List? ?? [])
             .map((e) => WithdrawalItem.fromJson(e as Map<String, dynamic>))
@@ -440,11 +443,12 @@ class AdminDashboardController extends GetxController {
   }
 
   Future<void> approve(String id) async {
+    if (actionLoading.isNotEmpty) return;
     _actionLoading.value = id;
     try {
-      await _dio.patch('/api/v1/withdrawal/$id/approve');
-      _withdrawals.removeWhere((w) => w.id == id);
-      Get.snackbar('✅ Approved', 'Withdrawal approved.',
+      await _dio.patch('/api/v1/withdrawal/$id/approve', data: <String, dynamic>{});
+      await fetchWithdrawals();
+      Get.snackbar('✅ Approved', 'Approved. No money was sent.',
           snackPosition: SnackPosition.BOTTOM);
     } catch (_) {
       Get.snackbar('Error', 'Could not approve withdrawal.',
@@ -454,7 +458,22 @@ class AdminDashboardController extends GetxController {
     }
   }
 
+  Future<void> recordTransfer(String id, String reference) async {
+    if (actionLoading.isNotEmpty) return;
+    _actionLoading.value = id;
+    try {
+      await _dio.patch('/api/v1/withdrawal/$id/paid', data: {'transferRef': reference});
+      await fetchWithdrawals();
+      Get.snackbar('Transfer recorded', 'The withdrawal is marked paid.');
+    } catch (_) {
+      Get.snackbar('Transfer unconfirmed', 'Check the reference and refresh before retrying.');
+    } finally {
+      _actionLoading.value = '';
+    }
+  }
+
   Future<void> reject(String id) async {
+    if (actionLoading.isNotEmpty) return;
     _actionLoading.value = id;
     try {
       await _dio.patch('/api/v1/withdrawal/$id/reject',

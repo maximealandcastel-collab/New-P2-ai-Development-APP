@@ -117,7 +117,7 @@ class _Dashboard extends State<AdminDashboardScreen> {
     sheet(
       'Withdrawal Requests',
       Obx(() {
-        final pending = c.withdrawals.where((w) => w.isPending).toList();
+        final pending = c.withdrawals.where((w) => w.isOpen).toList();
         if (c.withdrawalsLoading) return const LinearProgressIndicator();
         if (c.withdrawalsError)
           return TextButton(
@@ -125,7 +125,7 @@ class _Dashboard extends State<AdminDashboardScreen> {
             child: const Text('Unavailable · Retry'),
           );
         if (pending.isEmpty)
-          return Text('No pending requests', style: type(14));
+          return Text('No open requests', style: type(14));
         return Column(
           children: [for (final w in pending) _WithdrawalCard(w: w, c: c)],
         );
@@ -845,7 +845,7 @@ class _Dashboard extends State<AdminDashboardScreen> {
             () => users('all', 'Users', query: u.email),
           ),
         ),
-      for (final w in c.withdrawals.where((e) => e.isPending))
+      for (final w in c.withdrawals.where((e) => e.isOpen))
         (
           w.createdAt,
           entry(
@@ -1276,6 +1276,200 @@ class _WithdrawalCard extends StatelessWidget {
   final WithdrawalItem w;
   final AdminDashboardController c;
   const _WithdrawalCard({required this.w, required this.c});
+
+  Future<void> _record(BuildContext context) async {
+    String reference = '';
+    final result = await showDialog<String>(
+      context: context,
+      builder: (dialog) => StatefulBuilder(builder: (context, update) => AlertDialog(
+        title: const Text('Record completed transfer'),
+        content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Text('Confirm ${w.amountDollars.toStringAsFixed(2)} USD reached ${w.trainerId}. This only updates the ledger.'),
+          TextField(
+            maxLength: 100,
+            decoration: const InputDecoration(labelText: 'Transfer reference'),
+            onChanged: (value) => update(() => reference = value.trim()),
+          ),
+        ])),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialog), child: const Text('Cancel')),
+          FilledButton(
+            onPressed: RegExp(r'^[A-Za-z0-9][A-Za-z0-9._-]{5,99}
+
+  @override
+  Widget build(BuildContext context) {
+    return Obx(() {
+      final loading = c.actionLoading.isNotEmpty;
+      return Container(
+        margin: EdgeInsets.only(bottom: 12.h),
+        padding: EdgeInsets.all(14.w),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(12.r),
+          border: Border.all(color: _border),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        w.trainerId,
+                        style: TextStyle(
+                          fontSize: 14.sp,
+                          fontWeight: AppFontWeight.label,
+                          color: _tPrim,
+                        ),
+                      ),
+                      Text(
+                        '${_fmt(w.createdAt)} · ${w.withdrawalMethod}',
+                        style: TextStyle(fontSize: 11.sp, color: _tSec),
+                      ),
+                    ],
+                  ),
+                ),
+                Text(
+                  '\$${w.amountDollars.toStringAsFixed(2)}',
+                  style: TextStyle(
+                    fontSize: 18.sp,
+                    fontWeight: AppFontWeight.display,
+                    color: AccountSummary.of(context).accent,
+                  ),
+                ),
+              ],
+            ),
+            SizedBox(height: 8.h),
+            SelectableText(w.paymentEmail),
+            SizedBox(height: 8.h),
+            if (!w.isPending) ...[
+              const Text('Approved · Awaiting external payment'),
+              const Text('Verify the recipient and complete the transfer externally first.'),
+              OutlinedButton(
+                onPressed: loading ? null : () => _record(context),
+                child: const Text('Record completed transfer'),
+              ),
+            ] else
+            Row(
+              children: [
+                Expanded(
+                  child: ElevatedButton(
+                    onPressed: loading ? null : () => c.approve(w.id),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AccountSummary.of(context).accent,
+                      foregroundColor: Colors.white,
+                      padding: EdgeInsets.symmetric(vertical: 10.h),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10.r),
+                      ),
+                    ),
+                    child: loading
+                        ? SizedBox(
+                            width: 16.w,
+                            height: 16.w,
+                            child: const CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : Text(
+                            'Approve',
+                            style: TextStyle(
+                              fontWeight: AppFontWeight.label,
+                              fontSize: 13.sp,
+                            ),
+                          ),
+                  ),
+                ),
+                SizedBox(width: 10.w),
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: loading ? null : () => c.reject(w.id),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: const Color(0xFFDC2626),
+                      side: const BorderSide(color: Color(0xFFDC2626)),
+                      padding: EdgeInsets.symmetric(vertical: 10.h),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10.r),
+                      ),
+                    ),
+                    child: Text(
+                      'Reject',
+                      style: TextStyle(
+                        fontWeight: AppFontWeight.label,
+                        fontSize: 13.sp,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      );
+    });
+  }
+
+  String _fmt(DateTime dt) => '${dt.month}/${dt.day}/${dt.year}';
+}
+
+class _LiveDot extends StatefulWidget {
+  const _LiveDot();
+
+  @override
+  State<_LiveDot> createState() => _LiveDotState();
+}
+
+class _LiveDotState extends State<_LiveDot> with SingleTickerProviderStateMixin {
+  late final AnimationController _pulse = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 850),
+    lowerBound: 0.32,
+    value: 1,
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _pulse.stop();
+      _pulse.value = 1;
+    } else if (!_pulse.isAnimating) {
+      _pulse.repeat(reverse: true);
+    }
+  }
+
+  @override
+  void dispose() {
+    _pulse.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => FadeTransition(
+    opacity: _pulse,
+    child: const DecoratedBox(
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: Color(0xFF53F59D),
+        boxShadow: [BoxShadow(color: Color(0x6053F59D), blurRadius: 5)],
+      ),
+      child: SizedBox.square(dimension: 7),
+    ),
+  );
+}
+).hasMatch(reference)
+                ? () => Navigator.pop(dialog, reference) : null,
+            child: const Text('Confirm receipt'),
+          ),
+        ],
+      )),
+    );
+    if (result != null && context.mounted) await c.recordTransfer(w.id, result);
+  }
 
   @override
   Widget build(BuildContext context) {

@@ -36,6 +36,10 @@ const withdrawalSchema = new Schema<IWithdrawal>(
     adminNote: { type: String },
     processedByAdminId: { type: String },
     processedAt: { type: Date },
+    approvedAt: Date,
+    approvedBy: String,
+    reservationKey: { type: String, unique: true, sparse: true, select: false },
+    transferRef: { type: String, unique: true, sparse: true, select: false },
   },
   { timestamps: true },
 );

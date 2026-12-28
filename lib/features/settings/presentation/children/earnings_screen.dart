@@ -346,6 +346,7 @@ class _WithdrawalDialogState extends State<_WithdrawalDialog> {
   final _form = GlobalKey<FormState>();
   final _amount = TextEditingController();
   final _email = TextEditingController();
+  String _method = 'paypal';
   bool _submitting = false;
   String? _error;
 
@@ -373,7 +374,7 @@ class _WithdrawalDialogState extends State<_WithdrawalDialog> {
     try {
       final response = await ApiClient.postData('/withdrawal', {
         'requestedAmountCents': _parseCents(_amount.text)!,
-        'withdrawalMethod': 'paypal',
+        'withdrawalMethod': _method,
         'paymentEmail': _email.text.trim(),
       });
       if (!mounted) return;
@@ -423,15 +424,26 @@ class _WithdrawalDialogState extends State<_WithdrawalDialog> {
                   },
                 ),
                 const SizedBox(height: 12),
+                DropdownButtonFormField<String>(
+                  initialValue: _method,
+                  decoration: const InputDecoration(labelText: 'Payout method'),
+                  items: const [
+                    DropdownMenuItem(value: 'paypal', child: Text('PayPal')),
+                    DropdownMenuItem(value: 'bank_transfer', child: Text('Bank transfer')),
+                  ],
+                  onChanged: _submitting ? null : (value) => setState(() => _method = value!),
+                ),
+                if (_method == 'bank_transfer')
+                  const Text('Use your contact email. Bank details must be verified separately.'),
                 TextFormField(
                   controller: _email,
                   enabled: !_submitting,
                   keyboardType: TextInputType.emailAddress,
-                  decoration: const InputDecoration(labelText: 'PayPal email'),
+                  decoration: InputDecoration(labelText: _method == 'paypal' ? 'PayPal email' : 'Payout contact email'),
                   validator: (value) => RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$')
                           .hasMatch(value?.trim() ?? '')
                       ? null
-                      : 'Enter a valid PayPal email.',
+                      : 'Enter a valid email address.',
                 ),
                 if (_error != null) ...[
                   const SizedBox(height: 12),

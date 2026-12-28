@@ -1,4 +1,4 @@
-import { Types } from "mongoose";
+import { payoutBalance, transferReference } from "./payoutLedger";
 import { WithdrawalModel } from "./withdrawal.model";
 import { PaymentModel } from "../payment/payment.model";
 import { getPlatformCommission } from "../commission/commission.service";
@@ -15,6 +15,7 @@ export const getTrainerEarningsSummary = async (trainerId: string) => {
   const payments = await PaymentModel.find({
     trainerId,
     status: "verified",
+    currency: { $in: ["usd", "USD"] },
   }).lean();
 
   // 2. Total revenue (full invoice amounts)
@@ -32,35 +33,10 @@ export const getTrainerEarningsSummary = async (trainerId: string) => {
     0,
   );
 
-  // 5. Total already withdrawn (approved + paid requests)
-  const withdrawals = await WithdrawalModel.find({
-    trainerId,
-    status: { $in: ["approved", "paid"] },
-  }).lean();
+  const withdrawals = await WithdrawalModel.find({ trainerId }).lean();
+  const { totalWithdrawnCents, pendingWithdrawalCents, availableBalanceCents } =
+    payoutBalance(totalEarnedCents, withdrawals);
 
-  const totalWithdrawnCents = withdrawals.reduce(
-    (sum, w) => sum + w.requestedAmountCents,
-    0,
-  );
-
-  // 6. Available balance
-  const availableBalanceCents = Math.max(
-    0,
-    totalEarnedCents - totalWithdrawnCents,
-  );
-
-  // 7. Pending withdrawal amount (requested but not yet processed)
-  const pendingWithdrawals = await WithdrawalModel.find({
-    trainerId,
-    status: "pending",
-  }).lean();
-
-  const pendingWithdrawalCents = pendingWithdrawals.reduce(
-    (sum, w) => sum + w.requestedAmountCents,
-    0,
-  );
-
-  // 8. Current commission rate
   const commission = await getPlatformCommission();
 
   return {
@@ -105,14 +81,14 @@ export const requestWithdrawal = async (
   additionalNote?: string,
 ) => {
   // 1. Validate amount
-  if (requestedAmountCents <= 0) {
+  if (!Number.isSafeInteger(requestedAmountCents) || requestedAmountCents <= 0) {
     throw new Error("Withdrawal amount must be greater than 0");
   }
 
   // 2. Check no pending withdrawal already exists
   const existingPending = await WithdrawalModel.findOne({
     trainerId,
-    status: "pending",
+    status: { $in: ["pending", "approved"] },
   });
   if (existingPending) {
     throw new Error(
@@ -123,6 +99,7 @@ export const requestWithdrawal = async (
   // 3. Get earnings summary to validate available balance
   const earnings = await getTrainerEarningsSummary(trainerId);
 
+  if (earnings.pendingWithdrawalCents > 0) throw new Error("A withdrawal is already open");
   if (requestedAmountCents > earnings.availableBalanceCents) {
     throw new Error(
       `Insufficient balance. Available: ${earnings.formatted.availableBalance}. ` +
@@ -130,47 +107,26 @@ export const requestWithdrawal = async (
     );
   }
 
-  // 4. Determine status based on the $2,000 threshold:
-  //    - Amounts ≤ $2,000 are auto-approved (no admin action needed).
-  //    - Amounts  > $2,000 stay pending and require admin approval.
-  const AUTO_APPROVE_THRESHOLD_CENTS = 200_000; // $2,000.00
-  const requiresAdminApproval = requestedAmountCents > AUTO_APPROVE_THRESHOLD_CENTS;
-  const initialStatus = requiresAdminApproval ? "pending" : "approved";
-
-  // 5. Create withdrawal request
   const withdrawal = await WithdrawalModel.create({
-    trainerId,
-    requestedAmountCents,
-
-    // Snapshot earnings at request time for audit trail
+    trainerId, requestedAmountCents, withdrawalMethod, paymentEmail, additionalNote,
     totalEarnedCents: earnings.totalEarnedCents,
     totalWithdrawnCents: earnings.totalWithdrawnCents,
     availableBalanceCents: earnings.availableBalanceCents,
     commissionPercent: earnings.commissionPercent,
-
-    withdrawalMethod,
-    paymentEmail,
-    additionalNote,
-    status: initialStatus,
-    ...(initialStatus === "approved" && {
-      adminNote: "Auto-approved (amount ≤ $2,000)",
-      processedAt: new Date(),
-    }),
+    reservationKey: trainerId,
+    status: "pending",
   });
-
-  // Notify admin only when approval is required (> $2,000)
-  const trainer = await TrainerModel.findById(trainerId).select("name userId");
-  if (trainer) {
-    const amountInDollars = (requestedAmountCents / 100).toFixed(2);
-    if (requiresAdminApproval) {
-      await sendAdminNotification({
-        userId: trainer.userId,
-        title: "⚠️ Withdrawal Approval Required",
-        message: `Trainer "${trainer.name}" requested $${amountInDollars} via ${withdrawalMethod}. Amount exceeds $2,000 — admin approval required.`,
-      });
-    }
+  try {
+    const trainer = await TrainerModel.findById(trainerId).select("name userId");
+    if (trainer) await sendAdminNotification({
+      userId: trainer.userId,
+      title: "Trainer withdrawal request",
+      message: `${trainer.name} requested ${(requestedAmountCents / 100).toFixed(2)}. Review in Payouts.`,
+    });
+  } catch {
+    // The request is durable even if notification delivery fails.
+    console.warn("Withdrawal notification unavailable");
   }
-
   return {
     withdrawal,
     earningsSnapshot: earnings,
@@ -193,97 +149,59 @@ export const getMyWithdrawals = async (trainerId: string) => {
 
 export const getAllWithdrawals = async (status?: string, limit = 20) => {
   const query: any = {};
-  if (status) query.status = status;
+  if (status) query.status = status === "open" ? { $in: ["pending", "approved"] } : status;
 
   return await WithdrawalModel.find(query)
     .populate("trainerId", "name specialty profileImage")
     .sort({ createdAt: -1 })
-    .limit(limit)
+    .limit(status === "open" ? 0 : limit)
     .lean();
 };
 
 // ─────────────────────────────────────────────────────────────
 // APPROVE WITHDRAWAL (admin)
-// Admin has manually sent the payment → marks as approved
+// Admin authorizes an external transfer. Approval does not move money.
 // ─────────────────────────────────────────────────────────────
 
-export const approveWithdrawal = async (
-  adminId: string,
-  withdrawalId: string,
-  adminNote?: string,
-) => {
-  const withdrawal = await WithdrawalModel.findOne({
-    _id: withdrawalId,
-    status: "pending",
-  });
-  if (!withdrawal)
-    throw new Error("Withdrawal request not found or not pending");
-
-  withdrawal.status = "approved";
-  withdrawal.adminNote = adminNote;
-  withdrawal.processedByAdminId = adminId;
-  withdrawal.processedAt = new Date();
-  await withdrawal.save();
-
-  return withdrawal;
-};
-
-// ─────────────────────────────────────────────────────────────
-// MARK AS PAID (admin confirms payment was sent)
-// ─────────────────────────────────────────────────────────────
-
-export const markWithdrawalPaid = async (
-  adminId: string,
-  withdrawalId: string,
-  adminNote?: string,
-) => {
-  const withdrawal = await WithdrawalModel.findOne({
-    _id: withdrawalId,
-    status: { $in: ["pending", "approved"] },
-  });
-  if (!withdrawal) throw new Error("Withdrawal request not found");
-
-  withdrawal.status = "paid";
-  withdrawal.adminNote = adminNote || withdrawal.adminNote;
-  withdrawal.processedByAdminId = adminId;
-  withdrawal.processedAt = new Date();
-  await withdrawal.save();
-
-  return withdrawal;
-};
-
-// ─────────────────────────────────────────────────────────────
-// REJECT WITHDRAWAL (admin)
-// ─────────────────────────────────────────────────────────────
-
-export const rejectWithdrawal = async (
-  adminId: string,
-  withdrawalId: string,
-  adminNote: string,
-) => {
-  if (!adminNote || adminNote.trim() === "") {
-    throw new Error("Rejection reason is required");
+export const approveWithdrawal = async (adminId: string, withdrawalId: string, adminNote?: string) => {
+  const request = await WithdrawalModel.findOne({ _id: withdrawalId, status: "pending" });
+  if (!request) throw new Error("Refresh the withdrawal queue");
+  const balance = await getTrainerEarningsSummary(String(request.trainerId));
+  if (balance.totalEarnedCents < balance.totalWithdrawnCents + balance.pendingWithdrawalCents) {
+    throw new Error("Check available earnings before approval");
   }
-
-  const withdrawal = await WithdrawalModel.findOne({
-    _id: withdrawalId,
-    status: "pending",
-  });
-  if (!withdrawal)
-    throw new Error("Withdrawal request not found or not pending");
-
-  withdrawal.status = "rejected";
-  withdrawal.adminNote = adminNote;
-  withdrawal.processedByAdminId = adminId;
-  withdrawal.processedAt = new Date();
-  await withdrawal.save();
-
-  return withdrawal;
+  const now = new Date();
+  const updated = await WithdrawalModel.findOneAndUpdate(
+    { _id: withdrawalId, status: "pending" },
+    { $set: { status: "approved", adminNote, approvedBy: adminId, approvedAt: now,
+      processedByAdminId: adminId, processedAt: now } }, { new: true },
+  );
+  if (!updated) throw new Error("Refresh the withdrawal queue");
+  return updated;
 };
 
-// ─────────────────────────────────────────────────────────────
-// GET TRAINER PAYMENTS (detailed payment history for trainer)
-// ─────────────────────────────────────────────────────────────
+// Manual reconciliation only. Never initiate a transfer from this endpoint.
+export const markWithdrawalPaid = async (adminId: string, withdrawalId: string, reference: unknown) => {
+  const transferRef = transferReference(reference);
+  const updated = await WithdrawalModel.findOneAndUpdate(
+    { _id: withdrawalId, status: "approved" },
+    { $set: { status: "paid", processedByAdminId: adminId, processedAt: new Date(), transferRef },
+      $unset: { reservationKey: 1 } }, { new: true },
+  );
+  if (!updated) throw new Error("Only approved withdrawals can be reconciled");
+  return updated;
+};
+
+export const rejectWithdrawal = async (adminId: string, withdrawalId: string, adminNote: string) => {
+  if (!adminNote?.trim()) throw new Error("Rejection reason is required");
+  const updated = await WithdrawalModel.findOneAndUpdate(
+    { _id: withdrawalId, status: "pending" },
+    { $set: { status: "rejected", adminNote, processedByAdminId: adminId, processedAt: new Date() },
+      $unset: { reservationKey: 1 } }, { new: true },
+  );
+  if (!updated) throw new Error("Refresh the withdrawal queue");
+  return updated;
+};
 
 export const getTrainerPaymentHistory = async (
   trainerId: string,
