@@ -622,7 +622,9 @@ class OwnOffering {
 class TrainerVideo {
   final String id;
   final String title;
-  const TrainerVideo(this.id, this.title);
+  final String? category;
+  final int? durationSeconds;
+  const TrainerVideo(this.id, this.title, {this.category, this.durationSeconds});
 
   static bool validId(String id) => RegExp(r'^[a-zA-Z0-9_-]+$').hasMatch(id);
 }
@@ -642,7 +644,11 @@ class TrainerVideoPage {
       final id = _s(row['id']);
       final title = _s(row['title']).trim();
       if (TrainerVideo.validId(id) && title.isNotEmpty) {
-        items.add(TrainerVideo(id, title));
+        final rawCategory = row['category'] ?? row['categoryName'];
+        final category = rawCategory is Map ? _s(rawCategory['name'] ?? rawCategory['title']).trim() : _s(rawCategory).trim();
+        final rawDuration = row['durationSeconds'];
+        final duration = rawDuration is num && rawDuration.isFinite && rawDuration > 0 ? rawDuration.round() : null;
+        items.add(TrainerVideo(id, title, category: category.isEmpty ? null : category, durationSeconds: duration));
       }
     }
     final next = data['nextOffset'];
