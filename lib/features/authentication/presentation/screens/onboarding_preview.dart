@@ -1,3 +1,4 @@
+import 'package:pler_to_pler_app/features/user/trainer/presentation/screens/user_trainer_screen.dart';
 import 'package:pler_to_pler_app/widgets/pearl_scaffold.dart';
 import 'package:pler_to_pler_app/features/gyms/presentation/screens/gym_application_screen.dart';
 import 'profile_created_screen.dart';
@@ -26,7 +27,8 @@ class OnboardingPreview extends StatefulWidget {
 enum _Role {
   user('User'),
   trainer('Trainer'),
-  gym('Gym');
+  gym('Gym'),
+  coach('My Coach');
 
   const _Role(this.label);
   final String label;
@@ -61,7 +63,7 @@ class _OnboardingPreviewState extends State<OnboardingPreview> {
                   color: Colors.orange,
                   size: 18,
                 ),
-                if (MediaQuery.sizeOf(context).width >= 390 &&
+                if (MediaQuery.sizeOf(context).width >= 480 &&
                     MediaQuery.textScalerOf(context).scale(12) <= 15)
                   const Padding(
                     padding: EdgeInsets.symmetric(horizontal: 5),
@@ -107,7 +109,9 @@ class _OnboardingPreviewState extends State<OnboardingPreview> {
             ),
           ),
           Expanded(
-            child: current == _Role.gym
+            child: current == _Role.coach
+                ? SubscriberCoachPreview(key: ValueKey(revision))
+                : current == _Role.gym
                 ? GymApplicationScreen(
                     key: ValueKey(revision),
                     onPreviewEnd: () => start(_Role.user),
@@ -116,7 +120,7 @@ class _OnboardingPreviewState extends State<OnboardingPreview> {
                     key: ValueKey(revision),
                     trainer: current == _Role.trainer,
                     finish: () => start(
-                      current == _Role.user ? _Role.trainer : _Role.gym,
+                      current == _Role.user ? _Role.coach : _Role.gym,
                     ),
                   ),
           ),

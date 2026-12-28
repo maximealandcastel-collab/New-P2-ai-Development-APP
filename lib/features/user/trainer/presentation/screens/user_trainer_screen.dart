@@ -1,3 +1,7 @@
+import 'dart:convert';
+import 'package:http/http.dart' as http;
+import 'package:pler_to_pler_app/features/contents/core/workout_tutorial.dart';
+import 'package:pler_to_pler_app/features/user/workout/presentation/screens/workout_video_guide_screen.dart';
 import 'package:pler_to_pler_app/widgets/coach_portrait.dart';
 import 'package:pler_to_pler_app/core/services/tenant_brand_service.dart';
 import 'package:pler_to_pler_app/features/user/workout/data/models/workout_model.dart';
@@ -56,7 +60,8 @@ class UserTrainerScreen extends StatelessWidget {
 
 class _Training extends StatefulWidget {
   const _Training({super.key, required this.id, required this.name,
-    this.profileImage, this.expires, required this.specialty, required this.onChat});
+    this.preview = false, this.profileImage, this.expires, required this.specialty, required this.onChat});
+  final bool preview;
   final String id, name, specialty;
   final String? profileImage;
   final DateTime? expires;
@@ -67,7 +72,11 @@ class _Training extends StatefulWidget {
 }
 
 class _TrainingState extends State<_Training> {
-  late Future<List<String>> portraits = loadCoachPhotos(widget.id);
+  late Future<List<String>> portraits = _photos();
+  Future<List<String>> _photos() => widget.preview
+      ? Future.value(coachPhotos(widget.profileImage, null))
+      : loadCoachPhotos(widget.id);
+  int variant = 0;
 
   Widget _portrait({bool banner = false}) => FutureBuilder<List<String>>(
     future: portraits,
@@ -75,7 +84,9 @@ class _TrainingState extends State<_Training> {
       final urls = snapshot.data;
       return CoachPortrait(
         urls: urls != null && urls.isNotEmpty ? urls : coachPhotos(widget.profileImage, null),
-        fallback: banner ? const SizedBox.expand() : const Icon(Icons.person_outline),
+        fallback: widget.preview && banner
+            ? Image.asset('assets/images/workout_split_banner.png', fit: BoxFit.cover)
+            : banner ? const SizedBox.expand() : const Icon(Icons.person_outline),
       );
     },
   );
@@ -83,6 +94,7 @@ class _TrainingState extends State<_Training> {
   late Future<List<WorkoutModel>> plans = _fetch();
 
   Future<List<WorkoutModel>> _fetch() async {
+    if (widget.preview) return previewWeek(DateTime.now(), variant);
     final response = await ApiClient.getData(ApiUrls.workoutList);
     if (response.statusCode != 200 || response.body is! Map || response.body['data'] is! List) {
       throw const FormatException('Workout list unavailable');
@@ -93,11 +105,16 @@ class _TrainingState extends State<_Training> {
   void _refresh() {
     if (mounted) setState(() {
       plans = _fetch();
-      portraits = loadCoachPhotos(widget.id);
+      portraits = _photos();
     });
   }
 
   Future<void> _generate() async {
+    if (widget.preview) {
+      variant = (variant + 1) % 3;
+      _refresh();
+      return;
+    }
     await Navigator.of(context).push(MaterialPageRoute<void>(
       builder: (_) => WorkoutFinderFlow(trainerId: widget.id)));
     _refresh();
@@ -127,6 +144,7 @@ class _TrainingState extends State<_Training> {
         FutureBuilder<List<WorkoutModel>>(
           future: plans,
           builder: (context, snapshot) {
+            if (widget.preview && snapshot.hasError) return const Text('Preview unavailable.');
             if (snapshot.hasError) {
               return Column(children: [
                 TextButton(onPressed: _refresh, child: const Text('Retry workouts')),
@@ -190,6 +208,10 @@ class _TrainingState extends State<_Training> {
                   icon: Icon(next == null ? Icons.auto_awesome_outlined : Icons.play_arrow),
                   label: Text(next == null ? 'Generate workout' : 'Start workout'),
                   onPressed: next == null ? _generate : () async {
+                    if (widget.preview) {
+                      await _guide(context, variant);
+                      return;
+                    }
                     await Get.toNamed(AppRoute.workoutPlanDetailsScreen, arguments: next.id);
                     _refresh();
                   },
@@ -213,7 +235,26 @@ class _TrainingState extends State<_Training> {
                         videoUrl: m.suggestedVideo!, title: m.exerciseName)),
                 ]),
               const SizedBox(height: 10),
-              TrainerLibraryActions(trainerId: widget.id, trainerName: widget.name,
+              if (widget.preview)
+                Material(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(18),
+                  child: Column(children: [
+                    ListTile(
+                      leading: Icon(Icons.play_circle_outline, color: accent),
+                      title: const Text('Video library'),
+                      subtitle: const Text('3 sample demos'),
+                      onTap: () => _guide(context, 0),
+                    ),
+                    ListTile(
+                      leading: Icon(Icons.fitness_center, color: accent),
+                      title: const Text('Generate workout'),
+                      subtitle: const Text('Try another sample workout'),
+                      onTap: _generate,
+                    ),
+                  ]),
+                )
+              else TrainerLibraryActions(trainerId: widget.id, trainerName: widget.name,
                 showGenerate: next != null, onGenerate: _generate),
             ]);
           },
@@ -227,3 +268,99 @@ List<WorkoutModel> coachWorkouts(List<WorkoutModel> records, String trainerId) =
     WorkoutModel.dedupeById(records.where((w) => trainerId.isNotEmpty &&
         w.trainerId == trainerId && w.id?.isNotEmpty == true));
 
+
+const _sessions = ['Lower body strength', 'Core & stability', 'Full body strength'];
+
+List<WorkoutTutorial> _clips(int variant) => [
+  for (var i = 0; i < 3; i++) WorkoutTutorial.values[(i + variant) % 3],
+];
+
+List<WorkoutModel> previewWeek(DateTime now, int variant) => [
+  for (var day = 0; day < 3; day++)
+    WorkoutModel(
+      id: 'preview-$day',
+      status: day == 0 ? 'completed' : 'pending',
+      date: DateTime(now.year, now.month, now.day - now.weekday + 1 + day * 2).toIso8601String(),
+      focusArea: [_sessions[(variant + day + 2) % 3]],
+      duration: [30, 20, 35][(variant + day + 2) % 3],
+      aiPlan: WorkoutAiPlanModel(mainWork: [
+        for (final clip in _clips((variant + day + 2) % 3))
+          WorkoutExerciseModel(exerciseName: clip.title, sets: 3, reps: '8'),
+      ]),
+    ),
+];
+
+Future<void> _guide(BuildContext context, int variant) =>
+    WorkoutVideoGuideScreen.open(context, title: 'Sample · ${_sessions[variant]}', steps: [
+      for (final clip in _clips(variant))
+        WorkoutVideoStep(name: clip.title, sets: '3', reps: '8', rest: '60s', videoUrl: clip.url),
+    ]);
+
+typedef _PreviewCoach = ({String name, String specialty, String? image});
+
+/// A public portrait and local-only example data. No membership or admin grants.
+class SubscriberCoachPreview extends StatefulWidget {
+  const SubscriberCoachPreview({super.key});
+
+  @override
+  State<SubscriberCoachPreview> createState() => _SubscriberCoachPreviewState();
+}
+
+class _SubscriberCoachPreviewState extends State<SubscriberCoachPreview> {
+  static const _PreviewCoach sample = (name: 'Coach Marcus', specialty: 'Strength training', image: null);
+  late final Future<List<_PreviewCoach>> coaches = _directory();
+  int selected = 0;
+
+  Future<List<_PreviewCoach>> _directory() async {
+    try {
+      final response = await http.get(Uri.parse('${ApiUrls.baseUrl}/trainer?page=1&limit=20'))
+          .timeout(const Duration(seconds: 6));
+      if (response.statusCode != 200) return [sample];
+      final rows = jsonDecode(response.body)['data'];
+      final options = <_PreviewCoach>[];
+      for (final row in (rows as List).whereType<Map>()) {
+        final name = row['name']?.toString().trim() ?? '';
+        final account = row['userId'];
+        final images = coachPhotos(row['profileImage'], account is Map ? account['profilePicture'] : null);
+        if (name.isEmpty || images.isEmpty || row['isActive'] == false) continue;
+        options.add((name: name, image: images.first,
+          specialty: (row['specialty'] ?? 'Personal training').toString().replaceAll('_', ' ')));
+      }
+      if (options.isNotEmpty) return options;
+    } catch (_) {
+      // Allow offline previews without a login.
+    }
+    return [sample];
+  }
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<List<_PreviewCoach>>(
+    future: coaches,
+    builder: (context, snapshot) {
+      final options = snapshot.data ?? [sample];
+      final coach = options[selected];
+      return ListView(children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(18, 10, 12, 0),
+          child: Row(children: [
+            const Expanded(child: Text('Subscriber preview · Sample data')),
+            if (options.length > 1)
+              TextButton(onPressed: () => setState(() => selected = (selected + 1) % options.length),
+                child: const Text('Next coach')),
+          ]),
+        ),
+        _Training(
+          key: ValueKey((selected, coach.name, coach.image)),
+          preview: true, id: 'preview', name: coach.name, profileImage: coach.image,
+          specialty: '${coach.specialty} · Standard package',
+          expires: DateTime.now().add(const Duration(days: 30)),
+          onChat: () => showDialog<void>(context: context, builder: (context) => AlertDialog(
+            title: Text(coach.name),
+            content: const Text('Sample check-in\n\nHow did your last session feel? Let’s review your progress before the next workout.'),
+            actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Close'))],
+          )),
+        ),
+      ]);
+    },
+  );
+}
