@@ -6,7 +6,6 @@ import 'package:pler_to_pler_app/widgets/coach_portrait.dart';
 import 'package:pler_to_pler_app/core/services/tenant_brand_service.dart';
 import 'package:pler_to_pler_app/features/user/workout/data/models/workout_model.dart';
 import 'package:pler_to_pler_app/features/user/workout_find/presentation/workout_find_screen.dart';
-import 'package:pler_to_pler_app/features/contents/presentation/arguments/video_player_args.dart';
 import 'package:pler_to_pler_app/services/api_urls.dart';
 import 'package:pler_to_pler_app/services/network/api_client.dart';
 import 'package:pler_to_pler_app/features/marketplace/presentation/trainer_library_screen.dart';
@@ -242,7 +241,6 @@ class _TrainingState extends State<_Training> {
             final moves = next?.aiPlan?.mainWork ?? <WorkoutExerciseModel>[];
             final focus = next?.focusArea?.join(' & ').replaceAll('_', ' ') ?? '';
             final minutes = next?.aiPlan?.estimatedDurationMinutes ?? next?.duration;
-            final demos = moves.where((m) => VideoPlayerArgs.httpsUrl(m.suggestedVideo) != null).take(2);
             return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Container(
                 decoration: _card(),
@@ -365,14 +363,6 @@ class _TrainingState extends State<_Training> {
                 ]);
               }),
               const SizedBox(height: 16),
-              if (demos.isNotEmpty)
-                Wrap(spacing: 8, children: [
-                  for (final m in demos)
-                    ActionChip(avatar: const Icon(Icons.play_circle_outline),
-                      label: Text(m.exerciseName ?? 'Exercise demo'),
-                      onPressed: () => VideoPlayerArgs.open<void>(
-                        videoUrl: m.suggestedVideo!, title: m.exerciseName)),
-                ]),
               const SizedBox(height: 10),
               if (widget.preview)
                 Material(
