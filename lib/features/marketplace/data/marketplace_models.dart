@@ -624,7 +624,10 @@ class TrainerVideo {
   final String title;
   final String? category;
   final int? durationSeconds;
-  const TrainerVideo(this.id, this.title, {this.category, this.durationSeconds});
+  final String? directUrl;
+  final String? fallbackUrl;
+  final bool platformVideo;
+  const TrainerVideo(this.id, this.title, {this.category, this.durationSeconds, this.directUrl, this.fallbackUrl, this.platformVideo = false});
 
   static bool validId(String id) => RegExp(r'^[a-zA-Z0-9_-]+$').hasMatch(id);
 }
