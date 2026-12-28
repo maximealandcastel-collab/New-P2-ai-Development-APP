@@ -7,6 +7,8 @@ import 'package:pler_to_pler_app/core/constants/app_constants.dart';
 import 'package:pler_to_pler_app/core/services/cache_service.dart';
 import 'package:pler_to_pler_app/features/marketplace/data/marketplace_models.dart';
 import 'package:pler_to_pler_app/services/api_urls.dart';
+import 'package:pler_to_pler_app/features/contents/core/content_media_resolver.dart';
+import 'package:pler_to_pler_app/features/contents/presentation/arguments/video_player_args.dart';
 
 class MarketplaceException implements Exception {
   final String message;
@@ -128,6 +130,43 @@ class MarketplaceService {
       },
     );
     return WorkoutVideoMatches.parse(data, trainerId, rows.map((r) => r['name']!).toSet());
+  }
+
+  /// Fallback to the existing published feed, which applies server-side
+  /// visibility rules. Never expose unpublished or another coach's private content.
+  Future<TrainerVideoPage> publishedVideoPage(String trainerId, {required bool full, int offset = 0}) async {
+    final data = await _send('GET', '/feed', module: 'content', query: {
+      'page': '${offset ~/ 50 + 1}', 'limit': '50',
+      if (full) 'type': 'full-workouts',
+    });
+    if (data is! Map) throw const FormatException('Invalid content feed');
+    final result = <TrainerVideo>[];
+    final seen = <String>{};
+    for (final source in ['trainer', 'community']) {
+      final rows = data[source];
+      if (rows is! List) continue;
+      for (final row in rows.whereType<Map>()) {
+        final owner = row['trainerId'];
+        final ownerId = owner is Map ? (owner['_id'] ?? owner['id'])?.toString() : owner?.toString();
+        if (source == 'trainer' && ownerId != trainerId) continue;
+        final id = row['_id']?.toString() ?? '';
+        final title = row['title']?.toString().trim() ?? '';
+        final raw = row['durationSeconds'];
+        final seconds = raw is num && raw.isFinite && raw > 0 ? raw.round() : null;
+        if (full ? (seconds != null && seconds < 900) : (seconds == null || seconds >= 900)) continue;
+        final legacy = VideoPlayerArgs.httpsUrl(ContentMediaResolver.resolveUrl(row['videoUrl']?.toString()));
+        final mux = row['muxPlaybackId']?.toString() ?? '';
+        final primary = row['processingStatus'] == 'ready' && RegExp(r'^[a-zA-Z0-9_-]+$').hasMatch(mux)
+            ? 'https://stream.mux.com/$mux.m3u8' : legacy;
+        if (primary == null || !TrainerVideo.validId(id) || title.isEmpty || !seen.add(id)) continue;
+        final cat = row['categoryId'];
+        final category = cat is Map ? (cat['category'] ?? cat['name'])?.toString() : null;
+        result.add(TrainerVideo('catalog_$id', title, category: category,
+          durationSeconds: seconds, directUrl: primary,
+          fallbackUrl: legacy != primary ? legacy : null, platformVideo: source == 'community'));
+      }
+    }
+    return TrainerVideoPage(result, data['hasMore'] == true ? offset + 50 : null);
   }
 
   Future<TrainerVideoPage> sharedWorkouts(String trainerId, {int offset = 0}) async {
