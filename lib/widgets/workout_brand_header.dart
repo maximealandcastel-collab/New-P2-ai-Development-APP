@@ -133,11 +133,11 @@ class HeaderHomeButton extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(left: 8),
       child: Tooltip(
-        message: 'Home',
+        message: 'Account menu',
         excludeFromSemantics: true,
         child: Semantics(
           button: true,
-          label: 'Home',
+          label: 'Account menu',
           child: Material(
             color: Colors.white,
             shape: const CircleBorder(),
@@ -146,7 +146,7 @@ class HeaderHomeButton extends StatelessWidget {
             surfaceTintColor: Colors.transparent,
             child: InkWell(
               customBorder: const CircleBorder(),
-              onTap: () => _openShellTab(NavItemId.home),
+              onTap: openBrandAccountMenu,
               child: SizedBox.square(
                 dimension: 44,
                 child: Center(
