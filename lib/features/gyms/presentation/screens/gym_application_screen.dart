@@ -112,6 +112,13 @@ class _GymApplicationScreenState extends State<GymApplicationScreen> {
   EnterpriseGymModel? selectedBranch;
   List<TenantConfiguration> matches = [];
   String text(String key) => fields[key]!.text.trim();
+  String get logoPreviewSource {
+    final uploaded = text('logoUrl');
+    if (uploaded.isNotEmpty) return uploaded;
+    final gym = selectedBranch;
+    if (gym == null) return '';
+    return gym.logoAssetPath.isNotEmpty ? gym.logoAssetPath : gym.logoUrl;
+  }
   Color? parseColor(String value) => RegExp(r'^#[0-9a-fA-F]{6}$').hasMatch(value)
       ? Color(0xFF000000 | int.parse(value.substring(1), radix: 16))
       : null;
@@ -761,7 +768,13 @@ class _GymApplicationScreenState extends State<GymApplicationScreen> {
                     ],
 
                     if (step == 3) ...[
-                      Center(child: Icon(Icons.check_circle_outline, color: brand, size: 54)),
+                      Center(child: selectedLogo != null || logoPreviewSource.isNotEmpty
+                        ? Container(width: 88, height: 88, padding: const EdgeInsets.all(8),
+                            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: brand.withOpacity(.25))),
+                            child: selectedLogo != null
+                              ? Image.file(File(selectedLogo!.path), fit: BoxFit.contain)
+                              : TenantImage(logoPreviewSource, fit: BoxFit.contain))
+                        : Icon(Icons.check_circle_outline, color: brand, size: 54)),
                       const SizedBox(height: 16),
                       Text(
                         widget.preview ? 'Gym onboarded' : 'Application received',
@@ -1067,8 +1080,8 @@ class _GymApplicationScreenState extends State<GymApplicationScreen> {
               color: brand.withValues(alpha: .08),
               child: selectedLogo != null
                   ? Image.file(File(selectedLogo!.path), fit: BoxFit.contain)
-                  : text('logoUrl').isNotEmpty
-                  ? TenantImage(text('logoUrl'), fit: BoxFit.contain)
+                  : logoPreviewSource.isNotEmpty
+                  ? TenantImage(logoPreviewSource, fit: BoxFit.contain)
                   : Icon(Icons.add_photo_alternate_outlined, color: brand, size: 34),
             ),
           ),
@@ -1078,7 +1091,7 @@ class _GymApplicationScreenState extends State<GymApplicationScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  selectedLogo == null && text('logoUrl').isEmpty ? 'Add Your Logo' : 'Gym Logo',
+                  selectedLogo == null && logoPreviewSource.isEmpty ? 'Add Your Logo' : 'Gym Logo',
                   style: const TextStyle(color: ink, fontSize: 17, fontWeight: AppFontWeight.title),
                 ),
                 const SizedBox(height: 5),
@@ -1133,9 +1146,9 @@ class _GymApplicationScreenState extends State<GymApplicationScreen> {
                                 height: 48,
                                 fit: BoxFit.contain,
                               )
-                            : text('logoUrl').isNotEmpty
+                            : logoPreviewSource.isNotEmpty
                             ? TenantImage(
-                                text('logoUrl'),
+                                logoPreviewSource,
                                 width: 48,
                                 height: 48,
                                 fit: BoxFit.contain,
