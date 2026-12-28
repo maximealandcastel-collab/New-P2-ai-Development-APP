@@ -25,29 +25,26 @@ class ContentMediaResolver {
     }
 
     if (value.startsWith('http://') || value.startsWith('https://')) {
-      final resolved = Uri.parse(value).toString();
+      final parsed = Uri.tryParse(value);
+      if (parsed == null || parsed.host.isEmpty || parsed.userInfo.isNotEmpty) return '';
+      final resolved = value;
       _log('ContentMediaResolver.resolveUrl: absolute');
       return resolved;
     }
 
     final base = Uri.parse(ApiConstants.mediaBaseUrl);
-    final path = value.startsWith('/') ? value.substring(1) : value;
-    final segments = path.split('/').where((segment) => segment.isNotEmpty);
-    final resolved = base.replace(
-      pathSegments: [
-        ...base.pathSegments.where((segment) => segment.isNotEmpty),
-        ...segments,
-      ],
-    );
+    final relative = Uri.tryParse(value);
+    if (relative == null || relative.hasScheme || relative.hasAuthority) return '';
+    final resolved = base.resolveUri(relative);
 
     _log('ContentMediaResolver.resolveUrl: resolved');
     return resolved.toString();
   }
 
-  static const initializationTimeout = Duration(seconds: 12);
+  static const initializationTimeout = Duration(seconds: 35);
 
   static String sourceKey(ContentModel content) =>
-      '${content.id ?? ""}|${content.updatedAt ?? ""}|${resolveVideoUrl(content)}';
+      '${content.id ?? ""}|${content.updatedAt ?? ""}|${videoCandidates(content).join("|")}';
 
   static List<String> videoCandidates(ContentModel content) {
     final preferred = resolveVideoUrl(content);
