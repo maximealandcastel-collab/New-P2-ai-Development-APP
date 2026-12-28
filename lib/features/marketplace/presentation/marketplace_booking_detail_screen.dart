@@ -1,3 +1,4 @@
+import 'package:pler_to_pler_app/features/marketplace/presentation/trainer_library_screen.dart';
 import 'package:pler_to_pler_app/widgets/pearl_scaffold.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -264,6 +265,13 @@ class _State extends State<MarketplaceBookingDetailScreen> {
         ]),
       ),
       const SizedBox(height: 12),
+      if (!b.isTrainer && b.trainerId.isNotEmpty &&
+          const ['confirmed', 'en_route', 'in_progress'].contains(b.status) &&
+          const ['paid', 'not_required'].contains(b.paymentStatus) &&
+          b.endsAt.isAfter(DateTime.now())) ...[
+        TrainerLibraryActions(trainerId: b.trainerId, trainerName: b.trainerName, service: _svc),
+        const SizedBox(height: 12),
+      ],
       Wrap(spacing: 8, runSpacing: 8, children: [
         if (const ['confirmed', 'en_route', 'in_progress'].contains(b.status))
           _action(Icons.event_rounded, 'Add to calendar', () => openCalendar(b)),

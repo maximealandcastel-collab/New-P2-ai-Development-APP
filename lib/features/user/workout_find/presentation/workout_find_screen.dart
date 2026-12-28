@@ -70,7 +70,8 @@ _WorkoutGenerationFailure _responseFailure(
 
 // ─── Entry point ─────────────────────────────────────────────────────────────
 class WorkoutFinderFlow extends StatefulWidget {
-  const WorkoutFinderFlow({super.key, this.facilityFilter});
+  const WorkoutFinderFlow({super.key, this.facilityFilter, this.trainerId});
+  final String? trainerId;
 
   final FacilityWorkoutFilter? facilityFilter;
 
@@ -255,6 +256,7 @@ class _WorkoutFinderFlowState extends State<WorkoutFinderFlow> {
       ) ?? _personalWorkoutPayload;
 
   Map<String, dynamic> get _personalWorkoutPayload => {
+        if (widget.trainerId != null) 'trainerId': widget.trainerId,
         "goal": _selectedGoals.isEmpty
             ? ["maintain_physique"]
             : _selectedGoals.map(_goalValue).toList(),
@@ -418,6 +420,7 @@ class _WorkoutFinderFlowState extends State<WorkoutFinderFlow> {
         return _ProgramLoadingStep(
           onEdit: _back,
           workoutId: _workoutId!,
+          trainerId: widget.trainerId,
           selectedSplitId: _selectedSplitId!,
           onLoadingChanged: (loading) {
             if (!mounted || _step != 8 || _generationInFlight == loading) {
@@ -1149,7 +1152,7 @@ class _SplitLoadingStepState extends State<_SplitLoadingStep> {
       });
       final splitRes = await ApiClient.postData(
         ApiUrls.workoutSplits(_workoutId!),
-        {},
+        {if (widget.payload['trainerId'] != null) 'trainerId': widget.payload['trainerId']},
         traceId: traceId,
       ).timeout(const Duration(seconds: 45));
       _logWorkoutHandoff(traceId, 'response_received', {
@@ -1516,12 +1519,14 @@ class _SplitChip extends StatelessWidget {
 // ─── Step 8: Generate the selected complete program ──────────────────────────
 
 class _ProgramLoadingStep extends StatefulWidget {
+  final String? trainerId;
   final String workoutId;
   final String selectedSplitId;
   final VoidCallback onEdit;
   final ValueChanged<bool> onLoadingChanged;
 
   const _ProgramLoadingStep({
+    this.trainerId,
     required this.workoutId,
     required this.selectedSplitId,
     required this.onEdit,
@@ -1582,7 +1587,10 @@ class _ProgramLoadingStepState extends State<_ProgramLoadingStep> {
       });
       final response = await ApiClient.postData(
         ApiUrls.workoutProgram(widget.workoutId),
-        {'selectedSplitId': widget.selectedSplitId},
+        {
+          'selectedSplitId': widget.selectedSplitId,
+          if (widget.trainerId != null) 'trainerId': widget.trainerId,
+        },
         traceId: traceId,
       );
       _logWorkoutHandoff(traceId, 'response_received', {

@@ -37,7 +37,7 @@ class MarketplaceException implements Exception {
 class MarketplaceService {
   MarketplaceService({http.Client? client, String? baseUrl, Future<String?> Function()? tokenReader, this.timeout = const Duration(seconds: 20)})
       : _client = client ?? http.Client(),
-        _base = '${baseUrl ?? ApiUrls.baseUrl}/trainer-marketplace',
+        _base = baseUrl ?? ApiUrls.baseUrl,
         _tokenReader = tokenReader;
 
   static final instance = MarketplaceService();
@@ -62,8 +62,8 @@ class MarketplaceService {
   }
 
   Future<dynamic> _send(String method, String path,
-      {Map<String, String>? query, Object? body}) async {
-    final uri = Uri.parse('$_base$path').replace(
+      {Map<String, String>? query, Object? body, String module = 'trainer-marketplace'}) async {
+    final uri = Uri.parse('$_base/$module$path').replace(
         queryParameters: query == null || query.isEmpty ? null : query);
     final headers = await _headers();
     final http.Response res;
@@ -102,6 +102,27 @@ class MarketplaceService {
           statusCode: status);
     }
     return body['data'];
+  }
+
+  Future<TrainerVideoPage> trainerVideos(String trainerId, {int offset = 0}) async {
+    final data = await _send('GET', '/trainer-library', module: 'hyperhuman',
+        query: {'trainerId': trainerId, 'offset': '$offset', 'limit': '20'});
+    return TrainerVideoPage.fromJson(data, offset);
+  }
+
+  Future<String> trainerPlayback(String trainerId, String assetId) async {
+    if (!TrainerVideo.validId(assetId)) {
+      throw const MarketplaceException('Invalid video.');
+    }
+    final data = await _send('GET', '/trainer-library/$assetId/play',
+        module: 'hyperhuman', query: {'trainerId': trainerId});
+    final url = data is Map ? data['videoUrl'] : null;
+    final uri = url is String ? Uri.tryParse(url) : null;
+    if (uri == null || uri.scheme != 'https' || uri.host.isEmpty ||
+        uri.userInfo.isNotEmpty) {
+      throw const MarketplaceException('This video is unavailable.');
+    }
+    return url as String;
   }
 
   Future<CatalogPage> catalog({

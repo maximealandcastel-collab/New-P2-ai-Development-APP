@@ -1,3 +1,4 @@
+import 'package:pler_to_pler_app/features/marketplace/presentation/trainer_library_screen.dart';
 import 'package:pler_to_pler_app/widgets/pearl_scaffold.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -51,6 +52,11 @@ class UserTrainerScreen extends StatelessWidget {
                   message: 'No subscribed trainer yet.',
                 ),
               ),
+            if (trainer?.sId?.isNotEmpty == true)
+              TrainerLibraryActions(
+                trainerId: trainer!.sId!,
+                trainerName: trainer!.name ?? 'Trainer',
+              ).asSliverWithPadding(horizontal: 16.w, vertical: 12.h),
             SliverToBoxAdapter(child: SizedBox(height: 120.h)),
           ],
         ),

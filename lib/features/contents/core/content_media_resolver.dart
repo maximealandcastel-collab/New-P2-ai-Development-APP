@@ -26,7 +26,7 @@ class ContentMediaResolver {
 
     if (value.startsWith('http://') || value.startsWith('https://')) {
       final resolved = Uri.parse(value).toString();
-      _log('ContentMediaResolver.resolveUrl: absolute → $resolved');
+      _log('ContentMediaResolver.resolveUrl: absolute');
       return resolved;
     }
 
@@ -40,7 +40,7 @@ class ContentMediaResolver {
       ],
     );
 
-    _log('ContentMediaResolver.resolveUrl: resolved → ${resolved.toString()}');
+    _log('ContentMediaResolver.resolveUrl: resolved');
     return resolved.toString();
   }
 
@@ -74,11 +74,11 @@ class ContentMediaResolver {
   static String resolveVideoUrl(ContentModel content) {
     if (content.hasMuxHls) {
       final muxUrl = 'https://stream.mux.com/${content.muxPlaybackId}.m3u8';
-      _log('ContentMediaResolver.resolveVideoUrl: Mux HLS → $muxUrl');
+      _log('ContentMediaResolver.resolveVideoUrl: Mux HLS');
       return muxUrl;
     }
     final legacy = resolveUrl(content.videoUrl);
-    _log('ContentMediaResolver.resolveVideoUrl: legacy → $legacy');
+    _log('ContentMediaResolver.resolveVideoUrl: legacy');
     return legacy;
   }
 
@@ -91,7 +91,7 @@ class ContentMediaResolver {
       final muxThumb =
           'https://image.mux.com/${content.muxPlaybackId}/thumbnail.jpg'
           '?time=0&width=480&fit_mode=smartcrop';
-      _log('ContentMediaResolver.resolveThumbnailUrl: Mux → $muxThumb');
+      _log('ContentMediaResolver.resolveThumbnailUrl: Mux');
       return muxThumb;
     }
     return resolveUrl(content.thumbnailUrl);
@@ -138,7 +138,7 @@ class ContentMediaResolver {
       return null;
     }
 
-    _log('ContentMediaResolver.createPlayerForContent: $url');
+    _log('ContentMediaResolver.createPlayerForContent: initializing');
     return createPlayerForUrl(url, cacheKey: sourceKey(content));
   }
 

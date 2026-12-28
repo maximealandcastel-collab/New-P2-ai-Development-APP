@@ -618,3 +618,34 @@ class OwnOffering {
     );
   }
 }
+
+class TrainerVideo {
+  final String id;
+  final String title;
+  const TrainerVideo(this.id, this.title);
+
+  static bool validId(String id) => RegExp(r'^[a-zA-Z0-9_-]+$').hasMatch(id);
+}
+
+class TrainerVideoPage {
+  final List<TrainerVideo> items;
+  final int? nextOffset;
+  const TrainerVideoPage(this.items, this.nextOffset);
+
+  factory TrainerVideoPage.fromJson(dynamic data, int offset) {
+    if (data is! Map || data['items'] is! List) {
+      throw const FormatException('Invalid trainer library');
+    }
+    final items = <TrainerVideo>[];
+    for (final row in data['items'] as List) {
+      if (row is! Map) continue;
+      final id = _s(row['id']);
+      final title = _s(row['title']).trim();
+      if (TrainerVideo.validId(id) && title.isNotEmpty) {
+        items.add(TrainerVideo(id, title));
+      }
+    }
+    final next = data['nextOffset'];
+    return TrainerVideoPage(items, next is int && next > offset ? next : null);
+  }
+}

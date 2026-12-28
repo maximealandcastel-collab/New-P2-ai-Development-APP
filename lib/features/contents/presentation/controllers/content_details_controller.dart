@@ -139,7 +139,7 @@ class ContentDetailsController extends GetxController with WidgetsBindingObserve
       }
     } catch (error) {
       if (kDebugMode) {
-        debugPrint('ContentDetailsController._ensureAutoPlay: $error');
+        debugPrint('ContentDetailsController._ensureAutoPlay: ${error.runtimeType}');
       }
     }
   }
@@ -189,7 +189,7 @@ class ContentDetailsController extends GetxController with WidgetsBindingObserve
       );
     } catch (error) {
       if (kDebugMode) {
-        debugPrint('ContentDetailsController.enterPictureInPicture: $error');
+        debugPrint('ContentDetailsController.enterPictureInPicture: ${error.runtimeType}');
       }
     }
   }
