@@ -12,11 +12,15 @@ class TrainerLibraryActions extends StatelessWidget {
     required this.trainerId,
     required this.trainerName,
     this.service,
+    this.showGenerate = true,
+    this.onGenerate,
   });
 
   final String trainerId;
   final String trainerName;
   final MarketplaceService? service;
+  final bool showGenerate;
+  final VoidCallback? onGenerate;
 
   @override
   Widget build(BuildContext context) {
@@ -28,7 +32,7 @@ class TrainerLibraryActions extends StatelessWidget {
       child: Column(children: [
         ListTile(
           leading: Icon(Icons.play_circle_outline, color: accent),
-          title: const Text('Trainer videos'),
+          title: const Text('Coach videos'),
           trailing: const Icon(Icons.chevron_right),
           onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
             builder: (_) => _TrainerLibrary(
@@ -38,11 +42,11 @@ class TrainerLibraryActions extends StatelessWidget {
             ),
           )),
         ),
-        ListTile(
+        if (showGenerate) ListTile(
           leading: Icon(Icons.fitness_center, color: accent),
           title: const Text('Generate workout'),
           trailing: const Icon(Icons.chevron_right),
-          onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+          onTap: onGenerate ?? () => Navigator.of(context).push(MaterialPageRoute<void>(
             builder: (_) => WorkoutFinderFlow(trainerId: trainerId),
           )),
         ),

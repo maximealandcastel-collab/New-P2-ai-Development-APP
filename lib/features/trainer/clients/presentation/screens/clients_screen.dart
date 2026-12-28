@@ -1,21 +1,21 @@
+import 'package:pler_to_pler_app/core/themes/p2p_design_tokens.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:intl/intl.dart';
+import 'package:pler_to_pler_app/features/marketplace/data/marketplace_service.dart';
+import 'package:pler_to_pler_app/features/marketplace/data/marketplace_models.dart';
+import 'package:pler_to_pler_app/features/marketplace/presentation/marketplace_booking_detail_screen.dart';
 import 'package:pler_to_pler_app/widgets/pearl_scaffold.dart';
 import 'package:flutter/material.dart';
-import 'package:pler_to_pler_app/core/themes/p2p_design_tokens.dart';
 import 'package:pler_to_pler_app/core/services/tenant_brand_service.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import '../../../../../core/themes/app_typography.dart';
-import '../../../../../custom_assets/assets.gen.dart';
 import '../../../../../features/bottom_nav_bar/data/models/nav_item_model.dart';
 import '../../../../../features/bottom_nav_bar/presentation/controller/bottom_nav_bar_controller.dart';
-import '../../../../../widgets/custom_app_bar.dart';
-import '../../../../../widgets/custom_image_avatar.dart';
 import '../../../../../widgets/custom_scaffold.dart';
-import '../../../../../widgets/custom_text.dart';
 import '../../../../../services/api_urls.dart';
 import '../../../../../services/network/api_client.dart';
 import '../../../../common/notification/presentation/screen/notification_screen.dart';
-import '../../../../profile/profile_screen.dart';
 import '../../../../profile/presentation/controllers/profile_controller.dart';
 import '../widgets/client_card_widget.dart';
 import 'chat_screen.dart';
@@ -30,13 +30,14 @@ class ClientsScreen extends StatefulWidget {
 
 class _ClientsScreenState extends State<ClientsScreen> {
   final TextEditingController searchController = TextEditingController();
+  late Future<BookingList> _schedule;
   int selectedTab = 0;
   List<Map<String, String>> activeClients = [];
   List<Map<String, String>> pendingClients = [];
   bool isLoading = true;
   String? loadError;
 
-  Color get _orange => Theme.of(context).colorScheme.primary;
+  Color get _orange => TenantBrandService.to.primaryColor;
   static const _ink = Color(0xFF17181B);
   static const _muted = Color(0xFF737780);
   static const _line = Color(0xFFE8E9EC);
@@ -56,11 +57,13 @@ class _ClientsScreenState extends State<ClientsScreen> {
   Future<void> _loadClients() async {
     if (mounted) {
       setState(() {
+        _schedule = MarketplaceService.instance.bookings();
         isLoading = true;
         loadError = null;
       });
     }
 
+    try {
     final results = await Future.wait([
       ApiClient.getData(ApiUrls.trainerClients),
       ApiClient.getData('/trainer-request/incoming?limit=100'),
@@ -91,10 +94,17 @@ class _ClientsScreenState extends State<ClientsScreen> {
         loadError = 'Client data could not be refreshed.';
       }
     });
+    } catch (_) {
+      if (mounted) setState(() {
+        isLoading = false;
+        loadError = 'Client data could not be refreshed.';
+      });
+    }
   }
 
   Map<String, String> _mapActiveClient(Map raw) {
     return {
+      'joinedAt': '${raw['joinedAt'] ?? ''}',
       'id': '${raw['id'] ?? ''}',
       'name': '${raw['name'] ?? 'Unnamed client'}',
       'subtitle': raw['joinedAt'] == null
@@ -152,143 +162,138 @@ class _ClientsScreenState extends State<ClientsScreen> {
     return CustomScaffold(
       secondaryArc: PearlArc.middleRight,
       paddingSide: 0,
-      appBar: CustomAppBar(
-        titleWidget: Padding(
-          padding: EdgeInsets.only(left: 8.w),
-          child: GestureDetector(
-            onTap: () => Get.to(() => const ProfileScreen()),
-            behavior: HitTestBehavior.opaque,
-            child: Obx(() {
-              final profile = ProfileController.to.userData;
-              final firstName = (profile?.firstName ?? '').trim();
-              return Row(
-                children: [
-                  CustomImageAvatar(
-                    image: profile?.profilePicture,
-                    radius: 21.r,
-                    showBorder: true,
-                  ),
-                  SizedBox(width: 10.w),
-                  Expanded(
-                    child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Flexible(
-                            child: Text(
-                              firstName.isEmpty ? 'Welcome back' : 'Hi $firstName! 👋',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                color: _ink,
-                                fontSize: 17.sp,
-                                height: 1.05,
-                                fontWeight: FontWeight.w600,
-                                letterSpacing: -0.35,
-                              ),
-                            ),
-                          ),
-                          SizedBox(width: 7.w),
-                          _buildOnlineBadge(),
-                        ],
-                      ),
-                      SizedBox(height: 3.h),
-                      Text(
-                        'Let’s manage your users',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: _muted,
-                          fontSize: 11.5.sp,
-                          height: 1.15,
-                          fontWeight: AppFontWeight.body,
-                        ),
-                      ),
-                    ],
-                    ),
-                  ),
-                ],
-              );
-            }),
-          ),
-        ),
-        actions: [
-          Padding(
-            padding: EdgeInsets.only(right: 8.w),
-            child: Semantics(
-              button: true,
-              label: 'Notifications, 5 unread',
-              child: Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  IconButton(
-                    onPressed: () => Get.to(() => NotificationsScreen()),
-                    icon: Assets.icons.notification.svg(
-                      height: 27.r,
-                      width: 27.r,
-                    ),
-                  ),
-                  Positioned(
-                    right: 5.w,
-                    top: 5.h,
-                    child: Container(
-                      width: 17.r,
-                      height: 17.r,
-                      alignment: Alignment.center,
-                      decoration: const BoxDecoration(
-                        color: Color(0xFFFF4B3E),
-                        shape: BoxShape.circle,
-                      ),
-                      child: Text(
-                        '5',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 9.sp,
-                          height: 1,
-                          fontWeight: AppFontWeight.label,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-      body: Padding(
-        padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 0),
-        child: Column(
+      body: RefreshIndicator(
+        onRefresh: _loadClients,
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: EdgeInsets.fromLTRB(18.w, 14, 18.w, 128),
           children: [
-            _buildSearchField(),
-            SizedBox(height: 14.h),
-            _buildTabs(),
-            Expanded(
-              child: isLoading
-                  ? Center(
-                      child: CircularProgressIndicator(
-                        color: _orange,
-                        strokeWidth: 2.5,
+            Text('TRAINER WORKSPACE', style: TextStyle(color: _orange,
+                fontSize: 12, letterSpacing: 1.6, fontWeight: FontWeight.w600)),
+            Row(children: [
+              const Expanded(child: Text('My clients', style: TextStyle(
+                  fontSize: 29, fontWeight: FontWeight.w400, color: _ink))),
+              IconButton(tooltip: 'Notifications', icon: const Icon(Icons.notifications_none),
+                  onPressed: () => Get.to(() => NotificationsScreen())),
+            ]),
+            const SizedBox(height: 12),
+            Builder(builder: (anchor) => DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(colors: [Color.alphaBlend(Colors.black.withOpacity(.77), _orange), _orange]),
+                borderRadius: BorderRadius.circular(30),
+              ),
+              child: TextButton.icon(
+                style: TextButton.styleFrom(foregroundColor: Colors.white, minimumSize: const Size(0, 52)),
+                icon: const Icon(Icons.add), label: const Text('Invite client'),
+                onPressed: () => _invite(anchor),
+              ),
+            )),
+            const SizedBox(height: 18),
+            if (!isLoading && loadError == null)
+              Card(elevation: 1, shadowColor: Colors.black12, color: Colors.white,
+                margin: EdgeInsets.zero,
+                child: Padding(padding: const EdgeInsets.symmetric(vertical: 18),
+                  child: Row(children: [
+                    _metric(Icons.people_outline, activeClients.length, 'Active clients'),
+                    const SizedBox(height: 36, child: VerticalDivider()),
+                    _metric(Icons.star_outline, activeClients.where((client) {
+                      final joined = DateTime.tryParse(client['joinedAt'] ?? '');
+                      final now = DateTime.now();
+                      return joined != null && !joined.isAfter(now) &&
+                          joined.isAfter(now.subtract(const Duration(days: 7)));
+                    }).length, 'New this week'),
+                  ]))),
+            const SizedBox(height: 22),
+            const Text('Today’s schedule', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w500)),
+            FutureBuilder<BookingList>(
+              future: _schedule,
+              builder: (context, snapshot) {
+                if (snapshot.hasError) {
+                  return TextButton(onPressed: _loadClients, child: const Text('Retry schedule'));
+                }
+                if (!snapshot.hasData) return const LinearProgressIndicator();
+                final today = snapshot.data!.bookings.where((b) => b.isTrainer &&
+                    DateUtils.isSameDay(b.startsAt.toLocal(), DateTime.now()) &&
+                    const ['confirmed','en_route','in_progress','completed'].contains(b.status)).toList()
+                  ..sort((a,b) => a.startsAt.compareTo(b.startsAt));
+                return Card(color: Colors.white, elevation: 0, margin: const EdgeInsets.only(top: 10),
+                  child: Column(children: [
+                    if (today.isEmpty) const ListTile(title: Text('No sessions scheduled today.')),
+                    for (final b in today)
+                      ListTile(
+                        leading: CircleAvatar(backgroundColor: _orange.withOpacity(.1),
+                          child: Icon(Icons.person_outline, color: _orange)),
+                        title: Text(DateFormat.jm().format(b.startsAt.toLocal())),
+                        subtitle: Text(b.customerName),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () async {
+                          await Get.to(() => MarketplaceBookingDetailScreen(bookingId: b.id, initial: b));
+                          if (mounted) await _loadClients();
+                        },
                       ),
-                    )
-                  : loadError != null && activeClients.isEmpty
-                      ? _buildErrorView()
-                      : _visibleClients.isEmpty
-                          ? _EmptyClientsView(
-                              hasSearch:
-                                  searchController.text.trim().isNotEmpty,
-                              isPending: selectedTab == 1,
-                              accent: _orange,
-                              onAddClient: _openClientRequests,
-                            )
-                          : _buildClientList(),
+                  ]));
+              },
             ),
+            const SizedBox(height: 20),
+            if (BottomNavBarController.to.indexOfTab(NavItemId.messages) >= 0)
+              Card(color: Colors.white, elevation: 0, margin: const EdgeInsets.only(bottom: 20),
+                child: ListTile(
+                  leading: Icon(Icons.chat_bubble_outline, color: _orange),
+                  title: const Text('Client check-ins'),
+                  subtitle: const Text('Review messages'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () {
+                    final nav = BottomNavBarController.to;
+                    final index = nav.indexOfTab(NavItemId.messages);
+                    if (index >= 0) nav.onChange(index);
+                  },
+                )),
+            const Text('Client roster', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w500)),
+            const SizedBox(height: 12),
+            _buildSearchField(),
+            const SizedBox(height: 12),
+            _buildTabs(),
+            if (isLoading) const LinearProgressIndicator()
+            else if (loadError != null && activeClients.isEmpty) _buildErrorView()
+            else if (_visibleClients.isEmpty)
+              _EmptyClientsView(
+                hasSearch: searchController.text.trim().isNotEmpty,
+                isPending: selectedTab == 1, accent: _orange,
+                onAddClient: _openClientRequests,
+              )
+            else _buildClientList(),
           ],
         ),
       ),
     );
+  }
+
+  Widget _metric(IconData icon, int count, String label) => Expanded(
+    child: Column(children: [
+      Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+        Icon(icon, size: 22), const SizedBox(width: 8),
+        Text('$count', style: const TextStyle(fontSize: 23, fontWeight: FontWeight.w500)),
+      ]),
+      Text(label, textAlign: TextAlign.center, style: const TextStyle(color: _muted, fontSize: 13)),
+    ]),
+  );
+
+  Future<void> _invite(BuildContext anchor) async {
+    final user = ProfileController.to.userData;
+    final coach = [user?.firstName, user?.lastName].whereType<String>().join(' ').trim();
+    final brand = TenantBrandService.to.displayName;
+    final box = anchor.findRenderObject() as RenderBox;
+    try {
+      await SharePlus.instance.share(ShareParams(
+        sharePositionOrigin: box.localToGlobal(Offset.zero) & box.size,
+        text: coach.isEmpty
+            ? 'Join me on $brand for personal training. Reply here so we can connect.'
+            : 'Train with me on $brand! Sign in as a member, search for $coach in Find a Trainer, and send me a training request.',
+      ));
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Couldn’t open sharing. Please try again.')));
+    }
   }
 
   Widget _buildSearchField() {
@@ -382,14 +387,9 @@ class _ClientsScreenState extends State<ClientsScreen> {
   }
 
   Widget _buildClientList() {
-    return RefreshIndicator(
-      color: _orange,
-      onRefresh: _loadClients,
-      child: ListView.builder(
-        physics: const AlwaysScrollableScrollPhysics(
-          parent: BouncingScrollPhysics(),
-        ),
-        padding: EdgeInsets.only(top: 14.h, bottom: 88.h),
+    return ListView.builder(
+        shrinkWrap: true, primary: false, physics: const NeverScrollableScrollPhysics(),
+        padding: const EdgeInsets.only(top: 14),
         itemCount: _visibleClients.length,
         itemBuilder: (context, index) {
           final client = _visibleClients[index];
@@ -412,7 +412,6 @@ class _ClientsScreenState extends State<ClientsScreen> {
             ),
           );
         },
-      ),
     );
   }
 
@@ -569,32 +568,6 @@ class _ClientsScreenState extends State<ClientsScreen> {
     );
   }
 
-  Widget _buildOnlineBadge() {
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 5.h),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(999.r),
-        border: Border.all(color: _line),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(Icons.circle, color: const Color(0xFF25C56B), size: 8.r),
-          SizedBox(width: 5.w),
-          Text(
-            'Online',
-            style: TextStyle(
-              color: _ink,
-              fontSize: 10.5.sp,
-              height: 1,
-              fontWeight: AppFontWeight.label,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 }
 
 class _EmptyClientsView extends StatelessWidget {
@@ -630,7 +603,7 @@ class _EmptyClientsView extends StatelessWidget {
           padding: EdgeInsets.fromLTRB(18.w, 42.h, 18.w, 90.h),
           child: ConstrainedBox(
             constraints: BoxConstraints(
-              minHeight: (constraints.maxHeight - 132.h)
+              minHeight: ((constraints.hasBoundedHeight ? constraints.maxHeight : 132.h) - 132.h)
                   .clamp(0.0, double.infinity)
                   .toDouble(),
             ),
@@ -699,7 +672,7 @@ class _EmptyClientsView extends StatelessWidget {
                         ),
                         icon: Icon(Icons.add_rounded, size: 18.r),
                         label: Text(
-                          isPending ? 'Open Requests' : 'Add New Client',
+                          'Open requests',
                           style: TextStyle(
                             fontSize: 12.sp,
                             fontWeight: AppFontWeight.label,
