@@ -1,3 +1,4 @@
+import 'workout_plan_style.dart';
 import 'package:pler_to_pler_app/features/contents/core/workout_tutorial.dart';
 import 'package:pler_to_pler_app/features/user/workout/presentation/screens/workout_video_guide_screen.dart';
 import 'package:pler_to_pler_app/core/themes/p2p_design_tokens.dart';
@@ -528,7 +529,7 @@ class _AiPlanResultScreenState extends State<AiPlanResultScreen> {
                     '${i + 1}',
                     style: TextStyle(
                       color: BrandColors.of(context).primary,
-                      fontSize: 12.sp,
+                      fontSize: 12,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -541,7 +542,7 @@ class _AiPlanResultScreenState extends State<AiPlanResultScreen> {
                       Text(
                         steps[i].instruction,
                         style: TextStyle(
-                          fontSize: 14.sp,
+                          fontSize: 13,
                           fontWeight: FontWeight.w400,
                           color: Colors.black87,
                           height: 1.4,
@@ -552,7 +553,7 @@ class _AiPlanResultScreenState extends State<AiPlanResultScreen> {
                         Text(
                           steps[i].duration,
                           style: TextStyle(
-                            fontSize: 12.sp,
+                            fontSize: 12,
                             fontWeight: FontWeight.w400,
                             color: Colors.grey.shade600,
                           ),
@@ -604,6 +605,53 @@ class _AiPlanResultScreenState extends State<AiPlanResultScreen> {
 
   static List<PlanExercise> _parseOptionalExercises(dynamic raw) {
     return _parseExercises(raw);
+  }
+
+  Future<void> _watchDay(
+    List<Map<String, dynamic>> days,
+    String? trainerId,
+    String? sessionVideo,
+  ) async {
+    final index = days.length == 1 ? 0 : await showModalBottomSheet<int>(
+      context: context,
+      useSafeArea: true,
+      showDragHandle: true,
+      builder: (sheet) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          children: [
+            const Text('Choose a training day', style: TextStyle(
+              fontSize: 17, fontWeight: FontWeight.w600)),
+            const SizedBox(height: 10),
+            for (final (i, day) in days.indexed)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: PlanBadge('Day ${day['day'] ?? i + 1}'),
+                title: Text((day['title'] ?? 'Workout').toString(),
+                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500)),
+                trailing: Icon(Icons.play_circle_outline, color: BrandColors.of(sheet).primary),
+                onTap: () => Navigator.pop(sheet, i),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (!mounted || index == null) return;
+    final day = days[index];
+    final title = (day['title'] ?? 'Workout').toString();
+    final video = VideoPlayerArgs.httpsUrl(day['suggestedVideo']) ??
+        (index == 0 ? sessionVideo : null);
+    if (video != null) {
+      await VideoPlayerArgs.open<void>(videoUrl: video, title: title);
+      return;
+    }
+    final groups = day['muscleGroups'];
+    final fallback = groups is List && groups.length == 1 ? groups.first.toString() : '';
+    await WorkoutVideoGuideScreen.open(
+      context, title: title, trainerId: trainerId,
+      steps: _parseExercises(day['exercises']).map((e) => e.guideStep(fallback)).toList(),
+    );
   }
 
   @override
@@ -708,15 +756,16 @@ class _AiPlanResultScreenState extends State<AiPlanResultScreen> {
                           "Your trainer built today's session around your focus.",
                     ),
                     if (program != null) ...[
-                      SizedBox(height: 16.h),
+                      const SizedBox(height: 12),
                       _ProgramOverviewCard(
                         splitName:
                             (selectedSplit?['name'] ?? program['name']).toString(),
-                        schedule: program['weeklySchedule'] is List
+                        schedule: program['weeklySchedule'] is List &&
+                                (program['weeklySchedule'] as List).isNotEmpty
                             ? (program['weeklySchedule'] as List)
-                                .map((day) => day.toString())
+                                .map((day) => _displayPreference(day.toString()))
                                 .toList()
-                            : const [],
+                            : programWorkouts.map((day) => (day['title'] ?? 'Workout').toString()).toList(),
                         daysPerWeek:
                             (program['daysPerWeek'] as num?)?.toInt() ??
                                 programWorkouts.length,
@@ -728,7 +777,7 @@ class _AiPlanResultScreenState extends State<AiPlanResultScreen> {
                             (program['experienceLevel'] ?? '').toString(),
                       ),
                       for (final day in programWorkouts) ...[
-                        SizedBox(height: 16.h),
+                        const SizedBox(height: 12),
                         _ProgramDayCard(
                           trainerId: trainerId,
                           day: (day['day'] as num?)?.toInt() ?? 1,
@@ -755,7 +804,7 @@ class _AiPlanResultScreenState extends State<AiPlanResultScreen> {
                               (day['cardioGuidance'] ?? '').toString(),
                         ),
                       ],
-                      SizedBox(height: 16.h),
+                      const SizedBox(height: 12),
                       _ProgramGuidanceCard(
                         progression:
                             (program['progression'] is Map
@@ -777,76 +826,56 @@ class _AiPlanResultScreenState extends State<AiPlanResultScreen> {
                             '',
                       ),
                     ],
-                    SizedBox(height: 16.h),
+                    const SizedBox(height: 12),
                     _SessionProgressCard(
                       started: _isStarted,
                       completedExercises: completedExerciseCount,
                       totalExercises: sessionExercises.length,
                     ),
-                    SizedBox(height: 16.h),
+                    const SizedBox(height: 12),
                     _SectionCard(
                       title: program == null ? 'Warm up' : 'Start Day 1 — Warm up',
                       child: _phaseStepList(context, warmUp),
                     ),
-                    SizedBox(height: 16.h),
+                    const SizedBox(height: 12),
                     _SectionCard(
                       title: 'Main Work',
                       child: _exerciseList(mainWork, response),
                     ),
                     if (accessories.isNotEmpty) ...[
-                      SizedBox(height: 16.h),
+                      const SizedBox(height: 12),
                       _SectionCard(
                         title: 'Accessories',
                         child: _exerciseList(accessories, response),
                       ),
                     ],
                     if (finisher.isNotEmpty) ...[
-                      SizedBox(height: 16.h),
+                      const SizedBox(height: 12),
                       _SectionCard(
                         title: 'Finisher',
                         child: _exerciseList(finisher, response),
                       ),
                     ],
-                    SizedBox(height: 16.h),
+                    const SizedBox(height: 12),
                     _SectionCard(
                       title: 'Cool down',
                       child: _phaseStepList(context, coolDown),
                     ),
-                    SizedBox(height: 16.h),
+                    const SizedBox(height: 12),
                     _InfoCard(
                       title: 'Nutrition Tip',
                       body: (plan?['nutritionTip'] as String?) ??
                           'Stay hydrated and spread protein evenly across meals to support recovery.',
                     ),
-                    SizedBox(height: 16.h),
+                    const SizedBox(height: 12),
                     _WeekFocusCard(focus: focusList.join(', ')),
-                    SizedBox(height: 16.h),
+                    const SizedBox(height: 12),
                     _CheckInCard(
                       duration:
                           (plan?['estimatedDurationMinutes'] as num?)?.toInt() ??
                               20,
                       question: checkInQuestion,
                     ),
-                    if (program == null &&
-                        sessionExercises.isNotEmpty) ...[
-                      SizedBox(height: 20.h),
-                      OutlinedButton.icon(
-                        icon: const Icon(Icons.play_circle_outline),
-                        label: const Text('Watch Video Guide'),
-                        onPressed: () => WorkoutVideoGuideScreen.open(
-                          context,
-                          title: 'Workout guide',
-                          trainerId: trainerId,
-                          steps: sessionExercises.map((exercise) => exercise.guideStep()).toList(),
-                        ),
-                      ),
-                    ],
-                    if (program == null && sessionVideo != null) ...[
-                      SizedBox(height: 20.h),
-                      _WatchVideoButton(onTap: () {
-                        VideoPlayerArgs.open(videoUrl: sessionVideo, title: 'Workout video');
-                      }),
-                    ],
                   ],
                 ),
               ),
@@ -854,10 +883,28 @@ class _AiPlanResultScreenState extends State<AiPlanResultScreen> {
             // ── Sticky Workout Lifecycle ──
             Padding(
               padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 12.h),
-              child: SizedBox(
-                width: double.infinity,
-                height: 54.h,
-                child: ElevatedButton(
+              child: LayoutBuilder(builder: (context, bounds) {
+                final watch = OutlinedButton.icon(
+                  icon: const Icon(Icons.play_circle_outline, size: 18),
+                  label: const Text('Watch Video',
+                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500)),
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(0, 48),
+                    backgroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    foregroundColor: BrandColors.of(context).dark,
+                    side: BorderSide(color: BrandColors.of(context).border),
+                    shape: const StadiumBorder(),
+                  ),
+                  onPressed: () => _watchDay(programWorkouts, trainerId, sessionVideo),
+                );
+                final start = PlanAction(
+                  busy: _isStarting || _isCompleting,
+                  label: !_isStarted
+                      ? 'Start Workout'
+                      : allExercisesCompleted
+                          ? 'Complete Workout'
+                          : '$completedExerciseCount/${sessionExercises.length} Exercises Complete',
                   onPressed: _isStarting ||
                           _isCompleting ||
                           _exerciseRequestsInFlight.isNotEmpty
@@ -871,36 +918,15 @@ class _AiPlanResultScreenState extends State<AiPlanResultScreen> {
                                     checkInQuestion,
                                   )
                               : null,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: BrandColors.of(context).primary,
-                    foregroundColor: Colors.white,
-                    elevation: 0,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(28.r),
-                    ),
-                  ),
-                  child: _isStarting || _isCompleting
-                      ? SizedBox(
-                          width: 22.w,
-                          height: 22.w,
-                          child: const CircularProgressIndicator(
-                            strokeWidth: 2.4,
-                            color: Colors.white,
-                          ),
-                        )
-                      : Text(
-                          !_isStarted
-                              ? 'Start Workout'
-                              : allExercisesCompleted
-                                  ? 'Complete Workout'
-                                  : '$completedExerciseCount/${sessionExercises.length} Exercises Complete',
-                          style: TextStyle(
-                            fontSize: 15.sp,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                ),
-              ),
+                );
+                if (bounds.maxWidth < 320 || MediaQuery.textScalerOf(context).scale(14) > 16 ||
+                    _isStarted) {
+                  return Column(mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [watch, const SizedBox(height: 6), start]);
+                }
+                return Row(children: [watch, const SizedBox(width: 10), Expanded(child: start)]);
+              }),
             ),
           ],
         ),
@@ -933,8 +959,8 @@ class _InvalidProgramScreen extends StatelessWidget {
                   'Your workout could not be displayed',
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    fontSize: 20.sp,
-                    fontWeight: FontWeight.w700,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
                     color: Colors.black,
                   ),
                 ),
@@ -944,7 +970,7 @@ class _InvalidProgramScreen extends StatelessWidget {
                   'Please go back and try generating it again.',
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    fontSize: 14.sp,
+                    fontSize: 13,
                     height: 1.4,
                     color: Colors.grey.shade700,
                   ),
@@ -983,7 +1009,7 @@ class _SessionProgressCard extends StatelessWidget {
         totalExercises == 0 ? 0.0 : completedExercises / totalExercises;
     return Container(
       padding: EdgeInsets.all(16.w),
-      decoration: P2PGlass.reportCard(context, 18.r, tint: started ? .12 : .06),
+      decoration: planSurface(context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1000,8 +1026,8 @@ class _SessionProgressCard extends StatelessWidget {
                   started ? 'Workout in progress' : 'Ready to begin',
                   style: TextStyle(
                     color: Colors.black,
-                    fontSize: 15.sp,
-                    fontWeight: FontWeight.w700,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
@@ -1009,8 +1035,8 @@ class _SessionProgressCard extends StatelessWidget {
                 '$completedExercises/$totalExercises',
                 style: TextStyle(
                   color: BrandColors.of(context).primary,
-                  fontSize: 13.sp,
-                  fontWeight: FontWeight.w700,
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ],
@@ -1033,7 +1059,7 @@ class _SessionProgressCard extends StatelessWidget {
                 : 'Tap Start Workout below to begin tracking.',
             style: TextStyle(
               color: Colors.grey.shade700,
-              fontSize: 12.sp,
+              fontSize: 12,
             ),
           ),
         ],
@@ -1062,15 +1088,15 @@ class _ProgramOverviewCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: EdgeInsets.all(18.w),
-      decoration: P2PGlass.reportCard(context, 20.r),
+      padding: const EdgeInsets.all(15),
+      decoration: planSurface(context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             'Selected Split',
             style: TextStyle(
-              fontSize: 13.sp,
+              fontSize: 12.5,
               color: BrandColors.of(context).primary,
               fontWeight: FontWeight.w600,
             ),
@@ -1079,9 +1105,9 @@ class _ProgramOverviewCard extends StatelessWidget {
           Text(
             splitName,
             style: TextStyle(
-              fontSize: 20.sp,
+              fontSize: 16,
               color: Colors.black,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w600,
             ),
           ),
           SizedBox(height: 10.h),
@@ -1089,50 +1115,15 @@ class _ProgramOverviewCard extends StatelessWidget {
             spacing: 8.w,
             runSpacing: 8.h,
             children: [
-              _Chip('$daysPerWeek days/week'),
-              _Chip('$duration min/session'),
-              if (experience.trim().isNotEmpty) _Chip(_displayPreference(experience)),
-              if (goal.trim().isNotEmpty) _Chip(_displayPreference(goal)),
+              PlanBadge('$daysPerWeek ${daysPerWeek == 1 ? 'day' : 'days'}/week'),
+              PlanBadge('$duration min/session'),
+              if (experience.trim().isNotEmpty) PlanBadge(_displayPreference(experience)),
+              if (goal.trim().isNotEmpty) PlanBadge(_displayPreference(goal)),
             ],
           ),
           if (schedule.isNotEmpty) ...[
-            SizedBox(height: 14.h),
-            for (int i = 0; i < schedule.length; i++)
-              Padding(
-                padding: EdgeInsets.only(bottom: i == schedule.length - 1 ? 0 : 7.h),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 24.w,
-                      height: 24.w,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: BrandColors.of(context).soft,
-                        shape: BoxShape.circle,
-                      ),
-                      child: Text(
-                        '${i + 1}',
-                        style: TextStyle(
-                          color: BrandColors.of(context).primary,
-                          fontSize: 11.sp,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                    SizedBox(width: 9.w),
-                    Expanded(
-                      child: Text(
-                        schedule[i],
-                        style: TextStyle(
-                          fontSize: 14.sp,
-                          color: Colors.black87,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+            const SizedBox(height: 13),
+            PlanSchedule(schedule),
           ],
         ],
       ),
@@ -1182,7 +1173,7 @@ class _ProgramDayCardState extends State<_ProgramDayCard> {
             child: Text(
               '${index + 1}. ${steps[index].instruction} — ${steps[index].duration}',
               style: TextStyle(
-                fontSize: 13.sp,
+                fontSize: 12.5,
                 color: Colors.grey.shade700,
                 height: 1.4,
               ),
@@ -1195,8 +1186,8 @@ class _ProgramDayCardState extends State<_ProgramDayCard> {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: EdgeInsets.all(18.w),
-      decoration: P2PGlass.reportCard(context, 20.r),
+      padding: const EdgeInsets.all(15),
+      decoration: planSurface(context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1206,8 +1197,8 @@ class _ProgramDayCardState extends State<_ProgramDayCard> {
             child: Row(
               children: [
                 Container(
-                  width: 40.w,
-                  height: 40.w,
+                  width: 30,
+                  height: 30,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                     color: BrandColors.of(context).primary,
@@ -1217,8 +1208,8 @@ class _ProgramDayCardState extends State<_ProgramDayCard> {
                     '${widget.day}',
                     style: TextStyle(
                       color: Colors.white,
-                      fontSize: 17.sp,
-                      fontWeight: FontWeight.w700,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),
@@ -1230,8 +1221,8 @@ class _ProgramDayCardState extends State<_ProgramDayCard> {
                       Text(
                         widget.title,
                         style: TextStyle(
-                          fontSize: 18.sp,
-                          fontWeight: FontWeight.w700,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
                           color: Colors.black,
                         ),
                       ),
@@ -1239,7 +1230,7 @@ class _ProgramDayCardState extends State<_ProgramDayCard> {
                       Text(
                         '${widget.duration} min • ${widget.exercises.length} exercises',
                         style: TextStyle(
-                          fontSize: 12.sp,
+                          fontSize: 12,
                           color: Colors.grey.shade600,
                         ),
                       ),
@@ -1256,15 +1247,15 @@ class _ProgramDayCardState extends State<_ProgramDayCard> {
           if (widget.muscleGroups.isNotEmpty) ...[
             SizedBox(height: 10.h),
             Text(
-              widget.muscleGroups.join(', '),
+              widget.muscleGroups.map(_displayPreference).join(', '),
               style: TextStyle(
                 color: BrandColors.of(context).primary,
-                fontSize: 12.sp,
+                fontSize: 12,
                 fontWeight: FontWeight.w600,
               ),
             ),
           ],
-          if (widget.exercises.isNotEmpty)
+          if (_expanded && widget.exercises.isNotEmpty)
             TextButton.icon(
               icon: const Icon(Icons.play_circle_outline),
               label: const Text('Watch Video Guide'),
@@ -1278,7 +1269,7 @@ class _ProgramDayCardState extends State<_ProgramDayCard> {
                 }).toList(),
               ),
             ),
-          if (widget.videoUrl != null)
+          if (_expanded && widget.videoUrl != null)
             TextButton.icon(
               icon: const Icon(Icons.play_circle_outline),
               label: const Text('Watch workout video'),
@@ -1288,22 +1279,22 @@ class _ProgramDayCardState extends State<_ProgramDayCard> {
               ),
             ),
           if (_expanded) ...[
-            SizedBox(height: 16.h),
+            const SizedBox(height: 12),
             Text(
               'Warm up',
-              style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.w700),
+              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
             ),
             SizedBox(height: 8.h),
             _phaseSteps(widget.warmUp),
-            SizedBox(height: 16.h),
+            const SizedBox(height: 12),
             for (int i = 0; i < widget.exercises.length; i++) ...[
               _ExerciseCard(exercise: widget.exercises[i]),
               if (i != widget.exercises.length - 1) SizedBox(height: 12.h),
             ],
-            SizedBox(height: 16.h),
+            const SizedBox(height: 12),
             Text(
               'Cool down',
-              style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.w700),
+              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
             ),
             SizedBox(height: 8.h),
             _phaseSteps(widget.coolDown),
@@ -1312,7 +1303,7 @@ class _ProgramDayCardState extends State<_ProgramDayCard> {
               Text(
                 widget.cardioGuidance,
                 style: TextStyle(
-                  fontSize: 13.sp,
+                  fontSize: 12.5,
                   color: Colors.grey.shade700,
                   height: 1.4,
                 ),
@@ -1344,16 +1335,16 @@ class _ProgramGuidanceCard extends StatelessWidget {
       MapEntry('Cardio', cardio),
     ].where((section) => section.value.trim().isNotEmpty).toList();
     return Container(
-      padding: EdgeInsets.all(18.w),
-      decoration: P2PGlass.reportCard(context, 20.r),
+      padding: const EdgeInsets.all(15),
+      decoration: planSurface(context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             'Program Guidance',
             style: TextStyle(
-              fontSize: 20.sp,
-              fontWeight: FontWeight.w700,
+              fontSize: 16,
+              fontWeight: FontWeight.w600,
               color: Colors.black,
             ),
           ),
@@ -1362,8 +1353,8 @@ class _ProgramGuidanceCard extends StatelessWidget {
             Text(
               sections[i].key,
               style: TextStyle(
-                fontSize: 14.sp,
-                fontWeight: FontWeight.w700,
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
                 color: BrandColors.of(context).primary,
               ),
             ),
@@ -1371,7 +1362,7 @@ class _ProgramGuidanceCard extends StatelessWidget {
             Text(
               sections[i].value,
               style: TextStyle(
-                fontSize: 13.sp,
+                fontSize: 12.5,
                 color: Colors.grey.shade700,
                 height: 1.45,
               ),
@@ -1396,19 +1387,21 @@ class _PlanHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: EdgeInsets.all(20.w),
-      decoration: P2PGlass.reportCard(context, 20.r, tint: .18),
+      padding: const EdgeInsets.all(16),
+      decoration: planSurface(context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(date,
-              style: TextStyle(color: P2PColors.charcoal, fontSize: 13.sp)),
+              style: TextStyle(color: P2PColors.charcoal, fontSize: 12.5)),
           SizedBox(height: 6.h),
           Text(
             title,
             style: TextStyle(
               color: P2PColors.charcoal,
-              fontSize: 23.sp,
+              fontSize: 18,
+              height: 1.18,
+              letterSpacing: -.35,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -1416,7 +1409,7 @@ class _PlanHeader extends StatelessWidget {
           Text(
             subtitle,
             style: TextStyle(
-                color: P2PColors.secondaryText, fontSize: 13.sp, height: 1.4),
+                color: P2PColors.secondaryText, fontSize: 12.5, height: 1.4, fontWeight: FontWeight.w400),
           ),
         ],
       ),
@@ -1434,16 +1427,16 @@ class _SectionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: EdgeInsets.all(18.w),
-      decoration: P2PGlass.reportCard(context, 20.r),
+      padding: const EdgeInsets.all(15),
+      decoration: planSurface(context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             title,
             style: TextStyle(
-              fontSize: 20.sp,
-              fontWeight: FontWeight.w700,
+              fontSize: 16,
+              fontWeight: FontWeight.w600,
               color: Colors.black,
             ),
           ),
@@ -1476,14 +1469,14 @@ class _NumberedItem extends StatelessWidget {
         children: [
           Text('$index.',
               style:
-                  TextStyle(fontSize: 14.sp, color: Colors.grey.shade600)),
+                  TextStyle(fontSize: 13, color: Colors.grey.shade600)),
           SizedBox(width: 8.w),
           Expanded(
             child: RichText(
               text: TextSpan(
                 style: TextStyle(
-                  fontSize: 15.sp,
-                  fontWeight: FontWeight.w700,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
                   color: Colors.black,
                   height: 1.4,
                 ),
@@ -1538,8 +1531,8 @@ class _ExerciseCardState extends State<_ExerciseCard> {
             child: Text(
               e.name,
               style: TextStyle(
-                fontSize: 20.sp,
-                fontWeight: FontWeight.w700,
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
                 color: BrandColors.of(context).dark,
               ),
             ),
@@ -1580,7 +1573,7 @@ class _ExerciseCardState extends State<_ExerciseCard> {
                                 : 'Start First',
                         style: TextStyle(
                           color: Colors.white,
-                          fontSize: 12.sp,
+                          fontSize: 12,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -1591,17 +1584,17 @@ class _ExerciseCardState extends State<_ExerciseCard> {
       SizedBox(height: 8.h),
       Text(
         'Muscle group: ${e.muscleGroup}',
-        style: TextStyle(fontSize: 14.sp, color: Colors.grey.shade600),
+        style: TextStyle(fontSize: 13, color: Colors.grey.shade600),
       ),
       SizedBox(height: 12.h),
       Wrap(
         spacing: 8.w,
         runSpacing: 8.h,
         children: [
-          _Chip(e.sets),
-          _Chip(e.reps),
-          _Chip(e.rest),
-          _Chip(e.rpe),
+          PlanBadge(e.sets),
+          PlanBadge(e.reps),
+          PlanBadge(e.rest),
+          PlanBadge(e.rpe),
         ],
       ),
       ExerciseVideoButton(name: e.name, videoUrl: e.videoUrl),
@@ -1653,31 +1646,6 @@ String _displayPreference(String value) {
   return label.isEmpty ? label : '${label[0].toUpperCase()}${label.substring(1)}';
 }
 
-class _Chip extends StatelessWidget {
-  final String label;
-
-  const _Chip(this.label);
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 9.h),
-      decoration: BoxDecoration(
-        color: BrandColors.of(context).soft,
-        borderRadius: BorderRadius.circular(12.r),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(
-          fontSize: 13.sp,
-          color: Colors.grey.shade700,
-          fontWeight: FontWeight.w500,
-        ),
-      ),
-    );
-  }
-}
-
 class _StepItem extends StatelessWidget {
   final int index;
   final PlanStep step;
@@ -1694,7 +1662,7 @@ class _StepItem extends StatelessWidget {
           children: [
             Text('$index.',
                 style: TextStyle(
-                    fontSize: 15.sp,
+                    fontSize: 13,
                     fontWeight: FontWeight.w600,
                     color: Colors.black)),
             SizedBox(width: 8.w),
@@ -1702,7 +1670,7 @@ class _StepItem extends StatelessWidget {
               child: Text(
                 step.instruction,
                 style: TextStyle(
-                  fontSize: 15.sp,
+                  fontSize: 13,
                   fontWeight: FontWeight.w600,
                   color: Colors.black,
                   height: 1.4,
@@ -1716,7 +1684,7 @@ class _StepItem extends StatelessWidget {
           child: Text(
             'Tip: ${step.tip}',
             style: TextStyle(
-              fontSize: 13.sp,
+              fontSize: 12.5,
               color: BrandColors.of(context).primary,
               height: 1.4,
             ),
@@ -1737,16 +1705,16 @@ class _InfoCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: EdgeInsets.all(18.w),
-      decoration: P2PGlass.reportCard(context, 20.r),
+      padding: const EdgeInsets.all(15),
+      decoration: planSurface(context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             title,
             style: TextStyle(
-              fontSize: 18.sp,
-              fontWeight: FontWeight.w700,
+              fontSize: 15,
+              fontWeight: FontWeight.w600,
               color: Colors.black,
             ),
           ),
@@ -1754,7 +1722,7 @@ class _InfoCard extends StatelessWidget {
           Text(
             body,
             style: TextStyle(
-                fontSize: 15.sp, color: Colors.grey.shade600, height: 1.45),
+                fontSize: 13, color: Colors.grey.shade600, height: 1.45),
           ),
         ],
       ),
@@ -1770,16 +1738,16 @@ class _WeekFocusCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: EdgeInsets.all(18.w),
-      decoration: P2PGlass.reportCard(context, 20.r),
+      padding: const EdgeInsets.all(15),
+      decoration: planSurface(context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             'This Week Focus',
             style: TextStyle(
-              fontSize: 18.sp,
-              fontWeight: FontWeight.w700,
+              fontSize: 15,
+              fontWeight: FontWeight.w600,
               color: Colors.black,
             ),
           ),
@@ -1793,7 +1761,7 @@ class _WeekFocusCard extends StatelessWidget {
             child: Text(
               focus,
               style: TextStyle(
-                fontSize: 14.sp,
+                fontSize: 13,
                 color: BrandColors.of(context).primary,
                 fontWeight: FontWeight.w600,
               ),
@@ -1814,16 +1782,16 @@ class _CheckInCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: EdgeInsets.all(18.w),
-      decoration: P2PGlass.reportCard(context, 20.r),
+      padding: const EdgeInsets.all(15),
+      decoration: planSurface(context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             'Duration in min: $duration',
             style: TextStyle(
-              fontSize: 15.sp,
-              fontWeight: FontWeight.w700,
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
               color: BrandColors.of(context).primary,
             ),
           ),
@@ -1831,38 +1799,9 @@ class _CheckInCard extends StatelessWidget {
           Text(
             question,
             style: TextStyle(
-                fontSize: 15.sp, color: Colors.black87, height: 1.45),
+                fontSize: 13, color: Colors.black87, height: 1.45),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _WatchVideoButton extends StatelessWidget {
-  final VoidCallback onTap;
-
-  const _WatchVideoButton({required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: double.infinity,
-      height: 54.h,
-      child: ElevatedButton(
-        onPressed: onTap,
-        style: ElevatedButton.styleFrom(
-          backgroundColor: BrandColors.of(context).primary,
-          foregroundColor: Colors.white,
-          elevation: 0,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(28.r),
-          ),
-        ),
-        child: Text(
-          'Watch Video',
-          style: TextStyle(fontSize: 17.sp, fontWeight: FontWeight.w600),
-        ),
       ),
     );
   }
