@@ -163,8 +163,13 @@ class DevicePairingController extends GetxController {
       pairingProgress.value = 0.7;
 
       final watchType = SupportedWatchType.appleWatchS3;
-      final existing = pairedDevices.firstWhereOrNull((d) =>
-          SupportedWatchType.isAppleWatchType(d.deviceType));
+      DeviceModel? existing;
+      for (final device in pairedDevices) {
+        if (SupportedWatchType.isAppleWatchType(device.deviceType)) {
+          existing = device;
+          break;
+        }
+      }
       final pairedDevice = existing ?? await _deviceService.pairDevice(
         name: watchType.displayName,
         serialNumber: _appleWatchService.getDeviceSerial(),
