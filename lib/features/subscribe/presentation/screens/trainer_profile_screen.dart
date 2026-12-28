@@ -1,3 +1,4 @@
+import 'package:pler_to_pler_app/widgets/coach_portrait.dart';
 import 'package:pler_to_pler_app/widgets/pearl_scaffold.dart';
 import 'package:pler_to_pler_app/core/themes/app_typography.dart';
 import 'package:flutter/material.dart';
@@ -113,7 +114,7 @@ class _TrainerProfileScreenState extends State<TrainerProfileScreen>
               Expanded(
                 child: NestedScrollView(
                   headerSliverBuilder: (context, _) => [
-                    _Portrait(photo: trainer.profileImage ?? trainer.userId?.profilePicture ?? ''),
+                    _Portrait(photos: coachPhotos(trainer.profileImage, trainer.userId?.profilePicture)),
                     SliverToBoxAdapter(
                       child: Padding(
                         padding: EdgeInsets.fromLTRB(18.w, 0, 18.w, 16.h),
@@ -180,8 +181,8 @@ class _TrainerProfileScreenState extends State<TrainerProfileScreen>
 }
 
 class _Portrait extends StatelessWidget {
-  const _Portrait({required this.photo});
-  final String photo;
+  const _Portrait({required this.photos});
+  final List<String> photos;
 
   @override
   Widget build(BuildContext context) {
@@ -211,14 +212,7 @@ class _Portrait extends StatelessWidget {
             colors: [Colors.transparent, Colors.white, Colors.white, Colors.transparent],
             stops: [0, .12, .72, 1],
           ).createShader(bounds),
-          child: photo.isEmpty
-              ? fallback
-              : Image.network(
-                  photo,
-                  fit: BoxFit.cover,
-                  alignment: const Alignment(0, -.65),
-                  errorBuilder: (_, __, ___) => fallback,
-                ),
+          child: CoachPortrait(urls: photos, fallback: fallback),
         ),
       ),
     );

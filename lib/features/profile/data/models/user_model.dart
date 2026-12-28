@@ -350,6 +350,7 @@ class RollingMemory {
 }
 
 class SubscribedTrainer {
+  String? profileImage;
   String? sId;
   String? name;
   List<String>? certifications;
@@ -359,6 +360,7 @@ class SubscribedTrainer {
   SubscribedTrainer({
     this.sId,
     this.name,
+    this.profileImage,
     this.certifications,
     this.specialty,
     this.trainingStyleTags,
@@ -367,6 +369,7 @@ class SubscribedTrainer {
   SubscribedTrainer.fromJson(Map<String, dynamic> json) {
     sId = json['_id'];
     name = json['name'];
+    profileImage = json['profileImage']?.toString();
 
     certifications = json['certifications'] != null
         ? List<String>.from(json['certifications'])
@@ -383,6 +386,7 @@ class SubscribedTrainer {
     return {
       '_id': sId,
       'name': name,
+      'profileImage': profileImage,
       'certifications': certifications,
       'specialty': specialty,
       'trainingStyleTags': trainingStyleTags,

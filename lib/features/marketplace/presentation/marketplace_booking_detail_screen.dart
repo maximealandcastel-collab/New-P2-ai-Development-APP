@@ -1,3 +1,4 @@
+import 'package:pler_to_pler_app/widgets/coach_portrait.dart';
 import 'package:pler_to_pler_app/features/marketplace/presentation/trainer_library_screen.dart';
 import 'package:pler_to_pler_app/widgets/pearl_scaffold.dart';
 import 'package:flutter/material.dart';
@@ -20,6 +21,7 @@ class MarketplaceBookingDetailScreen extends StatefulWidget {
 class _State extends State<MarketplaceBookingDetailScreen> {
   late final MarketplaceService _svc = widget.service ?? MarketplaceService.instance;
   MarketplaceBooking? _b;
+  final _coachPhotos = <String, Future<List<String>>>{};
   BookingThread? _thread;
   String? _error, _threadError;
   bool _busy = false, _sending = false;
@@ -216,7 +218,18 @@ class _State extends State<MarketplaceBookingDetailScreen> {
     final other = b.isTrainer ? b.customerName : b.trainerName;
     return ListView(padding: const EdgeInsets.fromLTRB(18, 6, 18, 18), children: [
       Row(children: [
-        TrainerAvatar(name: other, url: '', size: 60),
+        if (b.isTrainer || b.trainerId.isEmpty)
+          TrainerAvatar(name: other, url: '', size: 60)
+        else
+          FutureBuilder<List<String>>(
+            key: ValueKey(b.trainerId),
+            future: _coachPhotos.putIfAbsent(b.trainerId, () => loadCoachPhotos(b.trainerId)),
+            builder: (_, snapshot) => ClipOval(child: SizedBox.square(
+              dimension: 60,
+              child: CoachPortrait(urls: snapshot.data ?? const [],
+                fallback: TrainerAvatar(name: other, url: '', size: 60)),
+            )),
+          ),
         const SizedBox(width: 12),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

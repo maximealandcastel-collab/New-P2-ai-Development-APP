@@ -1,3 +1,4 @@
+import 'package:pler_to_pler_app/widgets/coach_portrait.dart';
 import 'dart:math';
 
 import 'package:pler_to_pler_app/widgets/pearl_scaffold.dart';
@@ -355,9 +356,7 @@ class _TrainerCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final name =
         trainer.name ?? trainer.userId?.fullName ?? 'Your Trainer';
-    final photo = trainer.profileImage?.isNotEmpty == true
-        ? trainer.profileImage
-        : trainer.userId?.profilePicture;
+    final photos = coachPhotos(trainer.profileImage, trainer.userId?.profilePicture);
     final spec = trainer.specialty;
 
     return Container(
@@ -379,11 +378,7 @@ class _TrainerCard extends StatelessWidget {
               border: Border.all(color: Theme.of(context).colorScheme.primary, width: 2),
             ),
             child: ClipOval(
-              child: photo != null
-                  ? Image.network(photo,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => _avatar(context))
-                  : _avatar(context),
+              child: CoachPortrait(urls: photos, fallback: _avatar(context)),
             ),
           ),
           SizedBox(width: 16.w),

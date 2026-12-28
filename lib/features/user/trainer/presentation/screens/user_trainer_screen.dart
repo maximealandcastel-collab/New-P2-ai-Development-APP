@@ -1,3 +1,4 @@
+import 'package:pler_to_pler_app/widgets/coach_portrait.dart';
 import 'package:pler_to_pler_app/core/services/tenant_brand_service.dart';
 import 'package:pler_to_pler_app/features/user/workout/data/models/workout_model.dart';
 import 'package:pler_to_pler_app/features/user/workout_find/presentation/workout_find_screen.dart';
@@ -40,6 +41,7 @@ class UserTrainerScreen extends StatelessWidget {
                 key: ValueKey('${user?.sId}/$id'),
                 id: id,
                 name: name,
+                profileImage: trainer?.profileImage,
                 expires: DateTime.tryParse(user?.subscriptionEndDate ?? ''),
                 specialty: trainer?.specialty?.replaceAll('_', ' ') ?? '',
                 onChat: () => Get.toNamed(AppRoute.chatScreen,
@@ -54,8 +56,9 @@ class UserTrainerScreen extends StatelessWidget {
 
 class _Training extends StatefulWidget {
   const _Training({super.key, required this.id, required this.name,
-    this.expires, required this.specialty, required this.onChat});
+    this.profileImage, this.expires, required this.specialty, required this.onChat});
   final String id, name, specialty;
+  final String? profileImage;
   final DateTime? expires;
   final VoidCallback onChat;
 
@@ -64,6 +67,19 @@ class _Training extends StatefulWidget {
 }
 
 class _TrainingState extends State<_Training> {
+  late Future<List<String>> portraits = loadCoachPhotos(widget.id);
+
+  Widget _portrait({bool banner = false}) => FutureBuilder<List<String>>(
+    future: portraits,
+    builder: (context, snapshot) {
+      final urls = snapshot.data;
+      return CoachPortrait(
+        urls: urls != null && urls.isNotEmpty ? urls : coachPhotos(widget.profileImage, null),
+        fallback: banner ? const SizedBox.expand() : const Icon(Icons.person_outline),
+      );
+    },
+  );
+
   late Future<List<WorkoutModel>> plans = _fetch();
 
   Future<List<WorkoutModel>> _fetch() async {
@@ -75,7 +91,10 @@ class _TrainingState extends State<_Training> {
   }
 
   void _refresh() {
-    if (mounted) setState(() => plans = _fetch());
+    if (mounted) setState(() {
+      plans = _fetch();
+      portraits = loadCoachPhotos(widget.id);
+    });
   }
 
   Future<void> _generate() async {
@@ -95,7 +114,8 @@ class _TrainingState extends State<_Training> {
         ListTile(
           contentPadding: EdgeInsets.zero,
           leading: CircleAvatar(backgroundColor: accent.withOpacity(.1),
-              child: Icon(Icons.fitness_center, color: accent)),
+              radius: 26, foregroundColor: accent,
+              child: ClipOval(child: SizedBox.square(dimension: 52, child: _portrait()))),
           title: Text(widget.name, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w500)),
           subtitle: Text([
             if (widget.specialty.isNotEmpty) widget.specialty,
@@ -130,15 +150,25 @@ class _TrainingState extends State<_Training> {
             final minutes = next?.aiPlan?.estimatedDurationMinutes ?? next?.duration;
             final demos = moves.where((m) => VideoPlayerArgs.httpsUrl(m.suggestedVideo) != null).take(2);
             return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Container(
-                constraints: const BoxConstraints(minHeight: 158),
-                alignment: Alignment.bottomLeft,
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(22), color: Colors.black87,
-                  image: const DecorationImage(image: AssetImage('assets/images/workout_split_banner.png'),
-                    fit: BoxFit.cover, colorFilter: ColorFilter.mode(Colors.black54, BlendMode.darken)),
-                ),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(22),
+                child: Stack(children: [
+                  Positioned.fill(child: ColoredBox(
+                    color: Color.alphaBlend(Colors.black.withOpacity(.72), accent),
+                    child: Align(alignment: Alignment.centerRight,
+                      child: FractionallySizedBox(widthFactor: .65, heightFactor: 1,
+                        child: _portrait(banner: true))),
+                  )),
+                  const Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(
+                    gradient: LinearGradient(colors: [Color(0xff151416), Color(0xe6151416), Color(0x00151416)],
+                      stops: [0, .38, 1]),
+                  ))),
+                  Container(
+                    constraints: const BoxConstraints(minHeight: 166),
+                    width: double.infinity,
+                    alignment: Alignment.bottomLeft,
+                    padding: const EdgeInsets.all(18),
+                    child: FractionallySizedBox(widthFactor: .62, alignment: Alignment.centerLeft,
                 child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(next == null ? 'Build your next workout' : focus.isEmpty ? 'Your next workout' : focus,
@@ -147,6 +177,9 @@ class _TrainingState extends State<_Training> {
                       if (minutes != null) '$minutes min', '${moves.length} main exercises',
                     ].join(' · '), style: const TextStyle(color: Colors.white)),
                   ]),
+              ),
+                  ),
+                ]),
               ),
               const SizedBox(height: 12),
               DecoratedBox(
@@ -193,3 +226,4 @@ class _TrainingState extends State<_Training> {
 List<WorkoutModel> coachWorkouts(List<WorkoutModel> records, String trainerId) =>
     WorkoutModel.dedupeById(records.where((w) => trainerId.isNotEmpty &&
         w.trainerId == trainerId && w.id?.isNotEmpty == true));
+

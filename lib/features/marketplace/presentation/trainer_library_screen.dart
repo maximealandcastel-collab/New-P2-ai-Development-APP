@@ -1,3 +1,4 @@
+import 'package:pler_to_pler_app/widgets/coach_portrait.dart';
 import 'package:flutter/material.dart';
 import 'package:pler_to_pler_app/core/services/tenant_brand_service.dart';
 import 'package:pler_to_pler_app/features/contents/presentation/arguments/video_player_args.dart';
@@ -71,6 +72,7 @@ class _TrainerLibrary extends StatefulWidget {
 }
 
 class _TrainerLibraryState extends State<_TrainerLibrary> {
+  late final _portraits = loadCoachPhotos(widget.trainerId);
   final _videos = <TrainerVideo>[];
   int? _offset = 0;
   bool _loading = false;
@@ -91,6 +93,8 @@ class _TrainerLibraryState extends State<_TrainerLibrary> {
         _videos.clear();
         _offset = 0;
         _error = 'Check your booking or subscription to access these videos.';
+      } else if (status == 503) {
+        _error = 'This coach’s video library is not available yet.';
       } else {
         _error = 'Couldn’t load trainer videos. Please try again.';
       }
@@ -158,7 +162,18 @@ class _TrainerLibraryState extends State<_TrainerLibrary> {
               if (index == 0) {
                 return Padding(
                   padding: const EdgeInsets.only(bottom: 16),
-                  child: Text(widget.trainerName, style: Theme.of(context).textTheme.titleLarge),
+                  child: Row(children: [
+                    FutureBuilder<List<String>>(
+                      future: _portraits,
+                      builder: (_, snapshot) => ClipOval(child: SizedBox.square(
+                        dimension: 44,
+                        child: CoachPortrait(urls: snapshot.data ?? const [],
+                          fallback: const Icon(Icons.person_outline)),
+                      )),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(child: Text(widget.trainerName, style: Theme.of(context).textTheme.titleLarge)),
+                  ]),
                 );
               }
               if (index > _videos.length) {

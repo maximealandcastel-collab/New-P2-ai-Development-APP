@@ -1,3 +1,4 @@
+import 'package:pler_to_pler_app/widgets/coach_portrait.dart';
 import 'package:pler_to_pler_app/core/themes/app_typography.dart';
 import 'package:pler_to_pler_app/core/services/tenant_brand_service.dart';
 import 'package:flutter/material.dart';
@@ -13,10 +14,7 @@ class FindTrainerCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final photoUrl =
-        (trainer?.profileImage?.isNotEmpty == true)
-            ? trainer!.profileImage!
-            : (trainer?.userId?.profilePicture ?? '');
+    final photos = coachPhotos(trainer?.profileImage, trainer?.userId?.profilePicture);
 
     final specLabel = _specialtyLabel(trainer?.specialty ?? '');
     final certs     = trainer?.certifications ?? [];
@@ -35,18 +33,7 @@ class FindTrainerCard extends StatelessWidget {
           fit: StackFit.expand,
           children: [
             // ── Full-bleed face photo ────────────────────────────────
-            if (photoUrl.isNotEmpty)
-              Image.network(
-                photoUrl,
-                fit: BoxFit.cover,
-                // Top-center alignment so face is always visible
-                alignment: Alignment.topCenter,
-                errorBuilder: (_, __, ___) => _placeholder(name),
-                loadingBuilder: (_, child, progress) =>
-                    progress == null ? child : _shimmer(),
-              )
-            else
-              _placeholder(name),
+            CoachPortrait(urls: photos, fallback: _placeholder(name), alignment: Alignment.topCenter),
 
             // ── Gradient overlay (dark at bottom, clear at top) ──────
             Positioned.fill(
@@ -191,5 +178,4 @@ class FindTrainerCard extends StatelessWidget {
     ),
   );
 
-  Widget _shimmer() => Container(color: const Color(0xFF2A2A3E));
 }
