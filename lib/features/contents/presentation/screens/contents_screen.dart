@@ -26,7 +26,8 @@ class _FeedVideo {
   final String title;
   final String? videoUrl;
   final String? thumbnailUrl;
-  const _FeedVideo({required this.title, this.videoUrl, this.thumbnailUrl});
+  final int? durationSeconds;
+  const _FeedVideo({required this.title, this.videoUrl, this.thumbnailUrl, this.durationSeconds});
 }
 
 /// GET helper. The session token lives in Hive via CacheService — this used to
@@ -61,10 +62,7 @@ class _ContentsScreenState extends State<ContentsScreen> {
   final PageController _pageCtrl = PageController(keepPage: false);
 
   bool _loading = true;
-  final List<_FeedVideo> _videos = [
-    for (final tutorial in WorkoutTutorial.values)
-      _FeedVideo(title: tutorial.title, videoUrl: tutorial.url),
-  ];
+  final List<_FeedVideo> _videos = []; // Never seed the workout feed with short exercise demos.
   List<UserPostModel> _posts = const [];
   int _postRequest = 0;
 
@@ -148,15 +146,21 @@ class _ContentsScreenState extends State<ContentsScreen> {
                 title: content.title ?? 'Workout',
                 videoUrl: videoUrl.isEmpty ? null : videoUrl,
                 thumbnailUrl: thumbnailUrl.isEmpty ? null : thumbnailUrl,
+                durationSeconds: content.durationSeconds,
               );
             }).toList();
           }
           if (!mounted) return;
           setState(() {
-            final seen = _videos.map((video) => video.videoUrl).toSet();
-            final remote = [...parse(data['community']), ...parse(data['trainer'])];
-            _videos.addAll(remote.where((video) =>
-                video.videoUrl != null && seen.add(video.videoUrl)));
+            final seen = <String>{};
+            final remote = [...parse(data['trainer']), ...parse(data['community'])];
+            // Prefer approximately 18-minute and longer sessions, not exercise clips.
+            remote.sort((a, b) => (b.durationSeconds ?? 0).compareTo(a.durationSeconds ?? 0));
+            _videos
+              ..clear()
+              ..addAll(remote.where((video) => video.videoUrl != null &&
+                  (video.durationSeconds == null || video.durationSeconds! >= 900) &&
+                  seen.add(video.videoUrl!)));
             _loading = false;
           });
           return;
@@ -263,6 +267,7 @@ class _ContentsScreenState extends State<ContentsScreen> {
                   return _VideoPage(
                     key: ValueKey(video.videoUrl),
                     video: video,
+                    requireFullWorkout: true,
                     isActive: i == _currentPage && _visible,
                   );
                 },
@@ -333,11 +338,13 @@ class _VideoPage extends StatefulWidget {
   /// True only for the centred page of a visible feed. Everything else stays
   /// paused and muted, however many pages the PageView has built.
   final bool isActive;
+  final bool requireFullWorkout;
 
   const _VideoPage({
     super.key,
     required this.video,
     required this.isActive,
+    this.requireFullWorkout = false,
   });
 
   @override
@@ -390,6 +397,9 @@ class _VideoPageState extends State<_VideoPage> {
       if (!mounted || initializationId != _initializationId) {
         await controller.dispose();
         return;
+      }
+      if (widget.requireFullWorkout && controller.value.duration < const Duration(minutes: 15)) {
+        throw const FormatException('Full workout video unavailable');
       }
       _ctrl = controller;
       setState(() {
