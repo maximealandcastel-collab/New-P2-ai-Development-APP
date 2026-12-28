@@ -5,7 +5,9 @@ import '../data/marketplace_models.dart';
 import 'package:pler_to_pler_app/core/services/tenant_brand_service.dart';
 
 class SharedWorkoutPlayer extends StatefulWidget {
-  const SharedWorkoutPlayer({super.key, required this.title, required this.segments, required this.reload});
+  const SharedWorkoutPlayer({super.key, required this.title, required this.segments, required this.reload, this.minimumVideoSeconds = 0, this.fallbackVideoUrl});
+  final int minimumVideoSeconds;
+  final Uri? fallbackVideoUrl;
   final Future<List<WorkoutSegment>> Function() reload;
   final String title;
   final List<WorkoutSegment> segments;
@@ -103,9 +105,26 @@ class _PlayerState extends State<SharedWorkoutPlayer> with WidgetsBindingObserve
     setState(() { loading = true; failed = false; });
     try {
       if (segment.url != null) {
-        final player = _controller(segment.url!);
+        var player = _controller(segment.url!);
         video = player;
-        await player.initialize().timeout(const Duration(seconds: 20));
+        try {
+          await player.initialize().timeout(const Duration(seconds: 35));
+          if (widget.minimumVideoSeconds > 0 && player.value.duration.inSeconds < widget.minimumVideoSeconds) {
+            throw const FormatException('Video is shorter than a full workout');
+          }
+        } catch (_) {
+          final fallback = widget.fallbackVideoUrl;
+          if (!mounted || token != epoch) return;
+          if (fallback == null || fallback == segment.url) rethrow;
+          await player.dispose();
+          if (!mounted || token != epoch) return;
+          player = _controller(fallback);
+          video = player;
+          await player.initialize().timeout(const Duration(seconds: 35));
+          if (widget.minimumVideoSeconds > 0 && player.value.duration.inSeconds < widget.minimumVideoSeconds) {
+            throw const FormatException('Video is shorter than a full workout');
+          }
+        }
         if (!mounted || token != epoch) return;
         await player.setLooping(segment.loop);
         if (!mounted || token != epoch) return;
@@ -150,7 +169,10 @@ class _PlayerState extends State<SharedWorkoutPlayer> with WidgetsBindingObserve
           setState(() {});
         }
       });
-    } catch (_) { _error(token); }
+    } catch (error) {
+      if (error is FormatException) failure = 'This video is not a complete workout session.';
+      _error(token);
+    }
   }
 
   void _toggle() {
