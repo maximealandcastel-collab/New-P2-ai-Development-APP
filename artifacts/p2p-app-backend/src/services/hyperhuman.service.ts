@@ -329,3 +329,10 @@ export async function getWorkoutPlaylist(workoutId: string) {
 export async function getWorkoutVideoUrl(workoutId: string) {
   return hhFetch(`/v1/workouts/${workoutId}/export/video/stream_url`);
 }
+
+
+// Read the published workspace catalog, not individual stock exercise clips.
+export async function listPublishedWorkouts(offset = 0, limit = 50) {
+  const org = process.env.HYPERHUMAN_ORG_ID || ORG_ID;
+  return hhFetch(`/v1/orgs/${encodeURIComponent(org)}/workouts?visibility=public&limit=${limit}&offset=${offset}&locale=en-US`);
+}
