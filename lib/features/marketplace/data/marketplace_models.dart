@@ -691,3 +691,41 @@ class WorkoutSegment {
     return result;
   }
 }
+
+class WorkoutVideoMatch {
+  const WorkoutVideoMatch(this.id, this.title, this.full, this.reason, this.exercise);
+  final String id;
+  final String title;
+  final bool full;
+  final String reason;
+  final String? exercise;
+}
+
+class WorkoutVideoMatches {
+  const WorkoutVideoMatches(this.trainerId, this.items);
+  final String trainerId;
+  final List<WorkoutVideoMatch> items;
+
+  factory WorkoutVideoMatches.parse(dynamic data, String? requested, Set<String> names) {
+    if (data is! Map || data['items'] is! List) {
+      throw const FormatException('Invalid workout videos');
+    }
+    final trainer = _s(data['trainerId']);
+    if (!TrainerVideo.validId(trainer) || (requested != null && trainer != requested)) {
+      throw const FormatException('Unexpected trainer');
+    }
+    final items = <WorkoutVideoMatch>[];
+    final seen = <String>{};
+    for (final row in data['items'] as List) {
+      if (row is! Map) continue;
+      final id = _s(row['id']);
+      final title = _s(row['title']).trim();
+      final full = row['type'] == 'full_workout';
+      final exercise = full ? null : _s(row['matchedExercise']).trim();
+      if (!full && (row['type'] != 'exercise' || !names.contains(exercise))) continue;
+      if (title.isEmpty || !TrainerVideo.validId(id) || !seen.add('$full:$id')) continue;
+      items.add(WorkoutVideoMatch(id, title, full, _s(row['reason']), exercise));
+    }
+    return WorkoutVideoMatches(trainer, items);
+  }
+}

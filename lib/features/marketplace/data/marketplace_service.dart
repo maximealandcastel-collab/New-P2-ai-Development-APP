@@ -104,6 +104,32 @@ class MarketplaceService {
     return body['data'];
   }
 
+  Future<WorkoutVideoMatches> workoutVideos({
+    String? trainerId,
+    required List<({String name, String muscleGroup})> exercises,
+  }) async {
+    final names = <String>{};
+    final rows = <Map<String, String>>[];
+    for (final e in exercises) {
+      final name = e.name.trim();
+      final group = e.muscleGroup.trim();
+      if (name.isEmpty || name.length > 120 || !names.add(name)) continue;
+      rows.add({
+        'name': name,
+        'muscleGroup': group.isEmpty || group.length > 60 ? 'unspecified' : group,
+      });
+      if (rows.length == 64) break;
+    }
+    if (rows.isEmpty) return WorkoutVideoMatches(trainerId ?? '', const []);
+    final data = await _send('POST', '/workout-videos', module: 'hyperhuman',
+      body: {
+        if (trainerId != null) 'trainerId': trainerId,
+        'exercises': rows,
+      },
+    );
+    return WorkoutVideoMatches.parse(data, trainerId, rows.map((r) => r['name']!).toSet());
+  }
+
   Future<TrainerVideoPage> sharedWorkouts(String trainerId, {int offset = 0}) async {
     final data = await _send('GET', '/shared-workouts', module: 'hyperhuman',
       query: {'trainerId': trainerId, 'offset': '$offset', 'limit': '20'});

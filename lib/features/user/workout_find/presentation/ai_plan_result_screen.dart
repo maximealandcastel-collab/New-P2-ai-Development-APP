@@ -30,8 +30,10 @@ class PlanExercise {
   final String muscleGroup;
   final String? videoUrl;
 
-  WorkoutVideoStep get guideStep => WorkoutVideoStep(
-        name: name, sets: sets, reps: reps, rest: rest, videoUrl: videoUrl,
+  WorkoutVideoStep guideStep([String fallbackGroup = '']) => WorkoutVideoStep(
+        name: name,
+        muscleGroup: muscleGroup.trim().isEmpty ? fallbackGroup : muscleGroup,
+        sets: sets, reps: reps, rest: rest, videoUrl: videoUrl,
       );
 
   final int setCount;
@@ -620,6 +622,8 @@ class _AiPlanResultScreenState extends State<AiPlanResultScreen> {
     final selectedSplit = response?['selectedSplit'] is Map
         ? Map<String, dynamic>.from(response!['selectedSplit'] as Map)
         : null;
+    final trainer = response?['trainerId'] ?? program?['trainerId'] ?? plan?['trainerId'];
+    final trainerId = (trainer is Map ? trainer['_id'] ?? trainer['id'] : trainer)?.toString();
     final sessionVideo = VideoPlayerArgs.httpsUrl(plan?['suggestedVideo']);
     final programWorkouts = program?['workouts'] is List
         ? (program!['workouts'] as List)
@@ -726,6 +730,7 @@ class _AiPlanResultScreenState extends State<AiPlanResultScreen> {
                       for (final day in programWorkouts) ...[
                         SizedBox(height: 16.h),
                         _ProgramDayCard(
+                          trainerId: trainerId,
                           day: (day['day'] as num?)?.toInt() ?? 1,
                           title: (day['title'] ?? 'Workout').toString(),
                           muscleGroups: day['muscleGroups'] is List
@@ -823,7 +828,7 @@ class _AiPlanResultScreenState extends State<AiPlanResultScreen> {
                       question: checkInQuestion,
                     ),
                     if (program == null &&
-                        sessionExercises.any((exercise) => exercise.videoUrl != null)) ...[
+                        sessionExercises.isNotEmpty) ...[
                       SizedBox(height: 20.h),
                       OutlinedButton.icon(
                         icon: const Icon(Icons.play_circle_outline),
@@ -831,7 +836,8 @@ class _AiPlanResultScreenState extends State<AiPlanResultScreen> {
                         onPressed: () => WorkoutVideoGuideScreen.open(
                           context,
                           title: 'Workout guide',
-                          steps: sessionExercises.map((exercise) => exercise.guideStep).toList(),
+                          trainerId: trainerId,
+                          steps: sessionExercises.map((exercise) => exercise.guideStep()).toList(),
                         ),
                       ),
                     ],
@@ -1140,12 +1146,14 @@ class _ProgramDayCard extends StatefulWidget {
   final List<String> muscleGroups;
   final int duration;
   final List<PlanExercise> exercises;
+  final String? trainerId;
   final String? videoUrl;
   final List<WorkoutPhaseStep> warmUp;
   final List<WorkoutPhaseStep> coolDown;
   final String cardioGuidance;
 
   const _ProgramDayCard({
+    required this.trainerId,
     required this.day,
     required this.title,
     required this.muscleGroups,
@@ -1256,14 +1264,18 @@ class _ProgramDayCardState extends State<_ProgramDayCard> {
               ),
             ),
           ],
-          if (widget.exercises.any((exercise) => exercise.videoUrl != null))
+          if (widget.exercises.isNotEmpty)
             TextButton.icon(
               icon: const Icon(Icons.play_circle_outline),
               label: const Text('Watch Video Guide'),
               onPressed: () => WorkoutVideoGuideScreen.open(
                 context,
                 title: widget.title,
-                steps: widget.exercises.map((exercise) => exercise.guideStep).toList(),
+                trainerId: widget.trainerId,
+                steps: widget.exercises.map((exercise) {
+                  final groups = widget.muscleGroups;
+                  return exercise.guideStep(groups.length == 1 ? groups.first : '');
+                }).toList(),
               ),
             ),
           if (widget.videoUrl != null)

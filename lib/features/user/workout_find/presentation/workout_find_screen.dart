@@ -1657,6 +1657,7 @@ class _ProgramLoadingStepState extends State<_ProgramLoadingStep> {
       _hasNavigated = true;
       final resultData = Map<String, dynamic>.from(data)
         ..['_workoutTraceId'] = traceId;
+      if (widget.trainerId != null) resultData['trainerId'] = widget.trainerId;
       _logWorkoutHandoff(traceId, 'state_set', {
         'stage': 'program',
         'workoutCount': workouts.length,

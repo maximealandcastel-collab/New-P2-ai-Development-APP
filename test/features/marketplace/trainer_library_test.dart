@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:pler_to_pler_app/features/marketplace/data/marketplace_models.dart';
 import 'package:pler_to_pler_app/features/marketplace/presentation/shared_workout_player.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -17,6 +18,52 @@ void main() {
   MarketplaceService service(MockClient client, {String? token = 'test'}) =>
       MarketplaceService(client: client, baseUrl: 'https://example.org/api/v1',
           tokenReader: () async => token);
+
+  test('guide sends unique exercises and keeps full sessions separate', () async {
+    final api = service(MockClient((req) async {
+      expect(req.method, 'POST');
+      expect(req.url.path, '/api/v1/hyperhuman/workout-videos');
+      expect(req.headers['Authorization'], 'Bearer test');
+      expect(jsonDecode(req.body), {
+        'trainerId': 'coach',
+        'exercises': [{'name': 'Goblet Squat', 'muscleGroup': 'legs'}],
+      });
+      const full = {'type': 'full_workout', 'id': 'day1', 'title': 'Lower body'};
+      return http.Response(jsonEncode({'success': true, 'data': {
+        'trainerId': 'coach',
+        'items': [
+          full, full,
+          {'type': 'exercise', 'id': 'clip', 'title': 'Squat form',
+            'matchedExercise': 'Goblet Squat'},
+          {'type': 'exercise', 'id': 'other', 'title': 'Bench press',
+            'matchedExercise': 'Bench press'},
+          {'type': 'exercise', 'id': '../bad', 'title': 'Invalid',
+            'matchedExercise': 'Goblet Squat'},
+        ],
+      }}), 200);
+    }));
+    const move = (name: 'Goblet Squat', muscleGroup: 'legs');
+    final result = await api.workoutVideos(trainerId: 'coach', exercises: [move, move]);
+    expect(result.items.map((m) => m.id), ['day1', 'clip']);
+    expect(result.items.first.full, isTrue);
+    expect(result.items.first.exercise, isNull);
+    expect(result.items.last.exercise, 'Goblet Squat');
+  });
+
+  test('guide rejects a response for a different trainer', () {
+    expect(() => WorkoutVideoMatches.parse(
+      {'trainerId': 'other', 'items': []}, 'coach', {'Squat'}),
+      throwsFormatException);
+  });
+
+  test('guide leaves default trainer selection to the authorized server', () async {
+    final api = service(MockClient((req) async {
+      expect((jsonDecode(req.body) as Map).containsKey('trainerId'), isFalse);
+      return http.Response('{"success":false,"message":"Access denied"}', 403);
+    }));
+    await expectLater(api.workoutVideos(exercises: [(name: 'Row', muscleGroup: 'back')]),
+        throwsA(isA<MarketplaceException>().having((e) => e.statusCode, 'status', 403)));
+  });
 
   test('full workouts use scoped playlist requests and preserve rest order', () async {
     final api = service(MockClient((req) async {

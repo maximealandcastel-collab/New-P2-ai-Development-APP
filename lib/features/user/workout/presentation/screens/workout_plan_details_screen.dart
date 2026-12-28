@@ -74,6 +74,7 @@ class WorkoutPlanDetailsScreen extends StatelessWidget {
       final rest = exercise.restTime?.trim() ?? '';
       return WorkoutVideoStep(
         name: exercise.exerciseName ?? 'Exercise',
+        muscleGroup: exercise.muscleGroup ?? '',
         sets: sets == null ? '' : '$sets sets',
         reps: reps.isEmpty ? '' : '$reps reps',
         rest: rest.isEmpty ? '' : 'Rest $rest',
@@ -81,13 +82,14 @@ class WorkoutPlanDetailsScreen extends StatelessWidget {
       );
     }).toList();
     return [
-      if (steps.any((step) => step.videoUrl != null))
+      if (steps.isNotEmpty)
         OutlinedButton.icon(
           icon: const Icon(Icons.play_circle_outline),
           label: const Text('Watch Video Guide'),
           onPressed: () => WorkoutVideoGuideScreen.open(
             context,
             title: 'Workout guide',
+            trainerId: controller.workoutDetails.value?.trainerId,
             steps: steps,
           ),
         ).asSliverWithPadding(horizontal: 16.w, vertical: 8.h),

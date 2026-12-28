@@ -1,3 +1,6 @@
+import 'package:pler_to_pler_app/features/marketplace/data/marketplace_models.dart';
+import 'package:pler_to_pler_app/features/marketplace/data/marketplace_service.dart';
+import 'package:pler_to_pler_app/features/marketplace/presentation/shared_workout_player.dart';
 import 'package:pler_to_pler_app/features/contents/core/workout_tutorial.dart';
 import 'dart:async';
 
@@ -31,6 +34,7 @@ class WorkoutVideoStep {
     required this.sets,
     required this.reps,
     required this.rest,
+    this.muscleGroup = '',
     this.videoUrl,
   });
 
@@ -38,6 +42,7 @@ class WorkoutVideoStep {
   final String sets;
   final String reps;
   final String rest;
+  final String muscleGroup;
   final String? videoUrl;
 }
 
@@ -47,21 +52,24 @@ class WorkoutVideoGuideScreen extends StatefulWidget {
     super.key,
     required this.title,
     required this.steps,
+    this.trainerId,
   }) : assert(steps.length > 0);
 
   final String title;
+  final String? trainerId;
   final List<WorkoutVideoStep> steps;
 
   static Future<void> open(
     BuildContext context, {
     required String title,
     required List<WorkoutVideoStep> steps,
+    String? trainerId,
   }) async {
-    if (!steps.any((step) => WorkoutTutorial.playable(step.videoUrl) != null)) {
+    if (steps.isEmpty) {
       return;
     }
     await Navigator.of(context).push<void>(MaterialPageRoute(
-      builder: (_) => WorkoutVideoGuideScreen(title: title, steps: steps),
+      builder: (_) => WorkoutVideoGuideScreen(title: title, steps: steps, trainerId: trainerId),
     ));
   }
 
@@ -118,7 +126,7 @@ class _WorkoutVideoGuideScreenState extends State<WorkoutVideoGuideScreen>
     final player = WorkoutTutorial.player(url);
     _player = player;
     try {
-      await player.initialize();
+      await player.initialize().timeout(const Duration(seconds: 20));
       if (!mounted || version != _loadVersion) return;
       player.addListener(_onPlayback);
       setState(() => _loading = false);
@@ -143,9 +151,10 @@ class _WorkoutVideoGuideScreenState extends State<WorkoutVideoGuideScreen>
       setState(() => _failed = true);
     } else if (value.isCompleted) {
       _handledCompletion = true;
-      if (_index + 1 < widget.steps.length) {
-        unawaited(_openStep(_index + 1));
-      }
+      final next = widget.steps.indexWhere(
+        (s) => WorkoutTutorial.playable(s.videoUrl) != null, _index + 1,
+      );
+      if (next >= 0) unawaited(_openStep(next));
     }
   }
 
@@ -171,6 +180,7 @@ class _WorkoutVideoGuideScreenState extends State<WorkoutVideoGuideScreen>
 
   @override
   Widget build(BuildContext context) {
+    final hasGuide = widget.steps.any((s) => WorkoutTutorial.playable(s.videoUrl) != null);
     final step = widget.steps[_index];
     final player = _player;
     final theme = Theme.of(context);
@@ -197,74 +207,85 @@ class _WorkoutVideoGuideScreenState extends State<WorkoutVideoGuideScreen>
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            Text('Exercise ${_index + 1} of ${widget.steps.length}'),
-            const SizedBox(height: 8),
-            Text(step.name, style: theme.textTheme.headlineSmall),
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 8,
-              runSpacing: 4,
-              children: [
-                for (final detail in [step.sets, step.reps, step.rest])
-                  if (detail.isNotEmpty) Chip(label: Text(detail)),
-              ],
-            ),
-            const SizedBox(height: 16),
-            if (_loading)
-              const LinearProgressIndicator()
-            else if (_failed)
-              Column(
+            if (!hasGuide) ...[
+              Text('Videos for this session', style: theme.textTheme.titleLarge),
+              const SizedBox(height: 8),
+              Text(widget.steps.map((s) => s.name).join(' · ')),
+            ],
+            if (hasGuide) ...[
+              Text('Exercise ${_index + 1} of ${widget.steps.length}'),
+              const SizedBox(height: 8),
+              Text(step.name, style: theme.textTheme.headlineSmall),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 4,
                 children: [
-                  const Text('This demo could not play.'),
-                  TextButton(
-                    onPressed: () => _openStep(_index),
-                    child: const Text('Retry demo'),
-                  ),
+                  for (final detail in [step.sets, step.reps, step.rest])
+                    if (detail.isNotEmpty) Chip(label: Text(detail)),
                 ],
-              )
-            else if (player == null)
-              const Text('No demo is available for this exercise. Continue when ready.')
-            else ...[
-              Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxHeight: 380),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(16),
-                    child: AspectRatio(
-                      aspectRatio: player.value.aspectRatio,
-                      child: VideoPlayer(player),
+              ),
+              const SizedBox(height: 16),
+              if (_loading)
+                const LinearProgressIndicator()
+              else if (_failed)
+                Column(
+                  children: [
+                    const Text('This demo could not play.'),
+                    TextButton(
+                      onPressed: () => _openStep(_index),
+                      child: const Text('Retry demo'),
+                    ),
+                  ],
+                )
+              else if (player == null)
+                const Text('No demo is available for this exercise. Continue when ready.')
+              else ...[
+                Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxHeight: 380),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(16),
+                      child: AspectRatio(
+                        aspectRatio: player.value.aspectRatio,
+                        child: VideoPlayer(player),
+                      ),
                     ),
                   ),
                 ),
-              ),
-              ValueListenableBuilder<VideoPlayerValue>(
-                valueListenable: player,
-                builder: (_, value, _) => Center(
-                  child: IconButton(
-                    tooltip: value.isPlaying ? 'Pause' : 'Play',
-                    icon: Icon(value.isPlaying ? Icons.pause : Icons.play_arrow),
-                    onPressed: () => _togglePlayback(player),
+                ValueListenableBuilder<VideoPlayerValue>(
+                  valueListenable: player,
+                  builder: (_, value, _) => Center(
+                    child: IconButton(
+                      tooltip: value.isPlaying ? 'Pause' : 'Play',
+                      icon: Icon(value.isPlaying ? Icons.pause : Icons.play_arrow),
+                      onPressed: () => _togglePlayback(player),
+                    ),
                   ),
                 ),
+              ],
+              const SizedBox(height: 16),
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                spacing: 8,
+                children: [
+                  TextButton(
+                    onPressed: _index == 0 ? null : () => _openStep(_index - 1),
+                    child: const Text('Previous exercise'),
+                  ),
+                  FilledButton(
+                    onPressed: last
+                        ? () => Navigator.of(context).pop()
+                        : () => _openStep(_index + 1),
+                    child: Text(last ? 'Back to workout' : 'Next exercise'),
+                  ),
+                ],
               ),
             ],
-            const SizedBox(height: 16),
-            Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              spacing: 8,
-              children: [
-                TextButton(
-                  onPressed: _index == 0 ? null : () => _openStep(_index - 1),
-                  child: const Text('Previous exercise'),
-                ),
-                FilledButton(
-                  onPressed: last
-                      ? () => Navigator.of(context).pop()
-                      : () => _openStep(_index + 1),
-                  child: Text(last ? 'Back to workout' : 'Next exercise'),
-                ),
-              ],
-            ),
+            const SizedBox(height: 20),
+            _SessionVideos(widget.steps, widget.trainerId, () async {
+              await _player?.pause();
+            }),
             if (related.isNotEmpty || extras.isNotEmpty) ...[
               const SizedBox(height: 24),
               const Divider(),
@@ -295,6 +316,118 @@ class _WorkoutVideoGuideScreenState extends State<WorkoutVideoGuideScreen>
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Fetch once per opened guide. A trainer's signed media is requested only
+/// after the user chooses a video, and is never written into the plan.
+class _SessionVideos extends StatefulWidget {
+  const _SessionVideos(this.steps, this.trainerId, this.pause);
+  final List<WorkoutVideoStep> steps;
+  final String? trainerId;
+  final Future<void> Function() pause;
+
+  @override
+  State<_SessionVideos> createState() => _SessionVideosState();
+}
+
+class _SessionVideosState extends State<_SessionVideos> with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+
+  final service = MarketplaceService.instance;
+  late Future<WorkoutVideoMatches> matches = _load();
+  String? opening;
+  String? error;
+
+  Future<WorkoutVideoMatches> _load() => service.workoutVideos(
+    trainerId: widget.trainerId,
+    exercises: [
+      for (final step in widget.steps)
+        (name: step.name, muscleGroup: step.muscleGroup),
+    ],
+  );
+
+  Future<void> _open(String trainer, WorkoutVideoMatch item) async {
+    if (opening != null) return;
+    setState(() { opening = item.id; error = null; });
+    try {
+      await widget.pause();
+      if (item.full) {
+        Future<List<WorkoutSegment>> reload() => service.sharedPlayback(trainer, item.id);
+        final segments = await reload();
+        if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
+        await Navigator.of(context).push<void>(MaterialPageRoute(
+          builder: (_) => SharedWorkoutPlayer(
+            title: item.title, segments: segments, reload: reload,
+          ),
+        ));
+      } else {
+        final url = await service.trainerPlayback(trainer, item.id);
+        if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
+        await VideoPlayerArgs.open<void>(videoUrl: url, title: item.title);
+      }
+    } catch (_) {
+      if (mounted) setState(() => error = 'Couldn’t open this video. Tap it to try again.');
+    } finally {
+      if (mounted) setState(() => opening = null);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    return FutureBuilder<WorkoutVideoMatches>(
+      future: matches,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState != ConnectionState.done) {
+          return const LinearProgressIndicator();
+        }
+        if (snapshot.hasError) {
+          final failure = snapshot.error;
+          final locked = failure is MarketplaceException &&
+              [401, 403].contains(failure.statusCode);
+          return Column(children: [
+            Text(locked ? 'Trainer videos require an active booking or subscription.'
+                : 'Trainer videos are temporarily unavailable.'),
+            TextButton(onPressed: () => setState(() => matches = _load()),
+              child: const Text('Retry videos')),
+          ]);
+        }
+        final result = snapshot.requireData;
+        if (result.items.isEmpty) {
+          return const Text('No matching trainer videos for this session yet.');
+        }
+        return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          if (error != null) Text(error!),
+          for (final full in [false, true])
+            if (result.items.any((item) => item.full == full)) ...[
+              Text(full ? 'Related full workouts' : 'Exercise demos',
+                style: Theme.of(context).textTheme.titleMedium),
+              for (final item in result.items.where((item) => item.full == full))
+                Container(
+                  margin: const EdgeInsets.symmetric(vertical: 6),
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(colors: [Colors.white, Color(0xffffecdc)]),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: const Color(0x26000000)),
+                    boxShadow: const [BoxShadow(color: Color(0x10000000),
+                      blurRadius: 10, offset: Offset(0, 3))],
+                  ),
+                  child: ListTile(
+                    textColor: const Color(0xff212127),
+                    leading: opening == item.id
+                        ? const SizedBox.square(dimension: 22, child: CircularProgressIndicator())
+                        : const Icon(Icons.play_circle_outline, color: Color(0xffcc5800)),
+                    title: Text(item.title),
+                    subtitle: Text(item.exercise ?? item.reason),
+                    onTap: opening == null ? () => _open(result.trainerId, item) : null,
+                  ),
+                ),
+            ],
+        ]);
+      },
     );
   }
 }
