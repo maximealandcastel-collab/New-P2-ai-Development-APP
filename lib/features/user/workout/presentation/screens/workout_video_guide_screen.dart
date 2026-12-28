@@ -1,4 +1,5 @@
 import 'package:pler_to_pler_app/features/marketplace/data/marketplace_models.dart';
+import 'package:pler_to_pler_app/features/marketplace/presentation/trainer_library_screen.dart';
 import 'package:pler_to_pler_app/features/marketplace/data/marketplace_service.dart';
 import 'package:pler_to_pler_app/features/marketplace/presentation/shared_workout_player.dart';
 import 'package:pler_to_pler_app/features/contents/core/workout_tutorial.dart';
@@ -207,13 +208,17 @@ class _WorkoutVideoGuideScreenState extends State<WorkoutVideoGuideScreen>
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
+            if (widget.trainerId != null && widget.trainerId!.isNotEmpty) ...[
+              TrainerLibraryActions(trainerId: widget.trainerId!, trainerName: 'Your coach', showGenerate: false),
+              const SizedBox(height: 12),
+            ],
             if (!hasGuide) ...[
-              Text('Videos for this session', style: theme.textTheme.titleLarge),
+              Text('Exercise instructions', style: theme.textTheme.titleLarge),
               const SizedBox(height: 8),
               Text(widget.steps.map((s) => s.name).join(' · ')),
             ],
             if (hasGuide) ...[
-              Text('Exercise ${_index + 1} of ${widget.steps.length}'),
+              Text('Exercise demo · ${_index + 1} of ${widget.steps.length}'),
               const SizedBox(height: 8),
               Text(step.name, style: theme.textTheme.headlineSmall),
               const SizedBox(height: 12),
@@ -283,9 +288,11 @@ class _WorkoutVideoGuideScreenState extends State<WorkoutVideoGuideScreen>
               ),
             ],
             const SizedBox(height: 20),
-            _SessionVideos(widget.steps, widget.trainerId, () async {
-              await _player?.pause();
-            }),
+            // Sample previews do not request paid trainer media.
+            if (widget.trainerId != null && widget.trainerId!.isNotEmpty)
+              _SessionVideos(widget.steps, widget.trainerId, () async {
+                await _player?.pause();
+              }),
             if (related.isNotEmpty || extras.isNotEmpty) ...[
               const SizedBox(height: 24),
               const Divider(),
