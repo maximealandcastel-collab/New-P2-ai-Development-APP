@@ -158,13 +158,14 @@ class DevicePairingController extends GetxController {
       }
 
       pairingProgress.value = 0.5;
-      final metrics = await _appleWatchService.fetchTodayMetrics();
-
+      // Linking is independent of whether HealthKit has recorded activity today.
       pairingStep.value = PairingStep.saving;
       pairingProgress.value = 0.7;
 
       final watchType = SupportedWatchType.appleWatchS3;
-      final pairedDevice = await _deviceService.pairDevice(
+      final existing = pairedDevices.firstWhereOrNull((d) =>
+          SupportedWatchType.isAppleWatchType(d.deviceType));
+      final pairedDevice = existing ?? await _deviceService.pairDevice(
         name: watchType.displayName,
         serialNumber: _appleWatchService.getDeviceSerial(),
         deviceType: watchType.apiValue,
@@ -173,14 +174,15 @@ class DevicePairingController extends GetxController {
       final activated = await _activateNew(pairedDevice);
       if (activated) await _bluetoothService.disconnectAll();
       pairingProgress.value = 0.9;
-      try {
-        await _deviceService.postDeviceMetrics(
-          pairedDevice.id,
-          metrics.toJson(),
-        );
+      if (activated) {
         _appleWatchService.rememberSync(pairedDevice.id);
-      } catch (_) {
-        ToastMessageHelper.show('Watch added. Activity was not saved. Try Sync now.');
+        try {
+          final metrics = await _appleWatchService.fetchTodayMetrics();
+          await _deviceService.postDeviceMetrics(pairedDevice.id, metrics.toJson());
+          ToastMessageHelper.show('Apple Health linked and activity synced.');
+        } catch (_) {
+          ToastMessageHelper.show('Apple Health linked. No activity synced yet. Check Health sharing and try Sync now.');
+        }
       }
 
       pairingProgress.value = 1.0;
@@ -347,8 +349,10 @@ class DevicePairingController extends GetxController {
         );
         await _bluetoothService.disconnectAll();
         _markOnlyDeviceConnected(device.id);
+        _appleWatchService.rememberSync(device.id);
         await _syncDeviceCache();
-        ToastMessageHelper.show('Connected to ${device.name}');
+        await syncDeviceMetrics(device);
+        ToastMessageHelper.show('Apple Health linked.');
         return;
       }
 
@@ -411,6 +415,9 @@ class DevicePairingController extends GetxController {
   Future<void> syncDeviceMetrics(DeviceModel device) async {
     try {
       if (SupportedWatchType.isAppleWatchType(device.deviceType)) {
+        if (!await _appleWatchService.requestAuthorization()) {
+          throw Exception('Allow Apple Health access before syncing.');
+        }
         final metrics = await _appleWatchService.fetchTodayMetrics();
         await _deviceService.postDeviceMetrics(device.id, metrics.toJson());
         _appleWatchService.rememberSync(device.id);
