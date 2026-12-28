@@ -104,6 +104,19 @@ class MarketplaceService {
     return body['data'];
   }
 
+  Future<TrainerVideoPage> sharedWorkouts(String trainerId, {int offset = 0}) async {
+    final data = await _send('GET', '/shared-workouts', module: 'hyperhuman',
+      query: {'trainerId': trainerId, 'offset': '$offset', 'limit': '20'});
+    return TrainerVideoPage.fromJson(data, offset);
+  }
+
+  Future<List<WorkoutSegment>> sharedPlayback(String trainerId, String id) async {
+    if (!TrainerVideo.validId(id)) throw const MarketplaceException('Invalid workout.');
+    final data = await _send('GET', '/shared-workouts/$id/play',
+      module: 'hyperhuman', query: {'trainerId': trainerId});
+    return WorkoutSegment.parse(data, id);
+  }
+
   Future<TrainerVideoPage> trainerVideos(String trainerId, {int offset = 0}) async {
     final data = await _send('GET', '/trainer-library', module: 'hyperhuman',
         query: {'trainerId': trainerId, 'offset': '$offset', 'limit': '20'});

@@ -1,3 +1,4 @@
+import 'shared_workout_player.dart';
 import 'package:pler_to_pler_app/widgets/coach_portrait.dart';
 import 'package:flutter/material.dart';
 import 'package:pler_to_pler_app/core/services/tenant_brand_service.dart';
@@ -33,13 +34,25 @@ class TrainerLibraryActions extends StatelessWidget {
       child: Column(children: [
         ListTile(
           leading: Icon(Icons.play_circle_outline, color: accent),
-          title: const Text('Exercise video library'),
+          title: const Text('Video library'),
           trailing: const Icon(Icons.chevron_right),
           onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-            builder: (_) => _TrainerLibrary(
-              trainerId: trainerId,
-              trainerName: trainerName,
-              service: service ?? MarketplaceService.instance,
+            builder: (_) => DefaultTabController(
+              length: 2,
+              child: Scaffold(
+                appBar: AppBar(title: const Text('Video library'), bottom: TabBar(
+                  indicatorColor: accent,
+                  tabs: const [Tab(text: 'Full workouts'), Tab(text: 'Exercise demos')],
+                )),
+                body: TabBarView(children: [
+                  for (final full in [true, false])
+                    _TrainerLibrary(
+                      key: ValueKey(full), full: full,
+                      trainerId: trainerId, trainerName: trainerName,
+                      service: service ?? MarketplaceService.instance,
+                    ),
+                ]),
+              ),
             ),
           )),
         ),
@@ -57,7 +70,8 @@ class TrainerLibraryActions extends StatelessWidget {
 }
 
 class _TrainerLibrary extends StatefulWidget {
-  const _TrainerLibrary({
+  final bool full;
+  const _TrainerLibrary({super.key, required this.full,
     required this.trainerId,
     required this.trainerName,
     required this.service,
@@ -110,7 +124,9 @@ class _TrainerLibraryState extends State<_TrainerLibrary> {
       _error = null;
     });
     try {
-      final page = await widget.service.trainerVideos(widget.trainerId, offset: offset);
+      final page = widget.full
+          ? await widget.service.sharedWorkouts(widget.trainerId, offset: offset)
+          : await widget.service.trainerVideos(widget.trainerId, offset: offset);
       if (!mounted) return;
       setState(() {
         if (offset == 0) _videos.clear();
@@ -130,6 +146,13 @@ class _TrainerLibraryState extends State<_TrainerLibrary> {
     if (_opening != null || _loading) return;
     setState(() => _opening = video.id);
     try {
+      if (widget.full) {
+        final segments = await widget.service.sharedPlayback(widget.trainerId, video.id);
+        if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
+        await Navigator.of(context).push(MaterialPageRoute<void>(
+          builder: (_) => SharedWorkoutPlayer(title: video.title, segments: segments)));
+        return;
+      }
       final url = await widget.service.trainerPlayback(widget.trainerId, video.id);
       if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
       await VideoPlayerArgs.open<void>(videoUrl: url, title: video.title);
@@ -150,9 +173,8 @@ class _TrainerLibraryState extends State<_TrainerLibrary> {
   @override
   Widget build(BuildContext context) {
     final accent = TenantBrandService.to.primaryColor;
-    return PearlScaffold(
-      appBar: AppBar(title: const Text('Exercise video library')),
-      body: SafeArea(
+    return PearlBody(
+      child: SafeArea(
         child: RefreshIndicator(
           onRefresh: () => _load(refresh: true),
           child: ListView.builder(
@@ -189,7 +211,7 @@ class _TrainerLibraryState extends State<_TrainerLibrary> {
                   return TextButton(onPressed: () => _load(), child: const Text('Load more'));
                 }
                 return _videos.isEmpty
-                    ? const Text('No exercise videos are available yet.')
+                    ? Text(widget.full ? 'No full workouts are available yet.' : 'No standalone demos yet. See Full workouts.')
                     : const SizedBox.shrink();
               }
               final video = _videos[index - 1];

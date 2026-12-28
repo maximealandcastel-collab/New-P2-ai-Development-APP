@@ -649,3 +649,45 @@ class TrainerVideoPage {
     return TrainerVideoPage(items, next is int && next > offset ? next : null);
   }
 }
+
+class WorkoutSegment {
+  const WorkoutSegment(this.title, this.url, this.seconds, this.loop, this.cues);
+  final String title;
+  final Uri? url;
+  final int seconds;
+  final bool loop;
+  final List<({Uri url, double delay})> cues;
+
+  static Uri _https(dynamic raw) {
+    final uri = raw is String ? Uri.tryParse(raw) : null;
+    if (uri == null || uri.scheme != 'https' || uri.host.isEmpty || uri.userInfo.isNotEmpty) {
+      throw const FormatException('Invalid workout media');
+    }
+    return uri;
+  }
+
+  static List<WorkoutSegment> parse(dynamic data, String id) {
+    if (data is! Map || data['id'] != id || data['type'] != 'full_workout' ||
+        data['segments'] is! List) throw const FormatException('Invalid workout');
+    final result = <WorkoutSegment>[];
+    void add(Map row, String title) {
+      final seconds = (row['durationSeconds'] as num?)?.round() ?? 0;
+      final rest = row['type'] == 'rest';
+      if (rest && seconds <= 0) return;
+      result.add(WorkoutSegment(title, rest ? null : _https(row['videoUrl']),
+        seconds, row['loop'] == true && seconds > 0, [
+          for (final cue in _list(row['audio']).whereType<Map>())
+            (url: _https(cue['url']), delay: (cue['delaySeconds'] as num?)?.toDouble() ?? 0),
+        ]));
+    }
+    for (final row in data['segments'] as List) {
+      if (row is! Map) throw const FormatException('Invalid segment');
+      final preview = row['preview'];
+      if (preview is Map) add(preview, 'Up next · ${row['title'] ?? 'Exercise'}');
+      final label = row['type'] == 'rest' ? 'Rest' : _s(row['title'] ?? row['type']);
+      add(row, row['reps'] == null ? label : '$label · ${row['reps']} reps');
+    }
+    if (!result.any((s) => s.url != null)) throw const FormatException('No workout video');
+    return result;
+  }
+}

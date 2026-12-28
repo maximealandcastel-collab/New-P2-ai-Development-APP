@@ -8,6 +8,24 @@ void main() {
       MarketplaceService(client: client, baseUrl: 'https://example.org/api/v1',
           tokenReader: () async => token);
 
+  test('full workouts use scoped playlist requests and preserve rest order', () async {
+    final api = service(MockClient((req) async {
+      expect(req.url.queryParameters['trainerId'], 'coach');
+      if (req.url.path.endsWith('/shared-workouts')) {
+        return http.Response('{"success":true,"data":{"items":[{"id":"w","title":"Full"}]}}', 200);
+      }
+      expect(req.url.path, '/api/v1/hyperhuman/shared-workouts/w/play');
+      return http.Response('{"success":true,"data":{"id":"w","type":"full_workout","segments":['
+        '{"type":"exercise","title":"Squat","videoUrl":"https://example.org/v.mp4","durationSeconds":30,"loop":true},'
+        '{"type":"rest","durationSeconds":15}]}}', 200);
+    }));
+    final page = await api.sharedWorkouts('coach');
+    final steps = await api.sharedPlayback('coach', page.items.single.id);
+    expect(steps.first.loop, isTrue);
+    expect(steps.last.url, isNull);
+    expect(steps.last.seconds, 15);
+  });
+
   test('shared clips still request playback separately for each coach', () async {
     final requests = <String>[];
     final api = service(MockClient((req) async {
