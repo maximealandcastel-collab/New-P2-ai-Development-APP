@@ -34,24 +34,15 @@ class TrainerLibraryActions extends StatelessWidget {
       child: Column(children: [
         ListTile(
           leading: Icon(Icons.play_circle_outline, color: accent),
-          title: const Text('Video library'),
+          title: const Text('Full workout videos'),
+          subtitle: const Text('Complete guided workout sessions'),
           trailing: const Icon(Icons.chevron_right),
           onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-            builder: (_) => DefaultTabController(
-              length: 2,
-              child: Scaffold(
-                appBar: AppBar(title: const Text('Video library'), bottom: TabBar(
-                  indicatorColor: accent,
-                  tabs: const [Tab(text: 'Full workouts'), Tab(text: 'Exercise demos')],
-                )),
-                body: TabBarView(children: [
-                  for (final full in [true, false])
-                    _TrainerLibrary(
-                      key: ValueKey(full), full: full,
-                      trainerId: trainerId, trainerName: trainerName,
-                      service: service ?? MarketplaceService.instance,
-                    ),
-                ]),
+            builder: (_) => Scaffold(
+              appBar: AppBar(title: const Text('Full workout videos')),
+              body: _TrainerLibrary(
+                full: true, trainerId: trainerId, trainerName: trainerName,
+                service: service ?? MarketplaceService.instance,
               ),
             ),
           )),
@@ -149,6 +140,11 @@ class _TrainerLibraryState extends State<_TrainerLibrary> {
       if (widget.full) {
         final segments = await widget.service.sharedPlayback(widget.trainerId, video.id);
         if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
+        final knownDuration = segments.fold<int>(0, (sum, item) => sum + item.seconds);
+        if (segments.every((item) => item.seconds > 0) && knownDuration < 900) {
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('This is a short clip, not a full workout session.')));
+          return;
+        }
         await Navigator.of(context).push(MaterialPageRoute<void>(
           builder: (_) => SharedWorkoutPlayer(
             title: video.title, segments: segments,
