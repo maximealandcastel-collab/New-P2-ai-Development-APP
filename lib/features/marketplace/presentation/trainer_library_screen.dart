@@ -47,6 +47,21 @@ class TrainerLibraryActions extends StatelessWidget {
             ),
           )),
         ),
+        const Divider(height: 1),
+        ListTile(
+          leading: Icon(Icons.ondemand_video_outlined, color: accent),
+          title: const Text('Exercise demos & tutorials'),
+          subtitle: const Text('Short clips for technique and exercise form'),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+            builder: (_) => Scaffold(
+              appBar: AppBar(title: const Text('Exercise demos & tutorials')),
+              body: _TrainerLibrary(full: false, trainerId: trainerId,
+                trainerName: trainerName, service: service ?? MarketplaceService.instance),
+            ),
+          )),
+        ),
+        const Divider(height: 1),
         if (showGenerate) ListTile(
           leading: Icon(Icons.fitness_center, color: accent),
           title: const Text('Generate workout'),
@@ -83,6 +98,7 @@ class _TrainerLibraryState extends State<_TrainerLibrary> {
   bool _loading = false;
   String? _error;
   String? _opening;
+  String? _category;
 
   @override
   void initState() {
@@ -120,9 +136,10 @@ class _TrainerLibraryState extends State<_TrainerLibrary> {
           : await widget.service.trainerVideos(widget.trainerId, offset: offset);
       if (!mounted) return;
       setState(() {
-        if (offset == 0) _videos.clear();
+        if (offset == 0) { _videos.clear(); _category = null; }
         final seen = _videos.map((video) => video.id).toSet();
-        _videos.addAll(page.items.where((item) => seen.add(item.id)));
+        _videos.addAll(page.items.where((item) =>
+            (!widget.full || item.durationSeconds == null || item.durationSeconds! >= 900) && seen.add(item.id)));
         _offset = page.nextOffset;
       });
     } catch (error) {
@@ -172,6 +189,8 @@ class _TrainerLibraryState extends State<_TrainerLibrary> {
   @override
   Widget build(BuildContext context) {
     final accent = TenantBrandService.to.primaryColor;
+    final categories = _videos.map((v) => v.category).whereType<String>().toSet().toList()..sort();
+    final visible = _videos.where((v) => _category == null || v.category == _category).toList();
     return PearlBody(
       child: SafeArea(
         child: RefreshIndicator(
@@ -179,12 +198,13 @@ class _TrainerLibraryState extends State<_TrainerLibrary> {
           child: ListView.builder(
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.all(16),
-            itemCount: _videos.length + 2,
+            itemCount: visible.length + 2,
             itemBuilder: (context, index) {
               if (index == 0) {
                 return Padding(
                   padding: const EdgeInsets.only(bottom: 16),
-                  child: Row(children: [
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Row(children: [
                     FutureBuilder<List<String>>(
                       future: _portraits,
                       builder: (_, snapshot) => ClipOval(child: SizedBox.square(
@@ -195,10 +215,17 @@ class _TrainerLibraryState extends State<_TrainerLibrary> {
                     ),
                     const SizedBox(width: 12),
                     Expanded(child: Text(widget.trainerName, style: Theme.of(context).textTheme.titleLarge)),
+                    ]),
+                    const SizedBox(height: 12),
+                    Text(widget.full ? 'Full guided sessions · 15 minutes and longer' : 'Short technique and exercise demonstrations'),
+                    if (categories.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Wrap(spacing: 8, children: [
+                      ChoiceChip(label: const Text('All'), selected: _category == null, onSelected: (_) => setState(() => _category = null)),
+                      for (final category in categories) ChoiceChip(label: Text(category), selected: _category == category, onSelected: (_) => setState(() => _category = category)),
+                    ])),
                   ]),
                 );
               }
-              if (index > _videos.length) {
+              if (index > visible.length) {
                 if (_loading) return LinearProgressIndicator(color: accent);
                 if (_error != null) {
                   return Column(children: [
@@ -209,17 +236,18 @@ class _TrainerLibraryState extends State<_TrainerLibrary> {
                 if (_offset != null) {
                   return TextButton(onPressed: () => _load(), child: const Text('Load more'));
                 }
-                return _videos.isEmpty
+                return visible.isEmpty
                     ? Text(widget.full ? 'No full workouts are available yet.' : 'No standalone demos yet. See Full workouts.')
                     : const SizedBox.shrink();
               }
-              final video = _videos[index - 1];
+              final video = visible[index - 1];
               return Card(
                 color: Colors.white,
                 elevation: 0,
                 child: ListTile(
                   leading: Icon(Icons.play_circle_outline, color: accent),
                   title: Text(video.title),
+                  subtitle: Text([if (video.category != null) video.category!, if (video.durationSeconds != null) '${(video.durationSeconds! ~/ 60)}:${(video.durationSeconds! % 60).toString().padLeft(2, '0')}' else if (widget.full) 'Full workout'].join(' · ')),
                   trailing: _opening == video.id
                       ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2))
                       : const Icon(Icons.chevron_right),
