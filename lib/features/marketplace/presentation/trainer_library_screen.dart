@@ -99,6 +99,7 @@ class _TrainerLibraryState extends State<_TrainerLibrary> {
   String? _error;
   String? _opening;
   String? _category;
+  bool _publishedMode = false;
 
   @override
   void initState() {
@@ -131,9 +132,27 @@ class _TrainerLibraryState extends State<_TrainerLibrary> {
       _error = null;
     });
     try {
-      final page = widget.full
-          ? await widget.service.sharedWorkouts(widget.trainerId, offset: offset)
-          : await widget.service.trainerVideos(widget.trainerId, offset: offset);
+      if (refresh) _publishedMode = false;
+      TrainerVideoPage page;
+      if (_publishedMode) {
+        page = await widget.service.publishedVideoPage(widget.trainerId, full: widget.full, offset: offset);
+      } else {
+        try {
+          page = widget.full
+              ? await widget.service.sharedWorkouts(widget.trainerId, offset: offset)
+              : await widget.service.trainerVideos(widget.trainerId, offset: offset);
+          if (offset == 0 && page.items.isEmpty && page.nextOffset == null) {
+            page = await widget.service.publishedVideoPage(widget.trainerId, full: widget.full);
+            _publishedMode = true;
+          }
+        } on MarketplaceException catch (error) {
+          // The published feed is a separate authorized catalog, not a way
+          // around an explicit subscription or authentication denial.
+          if (error.statusCode != 404 || offset != 0) rethrow;
+          page = await widget.service.publishedVideoPage(widget.trainerId, full: widget.full);
+          _publishedMode = true;
+        }
+      }
       if (!mounted) return;
       setState(() {
         if (offset == 0) { _videos.clear(); _category = null; }
@@ -154,6 +173,28 @@ class _TrainerLibraryState extends State<_TrainerLibrary> {
     if (_opening != null || _loading) return;
     setState(() => _opening = video.id);
     try {
+      if (video.directUrl != null) {
+        if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
+        final segments = [WorkoutSegment(video.title, Uri.parse(video.directUrl!), 0, false, const [])];
+        await Navigator.of(context).push(MaterialPageRoute<void>(
+          builder: (_) => SharedWorkoutPlayer(
+            title: video.title, segments: segments,
+            minimumVideoSeconds: widget.full ? 900 : 0,
+            fallbackVideoUrl: video.fallbackUrl == null ? null : Uri.parse(video.fallbackUrl!),
+            reload: () async {
+              final fresh = await widget.service.publishedVideoPage(widget.trainerId, full: widget.full,
+                offset: 0);
+              for (final item in fresh.items) {
+                if (item.id == video.id && item.directUrl != null) {
+                  return [WorkoutSegment(item.title, Uri.parse(item.directUrl!), 0, false, const [])];
+                }
+              }
+              return segments;
+            },
+          ),
+        ));
+        return;
+      }
       if (widget.full) {
         final segments = await widget.service.sharedPlayback(widget.trainerId, video.id);
         if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
@@ -247,7 +288,7 @@ class _TrainerLibraryState extends State<_TrainerLibrary> {
                 child: ListTile(
                   leading: Icon(Icons.play_circle_outline, color: accent),
                   title: Text(video.title),
-                  subtitle: Text([if (video.category != null) video.category!, if (video.durationSeconds != null) '${(video.durationSeconds! ~/ 60)}:${(video.durationSeconds! % 60).toString().padLeft(2, '0')}' else if (widget.full) 'Full workout'].join(' · ')),
+                  subtitle: Text([if (video.platformVideo) 'Platform library', if (video.category != null) video.category!, if (video.durationSeconds != null) '${(video.durationSeconds! ~/ 60)}:${(video.durationSeconds! % 60).toString().padLeft(2, '0')}' else if (widget.full) 'Full workout'].join(' · ')),
                   trailing: _opening == video.id
                       ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2))
                       : const Icon(Icons.chevron_right),
