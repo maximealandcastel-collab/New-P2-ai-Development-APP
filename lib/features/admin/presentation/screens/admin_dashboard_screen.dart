@@ -382,13 +382,10 @@ class _Dashboard extends State<AdminDashboardScreen> {
                                   ),
                                   child: Row(
                                     children: [
-                                      Icon(
-                                        Icons.circle,
-                                        size: 7,
-                                        color: status == 'Live'
-                                            ? Colors.greenAccent
-                                            : Colors.white,
-                                      ),
+                                      if (status == 'Live')
+                                        const _LiveDot()
+                                      else
+                                        const Icon(Icons.circle, size: 7, color: Colors.white),
                                       const SizedBox(width: 5),
                                       Text(
                                         status,
@@ -1388,4 +1385,50 @@ class _WithdrawalCard extends StatelessWidget {
   }
 
   String _fmt(DateTime dt) => '${dt.month}/${dt.day}/${dt.year}';
+}
+
+class _LiveDot extends StatefulWidget {
+  const _LiveDot();
+
+  @override
+  State<_LiveDot> createState() => _LiveDotState();
+}
+
+class _LiveDotState extends State<_LiveDot> with SingleTickerProviderStateMixin {
+  late final AnimationController _pulse = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 850),
+    lowerBound: 0.32,
+    value: 1,
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _pulse.stop();
+      _pulse.value = 1;
+    } else if (!_pulse.isAnimating) {
+      _pulse.repeat(reverse: true);
+    }
+  }
+
+  @override
+  void dispose() {
+    _pulse.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => FadeTransition(
+    opacity: _pulse,
+    child: const DecoratedBox(
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: Color(0xFF53F59D),
+        boxShadow: [BoxShadow(color: Color(0x6053F59D), blurRadius: 5)],
+      ),
+      child: SizedBox.square(dimension: 7),
+    ),
+  );
 }
