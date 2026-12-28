@@ -1,3 +1,4 @@
+import { removeUserDevices } from "../device/device.service";
 import { IUser, TGoal } from "./user.interface";
 import "dotenv/config";
 
@@ -215,10 +216,12 @@ const userDelete = async (id: string, email: string): Promise<void> => {
   ) {
     deletedEmail = `${baseDeletedEmail}-${counter}`;
   }
-  await UserModel.findByIdAndUpdate(id, {
-    isDeleted: true,
-    email: deletedEmail,
-  });
+  await removeUserDevices(id, () =>
+    UserModel.findByIdAndUpdate(id, {
+      isDeleted: true,
+      email: deletedEmail,
+    }),
+  );
 };
 
 /**

@@ -106,8 +106,8 @@ class DeviceMetricsModel {
             json['syncedAt'] ??
             json['lastSyncedAt'],
       ),
-      calories: _metricsParseInt(metrics['calories'] ?? json['calories']),
-      activeMinutes: _metricsParseInt(
+      calories: _optionalInt(metrics['calories'] ?? json['calories']),
+      activeMinutes: _optionalInt(
         metrics['activeMinutes'] ??
             metrics['active_minutes'] ??
             json['activeMinutes'],
@@ -127,6 +127,8 @@ class DeviceMetricsModel {
         .toList();
   }
 }
+
+int? _optionalInt(dynamic value) => _metricsParseDouble(value)?.round();
 
 int _metricsParseInt(dynamic value) {
   if (value == null) return 0;

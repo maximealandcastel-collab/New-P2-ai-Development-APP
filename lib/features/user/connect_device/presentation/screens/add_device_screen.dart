@@ -18,8 +18,14 @@ class _AddDeviceScreenState extends State<AddDeviceScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      _controller.preparePairingUi();
+      if (mounted) _controller.preparePairingUi();
     });
+  }
+
+  @override
+  void dispose() {
+    _controller.leaveScan();
+    super.dispose();
   }
 
   @override
@@ -33,12 +39,12 @@ class _AddDeviceScreenState extends State<AddDeviceScreen> {
     final watch = c.selectedWatchType.value;
     final name = watch?.displayName ?? 'Watch';
     final error = c.pairingError.value;
-    return WatchPage(
+    return PopScope(canPop: !busy, child: WatchPage(
       key: ValueKey(step),
       title: busy
           ? (saving ? 'Saving Watch' : 'Connecting Watch')
           : 'Find Your Watch',
-      onBack: c.cancelPairing,
+      onBack: busy ? () {} : c.cancelPairing,
       child: Column(
         children: [
           if (busy) ...[
@@ -91,6 +97,6 @@ class _AddDeviceScreenState extends State<AddDeviceScreen> {
           ],
         ],
       ),
-    );
+    ));
   });
 }

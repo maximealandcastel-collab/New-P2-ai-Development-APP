@@ -7,205 +7,49 @@ import {
   getDeviceMetricsService,
   saveDeviceMetricsService,
 } from "./device.service";
+import { DeviceError } from "./device.validation";
 import sendResponse from "../../utils/sendResponse";
 import { IUserPayload } from "../../middlewares/roleGuard";
 
-export const getUserDevices = async (
-  req: Request,
-  res: Response,
-): Promise<void> => {
+/** Only DeviceError messages reach the client; anything else is reported generically. */
+const handle = (
+  statusCode: number,
+  message: string,
+  operation: (req: Request, userId: string) => Promise<unknown>,
+) => async (req: Request, res: Response): Promise<void> => {
   try {
-    const user = (req as any).user as IUserPayload;
-    const result = await getUserDevicesService(user.id);
-
-    sendResponse(res, {
-      statusCode: 200,
-      success: true,
-      message: "Devices retrieved successfully",
-      data: result,
-    });
+    const userId = ((req as any).user as IUserPayload)?.id;
+    if (!userId) throw new DeviceError(401, "Please sign in again");
+    const data = await operation(req, userId);
+    sendResponse(res, { statusCode, success: true, message, data: data ?? null });
   } catch (err: any) {
+    const known = err instanceof DeviceError;
+    if (!known) console.error("[Devices] request failed:", err?.name);
     sendResponse(res, {
-      statusCode: 500,
+      statusCode: known ? err.status : 500,
       success: false,
-      message: err.message,
+      message: known ? err.message : "Request failed",
       data: null,
     });
   }
 };
 
-export const pairDevice = async (
-  req: Request,
-  res: Response,
-): Promise<void> => {
-  try {
-    const user = (req as any).user as IUserPayload;
-    const { name, serialNumber } = req.body;
+export const getUserDevices = handle(200, "Devices retrieved successfully",
+  (_req, userId) => getUserDevicesService(userId));
 
-    if (!name || !serialNumber) {
-      sendResponse(res, {
-        statusCode: 400,
-        success: false,
-        message: "name and serialNumber are required",
-        data: null,
-      });
-      return;
-    }
+export const pairDevice = handle(201, "Device paired successfully",
+  (req, userId) => pairDeviceService(userId, req.body));
 
-    const result = await pairDeviceService(user.id, req.body);
+export const updateDeviceStatus = handle(200, "Device status updated successfully", async (req, userId) => {
+  const device = await updateDeviceStatusService(userId, String(req.params.deviceId), req.body);
+  return { _id: device._id, isConnected: device.isConnected };
+});
 
-    sendResponse(res, {
-      statusCode: 201,
-      success: true,
-      message: "Device paired successfully",
-      data: result,
-    });
-  } catch (err: any) {
-    sendResponse(res, {
-      statusCode: 400,
-      success: false,
-      message: err.message,
-      data: null,
-    });
-  }
-};
+export const unpairDevice = handle(200, "Device removed successfully",
+  async (req, userId) => { await unpairDeviceService(userId, String(req.params.deviceId)); });
 
-export const updateDeviceStatus = async (
-  req: Request,
-  res: Response,
-): Promise<void> => {
-  try {
-    const user = (req as any).user as IUserPayload;
-    const { deviceId } = req.params;
-    const { isConnected } = req.body;
+export const getDeviceMetrics = handle(200, "Metrics retrieved successfully",
+  (req, userId) => getDeviceMetricsService(userId, String(req.params.deviceId)));
 
-    if (isConnected === undefined) {
-      sendResponse(res, {
-        statusCode: 400,
-        success: false,
-        message: "isConnected is required",
-        data: null,
-      });
-      return;
-    }
-
-    const result = await updateDeviceStatusService(
-      user.id,
-      deviceId,
-      isConnected,
-    );
-
-    sendResponse(res, {
-      statusCode: 200,
-      success: true,
-      message: "Device status updated successfully",
-      data: {
-        _id: result._id,
-        isConnected: result.isConnected,
-      },
-    });
-  } catch (err: any) {
-    sendResponse(res, {
-      statusCode: 400,
-      success: false,
-      message: err.message,
-      data: null,
-    });
-  }
-};
-
-export const unpairDevice = async (
-  req: Request,
-  res: Response,
-): Promise<void> => {
-  try {
-    const user = (req as any).user as IUserPayload;
-    const { deviceId } = req.params;
-
-    await unpairDeviceService(user.id, deviceId);
-
-    sendResponse(res, {
-      statusCode: 200,
-      success: true,
-      message: "Device removed successfully",
-      data: null,
-    });
-  } catch (err: any) {
-    sendResponse(res, {
-      statusCode: 400,
-      success: false,
-      message: err.message,
-      data: null,
-    });
-  }
-};
-
-export const getDeviceMetrics = async (
-  req: Request,
-  res: Response,
-): Promise<void> => {
-  try {
-    const user = (req as any).user as IUserPayload;
-    const { deviceId } = req.params;
-
-    const result = await getDeviceMetricsService(user.id, deviceId);
-
-    sendResponse(res, {
-      statusCode: 200,
-      success: true,
-      message: "Metrics retrieved successfully",
-      data: result,
-    });
-  } catch (err: any) {
-    sendResponse(res, {
-      statusCode: 400,
-      success: false,
-      message: err.message,
-      data: null,
-    });
-  }
-};
-
-export const saveDeviceMetrics = async (
-  req: Request,
-  res: Response,
-): Promise<void> => {
-  try {
-    const user = (req as any).user as IUserPayload;
-    const { deviceId } = req.params;
-    const { steps, heartRate, distanceMeters, deviceType, syncedAt } = req.body;
-
-    if (
-      steps === undefined ||
-      heartRate === undefined ||
-      distanceMeters === undefined ||
-      !deviceType ||
-      !syncedAt
-    ) {
-      sendResponse(res, {
-        statusCode: 400,
-        success: false,
-        message:
-          "steps, heartRate, distanceMeters, deviceType, and syncedAt are required",
-        data: null,
-      });
-      return;
-    }
-
-    await saveDeviceMetricsService(user.id, deviceId, req.body);
-
-    sendResponse(res, {
-      statusCode: 201,
-      success: true,
-      message: "Metrics synced successfully",
-      data: null,
-    });
-  } catch (err: any) {
-    sendResponse(res, {
-      statusCode: 400,
-      success: false,
-      message: err.message,
-      data: null,
-    });
-  }
-};
+export const saveDeviceMetrics = handle(201, "Metrics synced successfully",
+  async (req, userId) => { await saveDeviceMetricsService(userId, String(req.params.deviceId), req.body); });

@@ -2,8 +2,8 @@ import { Document, Types } from "mongoose";
 
 export interface IDeviceSession {
   steps: number;
-  heartRate: number;
-  distanceMeters: number;
+  heartRate?: number;
+  distanceMeters?: number;
   startedAt: Date;
   endedAt: Date;
   deviceType: string;

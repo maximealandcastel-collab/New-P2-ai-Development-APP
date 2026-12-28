@@ -1,4 +1,6 @@
+import 'wearable_tools.dart';
 import '../widgets/watch_surface.dart';
+import '../../domain/constants/supported_watch_type.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:pler_to_pler_app/core/enums/loading_state.dart';
@@ -14,7 +16,7 @@ class ManageDevicesScreen extends StatelessWidget {
     return WatchPage(
       title: 'My Watches',
       refresh: c.fetchPairedDevices,
-      child: Obx(() {
+      child: Column(children: [const WearableTools(), Obx(() {
         final state = c.loadingState;
         if (state == LoadingState.initial || state == LoadingState.loading)
           return watchBar();
@@ -46,9 +48,9 @@ class ManageDevicesScreen extends StatelessWidget {
                   if (c.connectingDeviceId.value == d.id)
                     'Connecting…'
                   else if (d.isConnected)
-                    'Connected'
+                    'Selected'
                   else
-                    'Not connected',
+                    'Inactive',
                   if (d.serialNumber.isNotEmpty) d.serialNumber,
                 ].join(' · '),
                 tap: () =>
@@ -59,8 +61,9 @@ class ManageDevicesScreen extends StatelessWidget {
                     if (v == 'sync') c.syncDeviceMetrics(d);
                     if (v == 'remove') c.unpairDevice(d);
                   },
-                  itemBuilder: (_) => const [
-                    PopupMenuItem(value: 'sync', child: Text('Sync now')),
+                  itemBuilder: (_) => [
+                    if (d.deviceType == SupportedWatchType.appleWatchS3.apiValue)
+                      const PopupMenuItem(value: 'sync', child: Text('Sync now')),
                     PopupMenuItem(value: 'remove', child: Text('Unpair watch')),
                   ],
                 ),
@@ -73,7 +76,7 @@ class ManageDevicesScreen extends StatelessWidget {
             ),
           ],
         );
-      }),
+      })]),
     );
   }
 }

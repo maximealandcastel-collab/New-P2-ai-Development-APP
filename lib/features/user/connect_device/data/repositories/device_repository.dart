@@ -16,41 +16,48 @@ class DeviceRepository {
   final CacheService _cacheService;
 
   Future<List<DeviceModel>> getUserDevices() async {
+    final owner = _owner;
     try {
       final response = await _apiService.get(ApiConstants.userDevices);
+      if (owner != _owner) return [];
       final data = response.data['data'];
       final devices = _parseDevices(data);
 
       await saveCachedDevices(devices);
       return devices;
     } on AppException {
-      return getCachedDevices();
+      rethrow;
     } catch (e) {
       throw UnknownException(e.toString());
     }
   }
 
+  String? get _owner {
+    final profile = _cacheService.get<Map<String, dynamic>>(AppConstants.cacheUserProfile);
+    final id = (profile?['_id'] ?? profile?['id'])?.toString().trim();
+    return id == null || id.isEmpty ? null : id;
+  }
+
   List<DeviceModel> getCachedDevices() {
-    try {
-      final jsonList =
-          _cacheService.get<List>(AppConstants.cacheUserDevices, defaultValue: []) ??
-              [];
-      return jsonList
-          .map((json) => DeviceModel.fromJson(json as Map<String, dynamic>))
-          .toList();
-    } catch (_) {
-      return [];
-    }
+    final cached = _cacheService.get<Map<String, dynamic>>(AppConstants.cacheUserDevices);
+    if (_owner == null || cached?['owner'] != _owner) return [];
+    final items = cached?['devices'];
+    if (items is! List) return [];
+    return items.whereType<Map>().map((item) =>
+        DeviceModel.fromJson(Map<String, dynamic>.from(item))).toList();
   }
 
   Future<void> saveCachedDevices(List<DeviceModel> devices) async {
-    await _cacheService.put(
-      AppConstants.cacheUserDevices,
-      devices.map((device) => device.toJson()).toList(),
-    );
+    final owner = _owner;
+    if (owner == null) return;
+    await _cacheService.put(AppConstants.cacheUserDevices, {
+      'owner': owner,
+      'devices': devices.map((device) => device.toJson()).toList(),
+    });
   }
 
-  bool hasCache() => _cacheService.containsKey(AppConstants.cacheUserDevices);
+  bool hasCache() => _owner != null &&
+      _cacheService.get<Map<String, dynamic>>(AppConstants.cacheUserDevices)?['owner'] == _owner;
 
   List<DeviceModel> _parseDevices(dynamic data) {
     if (data is List) {

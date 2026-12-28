@@ -1,3 +1,4 @@
+import '../screens/wearable_tools.dart';
 import 'watch_surface.dart';
 import 'dart:io';
 
@@ -32,6 +33,7 @@ class SelectWatchView extends StatelessWidget {
                   ),
                 ),
         ),
+        const WearableTools(),
         for (final watch in SupportedWatchType.all)
           _choice(watch, !watch.usesHealthKit || Platform.isIOS),
       ],

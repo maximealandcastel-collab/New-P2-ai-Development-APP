@@ -1,154 +1,131 @@
+import { Types } from "mongoose";
 import { DeviceModel } from "./device.model";
-import { IDevice, IDeviceSession } from "./device.interface";
+import { IDeviceSession } from "./device.interface";
+import { withDeviceLock } from "./device.lock";
+import { UserModel } from "../user/user.model";
+import { CLOCK_SKEW_MS, DeviceError, parseConnection, parseMetrics, parsePairing } from "./device.validation";
+
+const MAX_DEVICES = 3;
+const MAX_STORED_SESSIONS = 5000;
+
+const notFound = () => new DeviceError(404, "Device not found");
+
+async function ownedDevice(userId: string, deviceId: string) {
+  const device = Types.ObjectId.isValid(deviceId) && /^[a-f0-9]{24}$/i.test(deviceId)
+    ? await DeviceModel.findOne({ _id: deviceId, userId }) : null;
+  if (!device) throw notFound();
+  return device;
+}
+
+/** A request already past the auth guard must not write after the account was deleted. */
+async function activeAccount(userId: string) {
+  if (!(await UserModel.exists({ _id: userId, isDeleted: { $ne: true } })))
+    throw new DeviceError(403, "Account is unavailable");
+}
 
 export const getUserDevicesService = async (userId: string) => {
   return await DeviceModel.find({ userId }).sort({ createdAt: -1 }).lean();
 };
 
-export const pairDeviceService = async (
-  userId: string,
-  data: Partial<IDevice>,
-) => {
-  const existingCount = await DeviceModel.countDocuments({ userId });
-  if (existingCount >= 3) {
-    throw new Error("Maximum of 3 devices can be paired");
-  }
-
-  const existing = await DeviceModel.findOne({
-    userId,
-    serialNumber: data.serialNumber,
-  });
-
-  if (existing) {
-    throw new Error("Device already paired");
-  }
-
-  // Validate supported device types if deviceType is provided
-  const supportedDeviceTypes = ["apple_watch_s3", "fittech_a6", "fit_s3_ultra"];
-  if (data.deviceType && !supportedDeviceTypes.includes(data.deviceType)) {
-    throw new Error(
-      `Unsupported device type. Supported types are: ${supportedDeviceTypes.join(", ")}`,
-    );
-  }
-
-  return await DeviceModel.create({
-    userId,
-    ...data,
-    isConnected: false, // Per Pair Device response spec: isConnected is false upon pair
-    isPrimary: false,
+export const pairDeviceService = async (userId: string, input: unknown) => {
+  const data = parsePairing(input);
+  return withDeviceLock(userId, async () => {
+    await activeAccount(userId);
+    if (await DeviceModel.exists({ userId, serialNumber: data.serialNumber }))
+      throw new DeviceError(400, "Device already paired");
+    if ((await DeviceModel.countDocuments({ userId })) >= MAX_DEVICES)
+      throw new DeviceError(400, `Maximum of ${MAX_DEVICES} devices can be paired`);
+    try {
+      return await DeviceModel.create({ ...data, userId, isConnected: false, isPrimary: false });
+    } catch (error: any) {
+      if (error?.code === 11000) throw new DeviceError(400, "Device already paired");
+      throw error;
+    }
   });
 };
 
-export const updateDeviceStatusService = async (
-  userId: string,
-  deviceId: string,
-  isConnected: boolean,
-) => {
-  if (isConnected) {
-    // Business Rule: Only one device can be connected at a time.
-    // Disconnect all other devices for this user.
-    await DeviceModel.updateMany(
-      { userId, _id: { $ne: deviceId } },
-      { $set: { isConnected: false } },
-    );
-  }
-
-  const result = await DeviceModel.findOneAndUpdate(
-    { _id: deviceId, userId },
-    { $set: { isConnected } },
-    { new: true },
-  );
-
-  if (!result) {
-    throw new Error("Device not found");
-  }
-
-  return result;
+export const updateDeviceStatusService = async (userId: string, deviceId: string, input: unknown) => {
+  const isConnected = parseConnection(input);
+  return withDeviceLock(userId, async () => {
+    await activeAccount(userId);
+    const device = await ownedDevice(userId, deviceId); // checked before touching other devices
+    if (isConnected) {
+      await DeviceModel.updateMany({ userId, _id: { $ne: device._id } }, { $set: { isConnected: false } });
+    }
+    device.isConnected = isConnected;
+    await device.save();
+    return device;
+  });
 };
 
-export const unpairDeviceService = async (userId: string, deviceId: string) => {
-  const result = await DeviceModel.findOneAndDelete({ _id: deviceId, userId });
+export const unpairDeviceService = async (userId: string, deviceId: string) =>
+  withDeviceLock(userId, async () => {
+    const device = await ownedDevice(userId, deviceId);
+    await DeviceModel.deleteOne({ _id: device._id, userId });
+  });
 
-  if (!result) {
-    throw new Error("Device not found");
-  }
+/** Used by account deletion. `finish` runs under the same lock so nothing can be re-paired between. */
+export const removeUserDevices = async (userId: string, finish: () => Promise<unknown>) =>
+  withDeviceLock(userId, async () => {
+    await DeviceModel.deleteMany({ userId });
+    await finish();
+  });
 
-  return result;
-};
-
-export const getDeviceMetricsService = async (
-  userId: string,
-  deviceId: string,
-) => {
-  const device = await DeviceModel.findOne({ _id: deviceId, userId }).lean();
-
-  if (!device) {
-    throw new Error("Device not found");
-  }
-
+export const getDeviceMetricsService = async (userId: string, deviceId: string) => {
+  const device = await ownedDevice(userId, deviceId);
+  const syncedAt = device.syncedAt || device.lastSyncedAt || null;
+  // Before a first sync, any stored number is an old schema default, not a reading.
+  const reading = (value: number | undefined | null) => (syncedAt ? value ?? null : null);
   return {
-    steps: device.steps || 0,
-    heartRate: device.heartRate || 0,
-    distanceMeters: device.distanceMeters || 0,
-    calories: device.calories || 0,
-    activeMinutes: device.activeMinutes || 0,
-    deviceType: device.deviceType || "apple_watch_s3",
-    syncedAt: device.syncedAt || device.lastSyncedAt || null,
+    steps: reading(device.steps),
+    heartRate: reading(device.heartRate) || null,
+    distanceMeters: reading(device.distanceMeters),
+    calories: reading(device.calories),
+    activeMinutes: reading(device.activeMinutes),
+    deviceType: device.deviceType || null,
+    syncedAt,
     sessions: device.sessions || [],
   };
 };
 
-export const saveDeviceMetricsService = async (
-  userId: string,
-  deviceId: string,
-  metricsData: {
-    steps: number;
-    heartRate: number;
-    distanceMeters: number;
-    deviceType: string;
-    syncedAt: string | Date;
-    calories?: number;
-    activeMinutes?: number;
-    sessions?: IDeviceSession[];
-  },
-) => {
-  const device = await DeviceModel.findOne({ _id: deviceId, userId });
+const sessionKey = (s: IDeviceSession) =>
+  `${new Date(s.startedAt).getTime()}|${new Date(s.endedAt).getTime()}|${s.deviceType}`;
 
-  if (!device) {
-    throw new Error("Device not found");
+/** Keeps every stored session; the same start, end and type is one session, updated in place. */
+function mergeSessions(stored: any[], incoming: IDeviceSession[]) {
+  const merged = new Map<string, any>();
+  for (const session of [...stored, ...incoming]) {
+    const known = Object.fromEntries(Object.entries(session).filter(([, value]) => value !== undefined && value !== null));
+    const key = sessionKey(session);
+    const previous = merged.get(key);
+    merged.set(key, { ...previous, ...known, ...(previous?._id ? { _id: previous._id } : {}) });
   }
+  if (merged.size > MAX_STORED_SESSIONS && merged.size > stored.length)
+    throw new DeviceError(400, "Session history is full for this device");
+  return [...merged.values()].sort((a, b) => new Date(a.startedAt).getTime() - new Date(b.startedAt).getTime());
+}
 
-  // Validate supported device types
-  const supportedDeviceTypes = ["apple_watch_s3", "fittech_a6", "fit_s3_ultra"];
-  if (
-    metricsData.deviceType &&
-    !supportedDeviceTypes.includes(metricsData.deviceType)
-  ) {
-    throw new Error(
-      `Unsupported device type. Supported types are: ${supportedDeviceTypes.join(", ")}`,
-    );
-  }
+const SCALARS = ["steps", "heartRate", "distanceMeters", "calories", "activeMinutes", "deviceType"] as const;
 
-  // Update fields
-  device.steps = metricsData.steps;
-  device.heartRate = metricsData.heartRate;
-  device.distanceMeters = metricsData.distanceMeters;
-  device.deviceType = metricsData.deviceType;
-  device.syncedAt = new Date(metricsData.syncedAt);
-  device.lastSyncedAt = new Date(metricsData.syncedAt); // update deprecated field too
-
-  if (metricsData.calories !== undefined) {
-    device.calories = metricsData.calories;
-  }
-  if (metricsData.activeMinutes !== undefined) {
-    device.activeMinutes = metricsData.activeMinutes;
-  }
-
-  if (metricsData.sessions && Array.isArray(metricsData.sessions)) {
-    device.sessions = metricsData.sessions;
-  }
-
-  await device.save();
-
-  return device;
+export const saveDeviceMetricsService = async (userId: string, deviceId: string, input: unknown) => {
+  const metrics = parseMetrics(input);
+  return withDeviceLock(userId, async () => {
+    await activeAccount(userId);
+    const device = await ownedDevice(userId, deviceId);
+    const last = device.syncedAt || device.lastSyncedAt;
+    // A stored future date (accepted before validation existed) must not block real syncs.
+    if (last && last.getTime() <= Date.now() + CLOCK_SKEW_MS) {
+      const age = metrics.syncedAt.getTime() - last.getTime();
+      const conflicting = age === 0 && SCALARS.some((key) => (device[key] ?? null) !== (metrics[key] ?? null));
+      if (age < 0 || conflicting) throw new DeviceError(409, "A newer or different sync is already saved");
+    }
+    const stored = (device.toObject().sessions || []) as any[];
+    // Optional values absent from this sync are cleared, never carried into the new timestamp.
+    for (const key of SCALARS) device.set(key, metrics[key]);
+    device.syncedAt = metrics.syncedAt;
+    device.lastSyncedAt = metrics.syncedAt; // update deprecated field too
+    device.set("sessions", mergeSessions(stored, metrics.sessions));
+    await device.save();
+    return device;
+  });
 };

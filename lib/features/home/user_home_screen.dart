@@ -377,7 +377,7 @@ class _HomeWatchDataState extends State<_HomeWatchData> {
           final health = Get.find<AppleWatchService>();
           // Refresh previously authorized Apple Health readings without asking
           // for a new permission while the user is just visiting Home.
-          if (health.isAvailable && await health.hasPermissions()) {
+          if (health.canRefresh(device.id)) {
             final today = await health.fetchTodayMetrics();
             await service.postDeviceMetrics(device.id, today.toJson());
           }
@@ -428,7 +428,7 @@ class _HomeWatchDataState extends State<_HomeWatchData> {
           Icon(Icons.watch_outlined, color: accent, size: 19.r),
           SizedBox(width: 9.w),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('Watch activity', style: TextStyle(fontSize: 11.sp,
+            Text('Last synced activity', style: TextStyle(fontSize: 11.sp,
               fontWeight: FontWeight.w600, color: const Color(0xFF171717))),
             Text(readings.join('  ·  '), maxLines: 2, overflow: TextOverflow.ellipsis,
               style: TextStyle(fontSize: 10.sp, color: const Color(0xFF777777))),

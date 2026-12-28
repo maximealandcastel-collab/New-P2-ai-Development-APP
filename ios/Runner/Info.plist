@@ -41,11 +41,11 @@
     <key>NSCameraUsageDescription</key>
     <string>This app uses the camera to take profile and progress photos.</string>
     <key>NSBluetoothAlwaysUsageDescription</key>
-    <string>This app uses Bluetooth to discover and connect to your fitness watch so it can sync your health and activity data.</string>
+    <string>Connect a fitness watch or display live heart rate from a compatible Bluetooth sensor.</string>
     <key>NSBluetoothPeripheralUsageDescription</key>
-    <string>This app uses Bluetooth to discover and connect to your fitness watch so it can sync your health and activity data.</string>
+    <string>Connect a fitness watch or display live heart rate from a compatible Bluetooth sensor.</string>
     <key>NSHealthShareUsageDescription</key>
-    <string>This app reads your steps and heart rate from Apple Health to sync your Apple Watch activity and show your fitness progress.</string>
+    <string>View steps and heart rate from Apple Health, including Apple Watch and shared Fitbit data. Linking Apple Health to your P2P account syncs those readings to your profile.</string>
     <key>NSHealthUpdateUsageDescription</key>
     <string>This app may write fitness activity data to Apple Health to keep your workout and health records up to date.</string>
     <key>NSLocationWhenInUseUsageDescription</key>

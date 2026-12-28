@@ -18,6 +18,6 @@ class DeviceMetricsPayload {
         if (heartRate != null) 'heartRate': heartRate,
         if (distanceMeters != null) 'distanceMeters': distanceMeters,
         'deviceType': deviceType,
-        'syncedAt': syncedAt.toIso8601String(),
+        'syncedAt': syncedAt.toUtc().toIso8601String(),
       };
 }

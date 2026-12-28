@@ -82,13 +82,13 @@ class _DeviceDetailsScreenState extends State<DeviceDetailsScreen> {
                 busy
                     ? 'Connecting…'
                     : d.isConnected
-                    ? 'Connected'
-                    : 'Offline',
+                    ? 'Selected'
+                    : 'Inactive',
               ].join(' · '),
             ),
             if (c.isAppleWatch && !c.healthPermissionGranted.value) ...[
               watchHint(
-                'Allow access to Steps and Heart Rate in Apple Health to sync your Apple Watch.',
+                'Sync shares today’s steps and latest heart rate from Apple Health with your P2P account. Change access in Apple Health.',
               ),
               watchAction(
                 'Allow Health access',
@@ -98,7 +98,7 @@ class _DeviceDetailsScreenState extends State<DeviceDetailsScreen> {
             ],
             if (!d.isConnected)
               watchAction('Connect watch', c.connectDevice, busy: busy),
-            watchAction('Sync now', c.syncMetrics, busy: syncing),
+            watchAction(c.isAppleWatch ? 'Sync now' : 'Refresh saved data', c.syncMetrics, busy: syncing),
             if (state == LoadingState.initial || state == LoadingState.loading)
               watchBar()
             else if (state != LoadingState.loaded) ...[
@@ -140,7 +140,7 @@ class _DeviceDetailsScreenState extends State<DeviceDetailsScreen> {
   List<Widget> _activity(DeviceMetricsModel m) {
     final fmt = NumberFormat.decimalPattern();
     return [
-      watchHeading('Today’s activity'),
+      watchHeading('Last saved activity'),
       watchHint(
         m.syncedAt == null
             ? 'Not synced yet'

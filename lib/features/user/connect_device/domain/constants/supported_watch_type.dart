@@ -16,7 +16,7 @@ class SupportedWatchType {
   static const appleWatchS3 = SupportedWatchType._(
     apiValue: 'apple_watch_s3',
     displayName: 'Apple Watch',
-    description: 'Sync through Apple Health on your iPhone',
+    description: 'Sync today’s steps and latest heart rate from Apple Health to your P2P account. Includes shared sources.',
     bleNamePatterns: [],
     usesHealthKit: true,
   );

@@ -1,3 +1,4 @@
+import 'package:device_info_plus/device_info_plus.dart';
 import 'dart:async';
 import 'dart:io';
 
@@ -12,20 +13,19 @@ class BluetoothService {
   static final BluetoothService instance = BluetoothService._();
 
   static const Duration _connectTimeout = Duration(seconds: 30);
-  static const Duration _disconnectSettleDelay = Duration(milliseconds: 500);
+  final _owned = <String>{};
 
   Stream<List<BluetoothScanResultModel>> get scanResults =>
-      FlutterBluePlus.scanResults.map(_mapScanResults);
+      FlutterBluePlus.onScanResults.map(_mapScanResults);
 
   Future<bool> requestPermissions() async {
     if (kIsWeb) return false;
 
     if (Platform.isAndroid) {
-      final permissions = <Permission>[
-        Permission.bluetoothScan,
-        Permission.bluetoothConnect,
-        Permission.locationWhenInUse,
-      ];
+      final sdk = (await DeviceInfoPlugin().androidInfo).version.sdkInt;
+      final permissions = sdk >= 31
+          ? [Permission.bluetoothScan, Permission.bluetoothConnect]
+          : [Permission.locationWhenInUse];
 
       final statuses = await permissions.request();
       return statuses.values.every((status) => status.isGranted);
@@ -47,7 +47,7 @@ class BluetoothService {
     }
 
     try {
-      final state = await FlutterBluePlus.adapterState.first
+      final state = await FlutterBluePlus.adapterState.where((s) => s != BluetoothAdapterState.unknown).first
           .timeout(const Duration(seconds: 5));
       return state == BluetoothAdapterState.on;
     } catch (_) {
@@ -55,7 +55,7 @@ class BluetoothService {
     }
   }
 
-  Future<void> startScan({Duration timeout = const Duration(seconds: 15)}) async {
+  Future<void> startScan({List<Guid> services = const [], Duration timeout = const Duration(seconds: 15)}) async {
     final granted = await requestPermissions();
     if (!granted) {
       throw Exception(
@@ -73,13 +73,13 @@ class BluetoothService {
       await stopScan();
     }
 
-    await FlutterBluePlus.startScan(timeout: timeout);
+    await FlutterBluePlus.startScan(withServices: services, timeout: timeout);
   }
 
   Future<void> _ensureAdapterOn() async {
     BluetoothAdapterState currentState;
     try {
-      currentState = await FlutterBluePlus.adapterState.first
+      currentState = await FlutterBluePlus.adapterState.where((s) => s != BluetoothAdapterState.unknown).first
           .timeout(const Duration(seconds: 5));
     } catch (_) {
       throw Exception('Please turn on Bluetooth and try again');
@@ -124,50 +124,33 @@ class BluetoothService {
     }
   }
 
-  Future<void> disconnectAll() async {
-    try {
-      final connected = FlutterBluePlus.connectedDevices;
-      for (final device in connected) {
-        try {
-          await device.disconnect();
-        } catch (e) {
-          if (kDebugMode) {
-            debugPrint('Bluetooth disconnect ${device.remoteId.str}: $e');
-          }
-        }
+  Future<void> disconnectAll({String? except}) async {
+    for (final id in _owned.toList()) {
+      if (id == except) continue;
+      try {
+        await disconnect(id);
+      } catch (_) {
+        // Keep ownership for a later cleanup attempt.
       }
-    } catch (e) {
-      if (kDebugMode) debugPrint('BluetoothService.disconnectAll: $e');
     }
   }
 
   Future<void> connect(String deviceId) async {
-    await disconnectAll();
-    await Future<void>.delayed(_disconnectSettleDelay);
-
     final device = BluetoothDevice.fromId(deviceId);
-
-    if (device.isConnected) {
-      try {
-        await device.disconnect();
-        await Future<void>.delayed(_disconnectSettleDelay);
-      } catch (e) {
-        if (kDebugMode) debugPrint('Pre-connect disconnect failed: $e');
-      }
-    }
-
+    if (device.isConnected) return;
     await device.connect(
-      license: License.nonprofit,
+      license: License.commercial,
       timeout: _connectTimeout,
       autoConnect: false,
     );
+    _owned.add(deviceId);
   }
 
   Future<void> disconnect(String deviceId) async {
+    if (!_owned.contains(deviceId)) return;
     final device = BluetoothDevice.fromId(deviceId);
-    if (device.isConnected) {
-      await device.disconnect();
-    }
+    if (device.isConnected) await device.disconnect();
+    _owned.remove(deviceId);
   }
 
   Future<Map<String, String>> getDeviceInfo(String deviceId) async {
@@ -188,7 +171,9 @@ class BluetoothService {
 
     for (final result in results) {
       final id = result.device.remoteId.str;
-      final name = result.device.platformName.trim();
+      final name = result.device.platformName.trim().isEmpty
+          ? result.advertisementData.advName.trim()
+          : result.device.platformName.trim();
       unique[id] = BluetoothScanResultModel(
         id: id,
         name: name.isNotEmpty ? name : 'Unknown Device',

@@ -51,6 +51,9 @@ class DevicePairingController extends GetxController {
   final RxnString connectingDeviceId = RxnString();
   final Rxn<SupportedWatchType> selectedWatchType = Rxn<SupportedWatchType>();
 
+  Timer? _scanDeadline;
+  int _scanId = 0;
+  late final Worker _network;
   StreamSubscription<List<BluetoothScanResultModel>>? _scanSubscription;
 
   LoadingState get loadingState => _loadingState.value;
@@ -59,7 +62,7 @@ class DevicePairingController extends GetxController {
   @override
   void onInit() {
     super.onInit();
-    ever(_connectivityService.isConnected, (isConnected) {
+    _network = ever(_connectivityService.isConnected, (isConnected) {
       if (isConnected) fetchPairedDevices();
     });
     fetchPairedDevices();
@@ -67,7 +70,8 @@ class DevicePairingController extends GetxController {
 
   @override
   void onClose() {
-    _scanSubscription?.cancel();
+    _network.dispose();
+    leaveScan();
     super.onClose();
   }
 
@@ -80,6 +84,7 @@ class DevicePairingController extends GetxController {
         pairedDevices.assignAll(_deviceService.getCachedDevices());
         _loadingState.value = LoadingState.loaded;
       } else {
+        pairedDevices.clear();
         _loadingState.value = LoadingState.loading;
       }
 
@@ -98,7 +103,7 @@ class DevicePairingController extends GetxController {
       } else {
         _loadingState.value = LoadingState.error;
       }
-      if (kDebugMode) debugPrint('fetchPairedDevices error: $e');
+      if (kDebugMode) debugPrint('fetchPairedDevices error');
     } catch (e) {
       if (_deviceService.hasCache()) {
         pairedDevices.assignAll(_deviceService.getCachedDevices());
@@ -106,7 +111,7 @@ class DevicePairingController extends GetxController {
       } else {
         _loadingState.value = LoadingState.error;
       }
-      if (kDebugMode) debugPrint('fetchPairedDevices error: $e');
+      if (kDebugMode) debugPrint('fetchPairedDevices error');
     }
   }
 
@@ -153,7 +158,7 @@ class DevicePairingController extends GetxController {
       }
 
       pairingProgress.value = 0.5;
-      await _prepareExclusivePairing();
+      final metrics = await _appleWatchService.fetchTodayMetrics();
 
       pairingStep.value = PairingStep.saving;
       pairingProgress.value = 0.7;
@@ -165,22 +170,24 @@ class DevicePairingController extends GetxController {
         deviceType: watchType.apiValue,
       );
 
+      final activated = await _activateNew(pairedDevice);
+      if (activated) await _bluetoothService.disconnectAll();
       pairingProgress.value = 0.9;
       try {
-        final metrics = await _appleWatchService.fetchTodayMetrics();
         await _deviceService.postDeviceMetrics(
           pairedDevice.id,
           metrics.toJson(),
         );
-      } catch (e) {
-        if (kDebugMode) debugPrint('Initial Apple Watch metrics sync: $e');
+        _appleWatchService.rememberSync(pairedDevice.id);
+      } catch (_) {
+        ToastMessageHelper.show('Watch added. Activity was not saved. Try Sync now.');
       }
 
       pairingProgress.value = 1.0;
       await fetchPairedDevices();
       await _finishPairing();
     } catch (e) {
-      if (kDebugMode) debugPrint('Pair Apple Watch error: $e');
+      if (kDebugMode) debugPrint('Pair Apple Watch error');
       pairingError.value = e.errorMessage;
       ToastMessageHelper.show(e.errorMessage);
       pairingStep.value = PairingStep.selectingWatch;
@@ -189,23 +196,48 @@ class DevicePairingController extends GetxController {
     }
   }
 
+  void leaveScan() {
+    _scanId++;
+    _scanDeadline?.cancel();
+    _scanSubscription?.cancel();
+    _scanSubscription = null;
+    if (pairingStep.value == PairingStep.scanning) {
+      unawaited(_bluetoothService.stopScan());
+    }
+  }
+
   Future<void> startScanning() async {
     final watchType = selectedWatchType.value;
     if (watchType == null || watchType.usesHealthKit) return;
 
+    final run = ++_scanId;
     try {
       await _scanSubscription?.cancel();
+      if (_scanId != run) return;
       _scanSubscription = _bluetoothService.scanResults.listen((results) {
+        if (_scanId != run) return;
         final filtered = results
             .where((device) => watchType.matchesBleName(device.name))
             .toList();
         discoveredDevices.assignAll(filtered);
+      }, onError: (_) {
+        if (_scanId == run) pairingError.value = 'Scan interrupted. Please try again.';
       });
 
       await _bluetoothService.startScan();
+      if (_scanId != run) {
+        if (pairingStep.value != PairingStep.scanning) await _bluetoothService.stopScan();
+        return;
+      }
+      _scanDeadline = Timer(const Duration(seconds: 16), () {
+        if (_scanId == run && discoveredDevices.isEmpty) {
+          pairingError.value = 'No watch found. Check pairing mode and scan again.';
+        }
+      });
       pairingProgress.value = 0.25;
     } catch (e) {
-      if (kDebugMode) debugPrint('Start scanning error: $e');
+      if (run != _scanId) return;
+      if (kDebugMode) debugPrint('Start scanning error');
       pairingError.value = e.errorMessage;
       ToastMessageHelper.show(e.errorMessage);
       pairingStep.value = PairingStep.scanning;
@@ -238,51 +270,66 @@ class DevicePairingController extends GetxController {
 
   Future<void> selectAndConnectDevice(BluetoothScanResultModel device) async {
     final watchType = selectedWatchType.value;
-    if (watchType == null) return;
-
+    if (watchType == null || pairingStep.value != PairingStep.scanning) return;
+    leaveScan();
+    var saved = false;
     try {
       pairingError.value = '';
       pairingStep.value = PairingStep.connecting;
       pairingProgress.value = 0.45;
       await _bluetoothService.stopScan();
 
-      await _prepareExclusivePairing();
       await _bluetoothService.connect(device.id);
       pairingProgress.value = 0.65;
 
       pairingStep.value = PairingStep.saving;
       final info = await _bluetoothService.getDeviceInfo(device.id);
 
-      await _deviceService.pairDevice(
+      final pairedDevice = await _deviceService.pairDevice(
         name: info['name'] ?? device.name,
         serialNumber: info['serialNumber'] ?? device.id,
         macAddress: info['macAddress'] ?? device.macAddress,
         deviceType: watchType.apiValue,
       );
 
+      saved = true;
+      if (await _activateNew(pairedDevice)) {
+        await _bluetoothService.disconnectAll(except: device.id);
+      } else {
+        await _bluetoothService.disconnectAll(except: _activeAddress);
+      }
       pairingProgress.value = 1.0;
       await fetchPairedDevices();
       await _finishPairing();
     } catch (e) {
-      if (kDebugMode) debugPrint('Connect/pair device error: $e');
+      if (!saved) await _bluetoothService.disconnectAll(except: _activeAddress);
       pairingError.value = e.errorMessage;
       ToastMessageHelper.show(e.errorMessage);
       pairingStep.value = PairingStep.scanning;
       pairingProgress.value = 0.25;
-      try {
-        await _bluetoothService.startScan();
-      } catch (scanError) {
-        if (kDebugMode) debugPrint('Resume scan error: $scanError');
-      }
+
+    }
+  }
+
+  Future<bool> _activateNew(DeviceModel device) async {
+    _upsertDevice(device);
+    try {
+      await _deviceService.updateDeviceStatus(deviceId: device.id, isConnected: true);
+      _markOnlyDeviceConnected(device.id);
+      return true;
+    } catch (_) {
+      ToastMessageHelper.show('Watch added. Open Watch Details to retry connecting.');
+      return false;
+    } finally {
+      await _syncDeviceCache();
     }
   }
 
   Future<void> switchToDevice(DeviceModel device) async {
-    if (device.isConnected) return;
+    if (device.isConnected || connectingDeviceId.value != null) return;
 
     connectingDeviceId.value = device.id;
     try {
-      await _prepareExclusivePairing();
 
       if (SupportedWatchType.isAppleWatchType(device.deviceType)) {
         if (!_appleWatchService.isAvailable) {
@@ -294,11 +341,12 @@ class DevicePairingController extends GetxController {
           throw Exception('Health permission is required');
         }
 
-        final updated = await _deviceService.updateDeviceStatus(
+        await _deviceService.updateDeviceStatus(
           deviceId: device.id,
           isConnected: true,
         );
-        _markOnlyDeviceConnected(device.id, serverDevice: updated);
+        await _bluetoothService.disconnectAll();
+        _markOnlyDeviceConnected(device.id);
         await _syncDeviceCache();
         ToastMessageHelper.show('Connected to ${device.name}');
         return;
@@ -311,15 +359,16 @@ class DevicePairingController extends GetxController {
 
       await _bluetoothService.connect(address);
 
-      final updated = await _deviceService.updateDeviceStatus(
+      await _deviceService.updateDeviceStatus(
         deviceId: device.id,
         isConnected: true,
       );
-      _markOnlyDeviceConnected(device.id, serverDevice: updated);
+      await _bluetoothService.disconnectAll(except: address);
+      _markOnlyDeviceConnected(device.id);
       await _syncDeviceCache();
       ToastMessageHelper.show('Connected to ${device.name}');
     } catch (e) {
-      if (kDebugMode) debugPrint('Switch device error: $e');
+      await _bluetoothService.disconnectAll(except: _activeAddress);
       ToastMessageHelper.show(e.errorMessage);
     } finally {
       connectingDeviceId.value = null;
@@ -328,6 +377,7 @@ class DevicePairingController extends GetxController {
 
   Future<void> cancelPairing() async {
     if (pairingStep.value == PairingStep.scanning) {
+      leaveScan();
       await _bluetoothService.stopScan();
       pairingStep.value = PairingStep.selectingWatch;
       selectedWatchType.value = null;
@@ -353,7 +403,7 @@ class DevicePairingController extends GetxController {
       pairedDevices.removeWhere((item) => item.id == device.id);
       await _syncDeviceCache();
     } catch (e) {
-      if (kDebugMode) debugPrint('Unpair device error: $e');
+      if (kDebugMode) debugPrint('Unpair device error');
       ToastMessageHelper.show(e.errorMessage);
     }
   }
@@ -363,6 +413,7 @@ class DevicePairingController extends GetxController {
       if (SupportedWatchType.isAppleWatchType(device.deviceType)) {
         final metrics = await _appleWatchService.fetchTodayMetrics();
         await _deviceService.postDeviceMetrics(device.id, metrics.toJson());
+        _appleWatchService.rememberSync(device.id);
       } else {
         await _deviceService.syncDeviceMetrics(device.id);
       }
@@ -371,28 +422,14 @@ class DevicePairingController extends GetxController {
     }
   }
 
-  Future<void> _prepareExclusivePairing() async {
-    await _releaseActiveConnection();
-  }
-
-  Future<void> _releaseActiveConnection() async {
-    await _bluetoothService.disconnectAll();
-
-    for (final device in pairedDevices.where((d) => d.isConnected)) {
-      try {
-        final updated = await _deviceService.updateDeviceStatus(
-          deviceId: device.id,
-          isConnected: false,
-        );
-        _upsertDevice(updated);
-      } catch (e) {
-        if (kDebugMode) debugPrint('Mark device disconnected: $e');
-        _upsertDevice(device.copyWith(isConnected: false));
-      }
+  String? get _activeAddress {
+    for (final device in pairedDevices) {
+      if (device.isConnected) return device.macAddress;
     }
+    return null;
   }
 
-  void _markOnlyDeviceConnected(String activeId, {DeviceModel? serverDevice}) {
+  void _markOnlyDeviceConnected(String activeId) {
     for (var i = 0; i < pairedDevices.length; i++) {
       final item = pairedDevices[i];
       final shouldConnect = item.id == activeId;
@@ -401,15 +438,6 @@ class DevicePairingController extends GetxController {
       }
     }
 
-    if (serverDevice != null) {
-      _upsertDevice(serverDevice.copyWith(isConnected: true));
-    } else {
-      final index = pairedDevices.indexWhere((item) => item.id == activeId);
-      if (index >= 0) {
-        pairedDevices[index] =
-            pairedDevices[index].copyWith(isConnected: true);
-      }
-    }
   }
 
   Future<void> _finishPairing() async {
@@ -431,7 +459,11 @@ class DevicePairingController extends GetxController {
   }
 
   Future<void> _syncDeviceCache() async {
-    await _deviceService.saveCachedDevices(pairedDevices.toList());
+    try {
+      await _deviceService.saveCachedDevices(pairedDevices.toList());
+    } catch (_) {
+      // A failed local cache write does not undo a successful server change.
+    }
   }
 
   void _popPairingScreen() {

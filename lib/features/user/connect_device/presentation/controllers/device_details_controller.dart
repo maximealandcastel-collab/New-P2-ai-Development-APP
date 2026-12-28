@@ -54,12 +54,10 @@ class DeviceDetailsController extends GetxController {
   void onInit() {
     super.onInit();
     _loadMetrics();
-    _checkHealthPermissions();
   }
 
   Future<void> reloadDetails() async {
     await _loadMetrics();
-    await _checkHealthPermissions();
   }
 
   Future<void> _loadMetrics() async {
@@ -76,10 +74,10 @@ class DeviceDetailsController extends GetxController {
       loadingState.value = LoadingState.loaded;
     } on AppException catch (e) {
       loadingState.value = LoadingState.error;
-      if (kDebugMode) debugPrint('loadMetrics error: $e');
+      if (kDebugMode) debugPrint('Could not load device metrics');
     } catch (e) {
       loadingState.value = LoadingState.error;
-      if (kDebugMode) debugPrint('loadMetrics error: $e');
+      if (kDebugMode) debugPrint('Could not load device metrics');
     }
   }
 
@@ -98,7 +96,7 @@ class DeviceDetailsController extends GetxController {
         }
       }
 
-      await _pairingController.syncDeviceMetrics(device);
+      if (isAppleWatch) await _pairingController.syncDeviceMetrics(device);
       await _loadMetrics();
     } finally {
       isSyncing.value = false;
@@ -136,35 +134,17 @@ class DeviceDetailsController extends GetxController {
       if (!granted) {
         ToastMessageHelper.show('Health permission was not granted');
       }
-    } finally {
-      isCheckingPermissions.value = false;
-    }
-  }
-
-  Future<void> _checkHealthPermissions() async {
-    if (!isAppleWatch || !_appleWatchService.isAvailable) {
+    } catch (_) {
       healthPermissionGranted.value = false;
-      return;
-    }
-
-    isCheckingPermissions.value = true;
-    try {
-      healthPermissionGranted.value = await _appleWatchService.hasPermissions();
+      ToastMessageHelper.show('Check Apple Health access and try again.');
     } finally {
       isCheckingPermissions.value = false;
     }
   }
 
   Future<bool> _ensureHealthPermissions() async {
-    if (!isAppleWatch) return true;
-
-    if (await _appleWatchService.hasPermissions()) {
-      healthPermissionGranted.value = true;
-      return true;
-    }
-
-    final granted = await _appleWatchService.requestAuthorization();
-    healthPermissionGranted.value = granted;
-    return granted;
+    if (!isAppleWatch || healthPermissionGranted.value) return true;
+    await requestHealthPermissions();
+    return healthPermissionGranted.value;
   }
 }
