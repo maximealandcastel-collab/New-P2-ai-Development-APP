@@ -1,4 +1,5 @@
 import 'package:pler_to_pler_app/widgets/coach_portrait.dart';
+import 'package:pler_to_pler_app/features/home/widgets/ask_kimba_card.dart';
 import 'package:pler_to_pler_app/widgets/pearl_scaffold.dart';
 import 'package:pler_to_pler_app/core/themes/app_typography.dart';
 import 'package:flutter/material.dart';
@@ -140,6 +141,11 @@ class _TrainerProfileScreenState extends State<TrainerProfileScreen>
                               ),
                             ),
                             SizedBox(height: 14.h),
+                            if (trainer.isBuiltIn == true) ...[
+                              const Text('AI-assisted platform coach', style: TextStyle(fontSize: 12, color: Color(0xffc65c00))),
+                              if (subscribed && trainerID != null) AskKimbaCard(coachId: trainerID),
+                              if (!subscribed) const Text('Subscribe to access Kimba + Your Coach.', style: TextStyle(fontSize: 12)),
+                            ],
                             _Membership(
                               subscribed: subscribed,
                               price: price,
