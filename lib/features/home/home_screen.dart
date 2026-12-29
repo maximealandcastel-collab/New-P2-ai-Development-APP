@@ -1,5 +1,4 @@
 import 'dart:math' as math;
-import 'widgets/ask_kimba_card.dart';
 import 'package:flutter/material.dart';
 import 'package:pler_to_pler_app/core/services/tenant_brand_service.dart';
 import 'widgets/home_gym_brand.dart';
@@ -93,7 +92,6 @@ class _HomeScreenState extends State<HomeScreen> {
               children: [
                 const FeedAppBar(),
                 const HomeGymBrand(),
-                AskKimbaCard(trainer: true, onTrainerPlans: _openAssignedPlans),
                 SizedBox(height: 18.h),
                 if (_loadError != null) _buildLoadError(),
                 _buildClientOverview(),
