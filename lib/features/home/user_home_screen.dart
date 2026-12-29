@@ -27,6 +27,7 @@ import 'package:pler_to_pler_app/features/user/connect_device/domain/services/ap
 import 'package:pler_to_pler_app/features/user/connect_device/domain/constants/supported_watch_type.dart';
 import 'package:pler_to_pler_app/features/user/connect_device/data/models/device_metrics_model.dart';
 import 'widgets/feature_cards_row.dart';
+import 'widgets/ask_kimba_card.dart';
 import 'package:pler_to_pler_app/features/user/workout_find/presentation/workout_find_screen.dart';
 import 'package:pler_to_pler_app/services/api_urls.dart';
 import 'package:pler_to_pler_app/services/network/api_client.dart';
@@ -141,6 +142,7 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
                       const _GymsCard(),
                       SizedBox(height: 16.h),
                       _GenerateWorkoutBanner(onWorkoutChanged: _refreshHome),
+                      const AskKimbaCard(),
                       SizedBox(height: 16.h),
                       const FeatureCardsRow(),
                       SizedBox(height: 16.h),
