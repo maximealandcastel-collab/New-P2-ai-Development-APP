@@ -17,6 +17,7 @@ class TrainerDetailsModel {
   int? iV;
   AnamAI? anamAI;
   bool? isDefault;
+  bool? isBuiltIn;
   String? profileImage;
 
   TrainerDetailsModel(
@@ -37,6 +38,7 @@ class TrainerDetailsModel {
         this.iV,
         this.anamAI,
         this.isDefault,
+        this.isBuiltIn,
         this.profileImage,});
 
   TrainerDetailsModel.fromJson(Map<String, dynamic> json) {
@@ -65,6 +67,7 @@ class TrainerDetailsModel {
     anamAI =
     json['anamAI'] != null ? AnamAI.fromJson(json['anamAI']) : null;
     isDefault = json['isDefault'];
+    isBuiltIn = json['isBuiltIn'] == true;
     profileImage = json['profileImage'];
   }
 
@@ -93,6 +96,7 @@ class TrainerDetailsModel {
       data['anamAI'] = anamAI!.toJson();
     }
     data['isDefault'] = isDefault;
+    data['isBuiltIn'] = isBuiltIn;
     data['profileImage'] = profileImage;
     return data;
   }
