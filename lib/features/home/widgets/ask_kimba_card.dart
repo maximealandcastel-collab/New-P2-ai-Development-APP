@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:pler_to_pler_app/services/network/api_client.dart';
 import 'package:pler_to_pler_app/features/user/workout_find/presentation/workout_find_screen.dart';
@@ -45,13 +46,55 @@ class AskKimbaCard extends StatelessWidget {
   }
 }
 
+/// Single small launcher, independent of dashboard layout.
+class KimbaFloatingLauncher extends StatelessWidget {
+  const KimbaFloatingLauncher({super.key, this.trainer = false, this.coachId, this.onSchedule, this.onTrainerPlans});
+  final bool trainer;
+  final String? coachId;
+  final VoidCallback? onSchedule, onTrainerPlans;
+
+  @override
+  Widget build(BuildContext context) => Tooltip(
+    message: coachId == null ? 'Ask Kimba' : 'Ask Kimba + Your Coach',
+    child: Semantics(
+      button: true,
+      label: trainer ? 'Open Kimba trainer assistant' : 'Open Ask Kimba',
+      child: SizedBox.square(dimension: 52, child: Material(
+        color: Colors.transparent,
+        shape: const CircleBorder(),
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+            builder: (_) => _KimbaPage(trainer: trainer, coachId: coachId,
+              onSchedule: onSchedule, onTrainerPlans: onTrainerPlans))),
+          child: Center(child: Stack(clipBehavior: Clip.none, children: [
+            const _KimbaMark(size: 44),
+            Positioned(top: 0, right: 0, child: Container(
+              width: 9, height: 9,
+              decoration: BoxDecoration(color: const Color(0xffff7500),
+                shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 1.5)),
+            )),
+          ])),
+        ),
+      )),
+    ),
+  );
+}
+
 class _KimbaMark extends StatelessWidget {
-  const _KimbaMark();
+  const _KimbaMark({this.size = 58});
+  final double size;
+  // Small embedded crop of the supplied Kimba artwork; no remote asset request.
+  static final _art = base64Decode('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');
+
   @override
   Widget build(BuildContext context) => Container(
-    width: 58, height: 58,
-    decoration: BoxDecoration(borderRadius: BorderRadius.circular(20), gradient: const LinearGradient(colors: [Color(0xffffa344), Color(0xfff25c00)])),
-    child: const Center(child: Icon(Icons.smart_toy_rounded, size: 36, color: Colors.white)),
+    width: size, height: size,
+    decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white,
+      border: Border.all(color: const Color(0xffff8a36), width: 1),
+      boxShadow: const [BoxShadow(color: Color(0x30ff7500), blurRadius: 8, offset: Offset(0, 2))]),
+    child: ClipOval(child: Image.memory(_art, fit: BoxFit.cover,
+      excludeFromSemantics: true, errorBuilder: (_, __, ___) => const Icon(Icons.smart_toy_rounded, color: Color(0xffef6500)))),
   );
 }
 
@@ -79,6 +122,7 @@ class _KimbaPageState extends State<_KimbaPage> {
     try {
       final res = await ApiClient.postData('/hyperhuman/kimba/ask', {
         'message': message,
+        'assistantMode': widget.trainer ? 'trainer' : 'user',
         if (widget.coachId != null) 'trainerId': widget.coachId,
       });
       if (!mounted) return;
