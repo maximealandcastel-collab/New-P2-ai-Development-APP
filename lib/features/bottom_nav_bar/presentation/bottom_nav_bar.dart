@@ -1,4 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:pler_to_pler_app/features/home/widgets/ask_kimba_card.dart';
+import 'package:pler_to_pler_app/features/bottom_nav_bar/data/models/nav_item_model.dart';
+import 'package:pler_to_pler_app/features/home/trainer_home_screen.dart';
+import 'package:pler_to_pler_app/features/profile/presentation/controllers/profile_controller.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:pler_to_pler_app/core/services/admin_mode_service.dart';
@@ -109,6 +113,12 @@ class _BottomNavBarMainState extends State<BottomNavBarMain> {
       final media = MediaQuery.of(context);
       final navBarHeight = 66.h + media.padding.bottom;
 
+      final tab = activeItems[activeIndex];
+      final showKimba = tab.id == NavItemId.home || tab.id == NavItemId.trainer;
+      final trainerAssistant = tab.screen is TrainerHomeScreen;
+      final coachId = tab.id == NavItemId.trainer && Get.isRegistered<ProfileController>()
+          ? ProfileController.to.userData?.subscribedTrainer?.sId : null;
+
       return PopScope(
         canPop: activeIndex == 0,
         onPopInvokedWithResult: (didPop, _) {
@@ -147,6 +157,16 @@ class _BottomNavBarMainState extends State<BottomNavBarMain> {
                 ),
               ),
             ),
+            if (showKimba)
+              Positioned(
+                right: 14,
+                bottom: navBarHeight + 8,
+                child: KimbaFloatingLauncher(
+                  key: ValueKey('kimba-$tenantSession-$trainerAssistant-$coachId'),
+                  trainer: trainerAssistant,
+                  coachId: coachId == null || coachId.isEmpty ? null : coachId,
+                ),
+              ),
             Positioned(
               left: 0,
               right: 0,
