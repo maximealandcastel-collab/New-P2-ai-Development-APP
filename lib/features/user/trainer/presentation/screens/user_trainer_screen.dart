@@ -9,6 +9,7 @@ import 'package:pler_to_pler_app/features/user/workout_find/presentation/workout
 import 'package:pler_to_pler_app/services/api_urls.dart';
 import 'package:pler_to_pler_app/services/network/api_client.dart';
 import 'package:pler_to_pler_app/features/marketplace/presentation/trainer_library_screen.dart';
+import 'package:pler_to_pler_app/features/home/widgets/ask_kimba_card.dart';
 import 'package:pler_to_pler_app/widgets/pearl_scaffold.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -320,6 +321,7 @@ class _TrainingState extends State<_Training> {
                   ),
                 ])),
               ]),
+              if (!widget.preview) AskKimbaCard(coachId: widget.id),
               const SizedBox(height: 12),
               Row(children: [
                 const Expanded(child: Text('Your Week', style: TextStyle(fontSize: 23, fontWeight: FontWeight.w800))),
