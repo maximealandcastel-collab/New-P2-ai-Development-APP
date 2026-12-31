@@ -354,7 +354,13 @@ export async function sandboxBookingFlow(merchant: {id:string; sandboxKey:string
         startsAt:quote.startsAt,endsAt:quote.endsAt,totalCents:quote.totalCents};
       const order = await orders.findOneAndUpdate(binding,{$setOnInsert:{
         ...binding,bookingId:String(new Types.ObjectId()),state:"bound",
-      }},{upsert:true,returnDocument:"after"});
+      }},{upsert:true,returnDocument:"after"}).catch(async (error: unknown) => {
+        // Concurrent requests can collide on either unique index. Only replay an exact binding.
+        if ((error as {code?: number})?.code !== 11000) throw error;
+        const existing = await orders.findOne(binding);
+        if (!existing) return fail(409,"Checkout reference already used for different details.");
+        return existing;
+      });
       if (!order || order.state !== "bound") return fail(409,"Checkout already processed.");
       await payments.bind({...quote,bookingId:order.bookingId,merchantId:merchant.id,tenantId:viewer.tenantId},chargeId);
       return order.bookingId as string;
