@@ -270,7 +270,7 @@ class _KimbaPageState extends State<_KimbaPage> {
           child: SelectableText(turn.text, style: const TextStyle(fontSize: 14, color: _ink, height: 1.5)),
         )),
         if (turn.user) const SizedBox(width: 4),
-      ]),
+      ],
     ),
   );
 
