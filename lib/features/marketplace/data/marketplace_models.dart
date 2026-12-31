@@ -509,6 +509,8 @@ class MarketplaceBooking {
         : <String>[];
   }
 
+  bool get canViewReceipt =>
+      const {'paid', 'refund_pending', 'refunded', 'not_required'}.contains(paymentStatus);
   bool get canReschedule => !isTrainer && (status == 'pending' || status == 'confirmed');
 }
 
