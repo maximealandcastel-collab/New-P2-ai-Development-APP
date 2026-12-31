@@ -19,6 +19,14 @@ Map<String, dynamic> _booking(Map<String, dynamic> o) => {
     };
 
 void main() {
+  test('participants retain records after cancellation and refund', () {
+    for (final status in ['paid', 'refund_pending', 'refunded', 'not_required', 'failed', '']) {
+      final record = MarketplaceBooking.fromJson(_booking({
+        'status': 'cancelled', 'paymentStatus': status,
+      }));
+      expect(record.canViewReceipt, status != 'failed' && status.isNotEmpty, reason: status);
+    }
+  });
   test('receipts distinguish refund pending, verified full refund and free sessions', () {
     final receipt = <String,dynamic>{'bookingId':'demo','priceCents':5900,'feeCents':0,
       'totalCents':5900,'currency':'USD','environment':'sandbox','paymentStatus':'refund_pending',
