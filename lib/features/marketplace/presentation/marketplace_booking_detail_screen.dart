@@ -289,8 +289,9 @@ class _State extends State<MarketplaceBookingDetailScreen> {
         if (const ['confirmed', 'en_route', 'in_progress'].contains(b.status))
           _action(Icons.event_rounded, 'Add to calendar', () => openCalendar(b)),
         if (b.venueAddress.isNotEmpty && b.mode != 'virtual') _action(Icons.directions_outlined, 'Directions', () => openDirections(b.venueAddress)),
-        if (b.paymentStatus == 'paid')
-          _action(Icons.receipt_outlined, 'View receipt', _receipt),
+        if (b.canViewReceipt)
+          _action(Icons.receipt_outlined,
+              b.paymentStatus == 'not_required' ? 'View booking record' : 'View receipt', _receipt),
         if (b.canReschedule) _action(Icons.update_rounded, 'Reschedule', _busy ? null : () => _reschedule(b)),
       ]),
       if (b.allowedTransitions.isNotEmpty) ...[
