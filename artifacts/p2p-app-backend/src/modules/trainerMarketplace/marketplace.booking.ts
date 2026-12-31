@@ -1,5 +1,5 @@
 import { NotificationModel } from "../notifications/notification.model";
-import { createHash } from "crypto";
+import { createHash, randomUUID } from "crypto";
 import mongoose, { ClientSession, Types } from "mongoose";
 import { openSandboxPayments } from "./marketplace.sandbox";
 import { TrainerBookingModel, TrainerOfferingModel } from "./marketplace.model";
@@ -192,6 +192,8 @@ async function commitBooking(viewer: Viewer, raw: unknown, capturedId?: string) 
         startsAt: quote.startsAt, endsAt: quote.endsAt,
       }, { $set: { state: "booked" } }, { session });
       if (!bound.modifiedCount) return fail(409, "Checkout details changed.");
+      await mongoose.connection.collection("trainer_sandbox_intents").updateOne(
+        {bookingId:capturedId,held:true},{$set:{held:false}},{session});
     } else if (!quote.canBook) return fail(409, quote.blockers.join(" "));
     await overlap(viewer, quote.trainerId, quote.startsAt, quote.endsAt, session);
     const id = new Types.ObjectId(capturedId);
@@ -341,11 +343,59 @@ export async function sandboxBookingFlow(merchant: {id:string; sandboxKey:string
   await orders.createIndex({bookingId:1},{unique:true});
   await orders.createIndex({merchantId:1,chargeId:1},{unique:true});
   await orders.createIndex({customerId:1,idempotencyKey:1},{unique:true});
+  const intents = db.collection("trainer_sandbox_intents");
+  await intents.createIndex({customerId:1,idempotencyKey:1},{unique:true});
+  await intents.createIndex({trainerId:1,slotId:1},{unique:true,partialFilterExpression:{held:true}});
   return {
-    async prepare(viewer: Viewer, raw: unknown, chargeId: string) {
+    // Private test database only. No public endpoint or live credentials.
+    async checkout(viewer: Viewer, raw: unknown, source: string) {
+      const {idempotencyKey,...input} = bookingSchema.parse(raw);
+      const key = {customerId:String(viewer.user._id),idempotencyKey};
+      const requestHash = createHash("sha256").update(JSON.stringify(input)).digest("hex");
+      const prior = await intents.findOne(key);
+      if (prior) {
+        if (prior.requestHash !== requestHash || prior.merchantId !== merchant.id ||
+            prior.tenantId !== viewer.tenantId || prior.state !== "bound")
+          return fail(409,"Checkout already attempted. Reconcile before retrying.");
+        return this.complete(viewer,raw,prior.chargeId);
+      }
+      if (typeof source !== "string" || !/^clv_[a-zA-Z0-9_-]{4,250}$/.test(source))
+        return fail(400,"A Clover sandbox token is required.");
+      const quote = await buildQuote(viewer,input);
+      if (quote.mode !== "gym" || quote.totalCents <= 0 || quote.currency !== "USD" ||
+          quote.blockers.length !== 1 || quote.blockers[0] !== checkoutDisabled)
+        return fail(409,"Checkout unavailable.");
+      const providerKey = randomUUID();
+      // A timeout leaves a durable hold. Never automatically repeat a financial POST.
+      const intent = await intents.insertOne({...key,merchantId:merchant.id,tenantId:viewer.tenantId,
+        requestHash,providerKey,trainerId:quote.trainerId,slotId:quote.slotId,startsAt:quote.startsAt,
+        endsAt:quote.endsAt,totalCents:quote.totalCents,state:"unconfirmed",held:true,createdAt:new Date()
+      }).catch((e:unknown)=>{
+        if ((e as {code?:number})?.code === 11000) return fail(409,"Checkout already in progress.");
+        throw e;
+      });
+      const selector={_id:intent.insertedId};
+      const response = await request("https://scl-sandbox.dev.clover.com/v1/charges",{
+        method:"POST",redirect:"error",signal:AbortSignal.timeout(12000),
+        headers:{Authorization:"Bearer "+merchant.sandboxKey,"Content-Type":"application/json","Idempotency-Key":providerKey},
+        body:JSON.stringify({amount:quote.totalCents,currency:"usd",source,captured:true})
+      });
+      const result = await response.json();
+      if (!response.ok || result?.livemode !== false || typeof result.id !== "string" ||
+          !/^[a-zA-Z0-9_-]{1,128}$/.test(result.id))
+        return fail(409,"Sandbox payment unconfirmed. Reconcile before retrying.");
+      const chargeId = result.id;
+      await intents.updateOne(selector,{$set:{chargeId,state:"review"}});
+      const bookingId = await this.prepare(viewer,raw,chargeId,quote);
+      await intents.updateOne(selector,{$set:{bookingId,state:"bound"}});
+      return this.complete(viewer,raw,chargeId);
+    },
+    async prepare(viewer: Viewer, raw: unknown, chargeId: string, original?: Awaited<ReturnType<typeof buildQuote>>) {
       const {idempotencyKey,...input} = bookingSchema.parse(raw);
       if (!/^[a-zA-Z0-9_-]{1,128}$/.test(chargeId)) return fail(400,"Invalid charge reference.");
       const quote = await buildQuote(viewer,input);
+      if (original && (quote.totalCents !== original.totalCents || +quote.startsAt !== +original.startsAt ||
+          +quote.endsAt !== +original.endsAt)) return fail(409,"Quote changed. Payment review required.");
       if (quote.mode !== "gym" || quote.totalCents <= 0 || quote.blockers.length !== 1 ||
           quote.blockers[0] !== checkoutDisabled) return fail(409,"Checkout unavailable.");
       const key = {customerId:String(viewer.user._id),idempotencyKey};
