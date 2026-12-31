@@ -108,18 +108,47 @@ class _KimbaPage extends StatefulWidget {
 }
 
 class _KimbaPageState extends State<_KimbaPage> {
+  static const _accent = Color(0xffe96912);
+  static const _ink = Color(0xff242126);
+  static const _muted = Color(0xff716b68);
   final _input = TextEditingController();
+  final _scroll = ScrollController();
+  final _focus = FocusNode();
+  final _turns = <({String text, bool user})>[];
   bool _busy = false;
-  String? _question, _reply, _error;
+  String? _error, _lastQuestion, _pendingAction;
 
   @override
-  void dispose() { _input.dispose(); super.dispose(); }
+  void dispose() {
+    _input.dispose();
+    _scroll.dispose();
+    _focus.dispose();
+    super.dispose();
+  }
 
-  Future<void> _ask([String? preset]) async {
+  void _toLatest() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _scroll.hasClients) {
+        _scroll.animateTo(_scroll.position.maxScrollExtent,
+          duration: const Duration(milliseconds: 220), curve: Curves.easeOut);
+      }
+    });
+  }
+
+  Future<void> _ask([String? preset, bool retry = false]) async {
     final message = (preset ?? _input.text).trim();
     if (_busy || message.isEmpty || message.length > 2000) return;
-    setState(() { _busy = true; _question = message; _reply = null; _error = null; });
+    _focus.unfocus();
+    setState(() {
+      _busy = true; _error = null; _pendingAction = null;
+      _lastQuestion = message;
+      if (!retry) _turns.add((text: message, user: true));
+      _input.clear();
+    });
+    _toLatest();
     try {
+      // Keep requests independent until server-side conversation ownership
+      // is verified. Never submit or confirm a pending workout action here.
       final res = await ApiClient.postData('/hyperhuman/kimba/ask', {
         'message': message,
         'assistantMode': widget.trainer ? 'trainer' : 'user',
@@ -130,45 +159,213 @@ class _KimbaPageState extends State<_KimbaPage> {
       final data = body is Map ? body['data'] : null;
       final reply = data is Map ? data['reply'] : null;
       if (res.statusCode == 200 && reply is String && reply.trim().isNotEmpty) {
-        setState(() { _reply = reply; _input.clear(); });
+        setState(() {
+          _turns.add((text: reply.trim(), user: false));
+          final pending = data is Map ? data['pendingActionSummary'] : null;
+          _pendingAction = pending is String && pending.trim().isNotEmpty ? pending.trim() : null;
+        });
       } else {
-        setState(() => _error = res.statusCode == 403 ? 'Check your account or coach subscription.' : res.statusCode == 429 ? 'Too many requests. Try again shortly.' : 'Kimba is unavailable. Please retry.');
+        setState(() => _error = switch (res.statusCode) {
+          401 => 'Your session expired. Sign in again to continue.',
+          403 => 'Check your account or coach subscription.',
+          409 => 'Your Hyperhuman coaching account needs setup.',
+          429 => 'Kimba is busy. Try again shortly.',
+          _ => 'Kimba could not respond. Please retry.',
+        });
       }
     } catch (_) {
-      if (mounted) setState(() => _error = 'Unable to connect to Kimba.');
+      if (mounted) setState(() => _error = 'Unable to connect. Check your connection and retry.');
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted) {
+        setState(() => _busy = false);
+        _toLatest();
+      }
     }
   }
 
+  void _newChat() {
+    if (_busy) return;
+    setState(() {
+      _turns.clear(); _error = null; _pendingAction = null;
+      _lastQuestion = null; _input.clear();
+    });
+  }
+
+  Widget _suggestion(IconData icon, String title, String subtitle, VoidCallback action) =>
+    Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Material(
+        color: Colors.white.withOpacity(.92),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16),
+          side: const BorderSide(color: Color(0xffeee7e0))),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(onTap: _busy ? null : action, child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+          child: Row(children: [
+            Container(width: 38, height: 38,
+              decoration: BoxDecoration(color: const Color(0xfffff1e5), borderRadius: BorderRadius.circular(12)),
+              child: Icon(icon, color: _accent, size: 20)),
+            const SizedBox(width: 10),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: _ink)),
+              const SizedBox(height: 2),
+              Text(subtitle, style: const TextStyle(fontSize: 11, color: _muted, height: 1.3)),
+            ])),
+            const Icon(Icons.arrow_outward_rounded, size: 17, color: _muted),
+          ]),
+        )),
+      ),
+    );
+
+  Widget _welcome() => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    const SizedBox(height: 18),
+    const Center(child: _KimbaMark(size: 76)),
+    const SizedBox(height: 16),
+    Center(child: Text(widget.trainer ? 'How can I help, Coach?' : 'What are we working on today?',
+      textAlign: TextAlign.center, style: const TextStyle(fontSize: 23, fontWeight: FontWeight.w600, color: _ink, letterSpacing: -.6))),
+    const SizedBox(height: 6),
+    Center(child: Text(widget.trainer ? 'Your assistant for programming and planning.' : 'Your AI companion for training and nutrition.',
+      textAlign: TextAlign.center, style: const TextStyle(fontSize: 13, color: _muted))),
+    const SizedBox(height: 26),
+    const Text('GET STARTED', style: TextStyle(fontSize: 10, letterSpacing: 1.4, fontWeight: FontWeight.w600, color: _muted)),
+    const SizedBox(height: 10),
+    _suggestion(Icons.fitness_center_rounded, widget.trainer ? 'Draft a training program' : 'Build my next workout',
+      'Exercises, sets and training goals', () => _ask('Help me draft a workout. Ask about goals and equipment first.')),
+    _suggestion(Icons.restaurant_menu_rounded, 'Plan meals', 'Balanced meal and prep ideas',
+      () => _ask('Help me draft balanced meal ideas. Ask about preferences and allergies.')),
+    _suggestion(Icons.calendar_month_outlined, 'Organize my week', 'Create a practical training schedule',
+      () => _ask('Help organize a realistic training schedule. Ask about availability.')),
+    const SizedBox(height: 10),
+    _tools(),
+  ]);
+
+  Widget _tools() => Wrap(spacing: 8, runSpacing: 4, children: [
+    if (!widget.trainer) ...[
+      ActionChip(avatar: const Icon(Icons.fitness_center, size: 15), label: const Text('Workout generator'),
+        onPressed: _busy ? null : () => Navigator.of(context).push(MaterialPageRoute<void>(
+          builder: (_) => WorkoutFinderFlow(trainerId: widget.coachId)))),
+      ActionChip(avatar: const Icon(Icons.restaurant_menu, size: 15), label: const Text('Meal prep'),
+        onPressed: _busy ? null : () => Navigator.of(context).push(MaterialPageRoute<void>(
+          builder: (_) => const MealPlanScreen()))),
+    ],
+    if (widget.onSchedule != null) ActionChip(label: const Text('Open schedule'),
+      onPressed: _busy ? null : () { Navigator.of(context).pop(); widget.onSchedule!(); }),
+    if (widget.onTrainerPlans != null) ActionChip(label: const Text('Trainer plans'),
+      onPressed: _busy ? null : () { Navigator.of(context).pop(); widget.onTrainerPlans!(); }),
+  ]);
+
+  Widget _bubble(({String text, bool user}) turn) => Padding(
+    padding: const EdgeInsets.only(bottom: 14),
+    child: Row(crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisAlignment: turn.user ? MainAxisAlignment.end : MainAxisAlignment.start,
+      children: [
+        if (!turn.user) ...[const _KimbaMark(size: 30), const SizedBox(width: 8)],
+        Flexible(child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+          decoration: BoxDecoration(
+            color: turn.user ? const Color(0xffffe9d6) : Colors.white,
+            border: Border.all(color: turn.user ? const Color(0xffffd8b7) : const Color(0xffeee7e0)),
+            borderRadius: BorderRadius.circular(17),
+          ),
+          child: SelectableText(turn.text, style: const TextStyle(fontSize: 14, color: _ink, height: 1.5)),
+        )),
+        if (turn.user) const SizedBox(width: 4),
+      ]),
+    ),
+  );
+
+  Widget _composer() => Container(
+    decoration: const BoxDecoration(color: Color(0xfffdfaf7),
+      border: Border(top: BorderSide(color: Color(0xffeee7e0)))),
+    padding: const EdgeInsets.fromLTRB(14, 10, 14, 6),
+    child: Column(mainAxisSize: MainAxisSize.min, children: [
+      Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+        Expanded(child: TextField(
+          controller: _input, focusNode: _focus, enabled: !_busy,
+          maxLength: 2000, minLines: 1, maxLines: 4,
+          textCapitalization: TextCapitalization.sentences,
+          onChanged: (_) => setState(() {}),
+          style: const TextStyle(fontSize: 14, color: _ink),
+          decoration: InputDecoration(
+            hintText: 'Ask Kimba anything…', counterText: '',
+            hintStyle: const TextStyle(fontSize: 13, color: _muted),
+            filled: true, fillColor: Colors.white,
+            contentPadding: const EdgeInsets.symmetric(horizontal: 15, vertical: 14),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(24), borderSide: const BorderSide(color: Color(0xffe8dfd8))),
+            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(24), borderSide: const BorderSide(color: Color(0xffe8dfd8))),
+          ),
+        )),
+        const SizedBox(width: 8),
+        SizedBox.square(dimension: 48, child: IconButton.filled(
+          tooltip: 'Send message',
+          style: IconButton.styleFrom(backgroundColor: _accent, foregroundColor: Colors.white),
+          onPressed: _busy || _input.text.trim().isEmpty ? null : () => _ask(),
+          icon: _busy ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+            : const Icon(Icons.arrow_upward_rounded, size: 23),
+        )),
+      ]),
+      const SizedBox(height: 7),
+      const Text('AI guidance · Review plans before saving. Keep private details out of chat.',
+        textAlign: TextAlign.center, style: TextStyle(fontSize: 10, color: _muted, height: 1.3)),
+    ]),
+  );
+
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(widget.coachId == null ? 'Ask Kimba' : 'Kimba + Your Coach')),
-    body: SafeArea(child: ListView(padding: const EdgeInsets.all(16), children: [
-      const Center(child: _KimbaMark()),
-      const SizedBox(height: 8),
-      Text(widget.trainer ? 'Your AI trainer assistant' : 'Your AI fitness coach', style: Theme.of(context).textTheme.titleLarge),
-      const Text('AI suggestions need review. Do not share private client or medical information. Plans are not saved automatically.'),
-      const SizedBox(height: 12),
-      Wrap(spacing: 8, runSpacing: 4, children: [
-        ActionChip(label: const Text('Workout ideas'), onPressed: _busy ? null : () => _ask('Help me draft a workout. Ask about goals and equipment first.')),
-        ActionChip(label: const Text('Meal ideas'), onPressed: _busy ? null : () => _ask('Help me draft balanced meal ideas. Ask about preferences and allergies.')),
-        ActionChip(label: const Text('Schedule ideas'), onPressed: _busy ? null : () => _ask('Help organize a realistic training schedule. Ask about availability.')),
+    backgroundColor: const Color(0xfffcfaf8),
+    appBar: AppBar(
+      backgroundColor: const Color(0xfffcfaf8), surfaceTintColor: Colors.transparent,
+      titleSpacing: 0,
+      title: Row(children: [
+        const _KimbaMark(size: 32),
+        const SizedBox(width: 9),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(widget.coachId == null ? 'Ask Kimba' : 'Kimba + Your Coach',
+            maxLines: 1, overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: _ink)),
+          const Text('AI fitness assistant', style: TextStyle(fontSize: 11, color: _muted)),
+        ])),
       ]),
-      const SizedBox(height: 12),
-      if (!widget.trainer) ...[
-        OutlinedButton.icon(icon: const Icon(Icons.fitness_center), label: const Text('Generate workout in app'), onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => WorkoutFinderFlow(trainerId: widget.coachId)))),
-        OutlinedButton.icon(icon: const Icon(Icons.restaurant_menu), label: const Text('Open meal plans'), onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const MealPlanScreen()))),
-      ],
-      if (widget.onSchedule != null) OutlinedButton(onPressed: () { Navigator.of(context).pop(); widget.onSchedule!(); }, child: const Text('Open schedule')),
-      if (widget.onTrainerPlans != null) OutlinedButton(onPressed: () { Navigator.of(context).pop(); widget.onTrainerPlans!(); }, child: const Text('Open trainer plans')),
-      const SizedBox(height: 12),
-      TextField(controller: _input, maxLength: 2000, minLines: 1, maxLines: 4, decoration: const InputDecoration(border: OutlineInputBorder(), hintText: 'Ask Kimba anything…')),
-      FilledButton(onPressed: _busy ? null : () => _ask(), child: const Text('Ask Kimba')),
-      if (_busy) const LinearProgressIndicator(),
-      if (_question != null) Padding(padding: const EdgeInsets.only(top: 16), child: Text(_question!, style: const TextStyle(fontWeight: FontWeight.w600))),
-      if (_reply != null) Padding(padding: const EdgeInsets.only(top: 12), child: SelectableText(_reply!)),
-      if (_error != null) ...[Text(_error!), TextButton(onPressed: _busy ? null : () => _ask(_question), child: const Text('Retry'))],
+      actions: [IconButton(tooltip: 'New chat', onPressed: _busy ? null : _newChat,
+        icon: const Icon(Icons.edit_square, size: 20))],
+    ),
+    body: SafeArea(top: false, child: Column(children: [
+      Expanded(child: DecoratedBox(
+        decoration: const BoxDecoration(gradient: LinearGradient(
+          begin: Alignment.topRight, end: Alignment.bottomLeft,
+          colors: [Color(0xffffefe2), Color(0xfffcfaf8), Color(0xfff6f4f5)],
+          stops: [0, .42, 1])),
+        child: ListView(controller: _scroll, keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          padding: const EdgeInsets.fromLTRB(18, 10, 18, 22), children: [
+            if (_turns.isEmpty) _welcome()
+            else ...[
+              const Text('Each request is independent for now.', style: TextStyle(fontSize: 11, color: _muted)),
+              const SizedBox(height: 12),
+              for (final turn in _turns) _bubble(turn),
+              if (_busy) const Row(children: [
+                _KimbaMark(size: 30), SizedBox(width: 9),
+                Text('Kimba is thinking…', style: TextStyle(fontSize: 12, color: _muted)),
+              ]),
+              if (_pendingAction != null) Container(
+                margin: const EdgeInsets.only(top: 12),
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14)),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  const Text('Suggested action · Not saved', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+                  const SizedBox(height: 5), Text(_pendingAction!, style: const TextStyle(fontSize: 13)),
+                ]),
+              ),
+              if (_error != null) Padding(padding: const EdgeInsets.only(top: 10),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(_error!, style: const TextStyle(fontSize: 13, color: _ink)),
+                  TextButton.icon(onPressed: _busy || _lastQuestion == null ? null : () => _ask(_lastQuestion, true),
+                    icon: const Icon(Icons.refresh, size: 16), label: const Text('Retry')),
+                ])),
+              if (!_busy) _tools(),
+            ],
+          ]),
+      )),
+      _composer(),
     ])),
   );
 }
