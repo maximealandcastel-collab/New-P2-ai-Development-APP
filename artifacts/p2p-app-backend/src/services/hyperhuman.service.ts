@@ -336,3 +336,34 @@ export async function listPublishedWorkouts(offset = 0, limit = 50) {
   const org = process.env.HYPERHUMAN_ORG_ID || ORG_ID;
   return hhFetch(`/v1/orgs/${encodeURIComponent(org)}/workouts?visibility=public&limit=${limit}&offset=${offset}&locale=en-US`);
 }
+
+
+/** Kimba uses the documented identity-scoped Hyperhuman coaching API.
+ * The authenticated P2P account id is supplied by the server, never by the app.
+ * This endpoint does not confirm or execute pending actions.
+ */
+export async function askKimbaCoach(params: {
+  userExternalUUID: string;
+  message: string;
+  conversationId?: string;
+}): Promise<{ reply: string; conversationId: string; pendingActionSummary: string | null }> {
+  const org = process.env.HYPERHUMAN_ORG_ID?.trim() || ORG_ID;
+  const body = { organizationId: org, userExternalUUID: params.userExternalUUID, message: params.message };
+  const existing = params.conversationId;
+  if (existing && !/^[a-f0-9]{24}$/i.test(existing)) throw new Error("Invalid conversation");
+  const path = existing ? `/v1/chat/conversations/${encodeURIComponent(existing)}/messages` : "/v1/chat/conversations";
+  const result = await hhFetch(path, {
+    method: "POST", body: JSON.stringify(body), signal: AbortSignal.timeout(50000),
+  });
+  const assistant = result?.assistantMessage;
+  const id = result?.conversation?.id;
+  if (typeof id !== "string" || !/^[a-f0-9]{24}$/i.test(id) ||
+      (existing && id !== existing) || typeof assistant?.content !== "string" ||
+      !assistant.content.trim() || assistant.status === "failed") throw new Error("Invalid coaching response");
+  const action = assistant.metadata?.pendingAction;
+  return {
+    reply: assistant.content,
+    conversationId: id,
+    pendingActionSummary: typeof action?.summary === "string" ? action.summary : null,
+  };
+}
