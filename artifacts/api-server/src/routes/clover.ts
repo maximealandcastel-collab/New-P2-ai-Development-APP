@@ -7,7 +7,9 @@ const router = Router();
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const enterprise = (plan: string) => plan.startsWith('enterprise_');
 function configuration() {
-  const sandbox = process.env.CLOVER_ENV === 'sandbox';
+  const mode = process.env.CLOVER_ENV;
+  if (mode !== 'sandbox' && mode !== 'production') throw new Error('Set CLOVER_ENV explicitly');
+  const sandbox = mode === 'sandbox';
   if (sandbox && process.env.NODE_ENV === 'production') throw new Error('Sandbox billing cannot grant production access');
   if (!process.env.CLOVER_API_KEY || !process.env.CLOVER_MERCHANT_ID) throw new Error('Clover is not configured');
   return { base: sandbox ? 'https://scl-sandbox.dev.clover.com' : 'https://scl.clover.com', production: !sandbox };
@@ -93,7 +95,7 @@ router.get('/config', (_req, res) => res.json({ publishableKey: process.env.CLOV
   merchantId: process.env.CLOVER_MERCHANT_ID || '', env: process.env.CLOVER_ENV === 'sandbox' ? 'sandbox' : 'production' }));
 router.post('/checkout', async (req, res) => {
   const { token, plan, email, name, applicationId, idempotencyKey } = req.body || {};
-  if (typeof token !== 'string' || token.length > 4096 || !token || typeof email !== 'string' ||
+  if (typeof idempotencyKey !== 'string' || typeof token !== 'string' || token.length > 4096 || !token || typeof email !== 'string' ||
       email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !uuid.test(idempotencyKey || '')) {
     return res.status(400).json({ error: 'Valid card token, email and UUID idempotencyKey are required' });
   }
@@ -113,7 +115,8 @@ router.post('/checkout', async (req, res) => {
     await client.query('BEGIN');
     const locked = await client.query('SELECT * FROM billing_attempts WHERE id=$1 FOR UPDATE', [idempotencyKey]);
     let attempt = locked.rows[0];
-    if (attempt.email !== cleanEmail || attempt.plan !== plan || attempt.application_id !== claimId || attempt.amount_cents !== catalog.amount) {
+    if (attempt.environment !== (configuration().production ? 'production' : 'sandbox') ||
+        attempt.email !== cleanEmail || attempt.plan !== plan || attempt.application_id !== claimId || attempt.amount_cents !== catalog.amount) {
       await client.query('ROLLBACK'); return res.status(409).json({ error: 'Payment attempt belongs to different checkout details' });
     }
     if (!attempt.charge_id) {
