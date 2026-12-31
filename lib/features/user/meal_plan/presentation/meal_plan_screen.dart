@@ -893,7 +893,7 @@ class _Card extends StatelessWidget {
 }
 
 // The meal-pair endpoint still ranks breakfast and dinner. Lunch is ranked locally.
-const _pairedSlots = ['Breakfast', 'Dinner'];
+
 
 // Rank each recipe at its best half-serving portion against the member's targets.
 List<_MealSuggestion> _prepOptions(String meal, MealMacros target) {
@@ -1052,6 +1052,7 @@ class _PrepReviewState extends State<_PrepReview> {
   int step = 0;
   int choice = 0;
   bool generating = false;
+  bool aiGenerated = false;
   final scroll = ScrollController();
   final picks = <String, _MealSuggestion>{};
 
@@ -1089,8 +1090,8 @@ class _PrepReviewState extends State<_PrepReview> {
           widget.data.readTarget(meal).fats,
         ));
       }
-      setState(() => generating = true);
-      await generatePair();
+      setState(() { generating = true; aiGenerated = false; });
+      await generatePair(calories, protein, carbs);
       if (!mounted) return;
       choice = 0;
       showStep(1);
@@ -1116,26 +1117,45 @@ class _PrepReviewState extends State<_PrepReview> {
     }
   }
 
-  Future<void> generatePair() async {
+  Future<void> generatePair(double calories, double protein, double carbs) async {
     try {
-      final response = await ApiService().post('/api/v1/meal-prep/generate', data: {
-        for (final slot in _pairedSlots)
-          slot: options[slot]!.map((recipe) => recipe.name).toList(),
-      }).timeout(const Duration(seconds: 9));
+      final response = await ApiService().post('/api/v1/meal-prep/plans', data: {
+        'calories': calories, 'protein': protein, 'carbs': carbs,
+      }).timeout(const Duration(seconds: 28));
       if (!mounted) return;
-      final pair = {
-        for (final slot in _pairedSlots)
-          slot: options[slot]!.firstWhere((recipe) => recipe.name == response.data[slot]),
-      };
-      setState(() {
-        for (final slot in _pairedSlots) {
-          final choices = options[slot]!;
-          choices.remove(pair[slot]);
-          choices.insert(0, pair[slot]!);
+      final body = response.data;
+      final plans = body is Map ? body['plans'] : null;
+      if (body is! Map || body['source'] != 'ai_catalog' || plans is! List || plans.length != 3) {
+        throw const FormatException('Invalid meal plans');
+      }
+      final foods = {for (final food in exampleFoods) food.name: food};
+      final generated = {for (final slot in _meals) slot: <_MealSuggestion>[]};
+      for (final plan in plans) {
+        if (plan is! Map) throw const FormatException('Invalid plan');
+        for (final slot in _meals) {
+          final meal = plan[slot];
+          if (meal is! Map || meal['name'] is! String || meal['ingredients'] is! List) {
+            throw const FormatException('Invalid meal');
+          }
+          final entries = <MealEntry>[];
+          final seen = <String>{};
+          for (final ingredient in meal['ingredients'] as List) {
+            if (ingredient is! Map) throw const FormatException('Invalid ingredient');
+            final name = ingredient['food'];
+            final food = foods[name];
+            final quantity = ingredient['quantity'];
+            if (food == null || quantity is! num || !quantity.isFinite ||
+                quantity < .5 || quantity > 3 || quantity * 2 != (quantity * 2).round() ||
+                !seen.add(food.name)) throw const FormatException('Invalid food portion');
+            entries.add(MealEntry(food, quantity.toDouble()));
+          }
+          if (entries.length < 2 || entries.length > 5) throw const FormatException('Invalid ingredients');
+          generated[slot]!.add(_MealSuggestion(meal['name'] as String, entries));
         }
-      });
+      }
+      setState(() { options.addAll(generated); aiGenerated = true; });
     } catch (_) {
-      // Keep local suggestions on timeout, invalid response or missing configuration.
+      // Clearly identify local examples when the AI service is unavailable.
     } finally {
       if (mounted) setState(() => generating = false);
     }
@@ -1226,6 +1246,10 @@ class _PrepReviewState extends State<_PrepReview> {
                 ),
                 if (generating) LinearProgressIndicator(color: accent),
               ] else if (step == 1) ...[
+                Text(aiGenerated ? 'AI-generated options · estimated nutrition' : 'Offline catalog suggestions · AI unavailable', style: _secondary),
+                const SizedBox(height: 8),
+                const Text('Review every ingredient for allergies and dietary needs before saving.', style: _secondary),
+                const SizedBox(height: 8),
                 for (var i = 0; i < 3; i++) _planCard(i, accent),
               ] else ...[
                 for (final slot in _meals) ...[
