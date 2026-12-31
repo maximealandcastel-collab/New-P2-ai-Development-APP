@@ -179,6 +179,8 @@ suite("booking transactions on a local replica set", () => {
         amount:5900,currency:"usd",refunded:refunded>0,amount_refunded:refunded}));
     const input = request(slotId), rival = request(slotId);
     const id = await flow.prepare(a,input,"chargeA");
+    await expect(flow.prepare(a,input,"changed")).rejects.toMatchObject({status:409});
+    await expect(flow.prepare(b,rival,"chargeA")).rejects.toMatchObject({status:409});
     const lost = await flow.prepare(b,rival,"chargeB");
     expect(await flow.prepare(a,input,"chargeA")).toBe(id);
     await expect(flow.complete(b,input,"chargeA")).rejects.toMatchObject({status:409});
