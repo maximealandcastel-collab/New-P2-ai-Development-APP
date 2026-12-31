@@ -23,9 +23,9 @@ export function verifyHostedSignature(raw: Buffer, header: string, secret: strin
   return parts.some(([key, value]) => key === 'v1' && /^[a-f0-9]{64}$/i.test(value || '') && secureEqual(value.toLowerCase(), expected));
 }
 export function chargeState(charge: any, expected: { amount_cents: number; charge_id?: string }, production: boolean) {
-  if (!charge || typeof charge.id !== 'string' || (expected.charge_id && charge.id !== expected.charge_id) ||
+  if (!charge || typeof charge.id !== 'string' || !charge.id.trim() || (expected.charge_id && charge.id !== expected.charge_id) ||
       charge.amount !== expected.amount_cents || String(charge.currency).toLowerCase() !== 'usd' ||
-      (production && charge.livemode === false)) throw new Error('Provider charge identity, amount, currency or environment mismatch');
+      (charge.livemode !== undefined && charge.livemode !== production)) throw new Error('Provider charge identity, amount, currency or environment mismatch');
   if (charge.refunded === true || (typeof charge.amount_refunded === 'number' && charge.amount_refunded > 0)) return 'refunded';
   if (charge.paid !== true || charge.captured !== true || charge.status !== 'succeeded') throw new Error('Payment is not captured and successful');
   return 'paid';
