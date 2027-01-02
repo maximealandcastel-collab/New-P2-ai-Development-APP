@@ -94,7 +94,36 @@ class BottomNavBarController extends GetxController {
   }
 
   // ── Tab selection ─────────────────────────────────────────────────────────
+  final _adminTrail = <NavItemId>[];
+  final _userTrail = <NavItemId>[];
+
+  void backOneTab() {
+    final trail = _isAdminMode() ? _adminTrail : _userTrail;
+    while (trail.isNotEmpty) {
+      final previous = indexOfTab(trail.removeLast());
+      if (previous >= 0 && previous != selectedIndex) {
+        _select(previous);
+        return;
+      }
+    }
+    _select(0);
+  }
+
   void onChange(int index) {
+    final current = selectedIndex;
+    final trail = _isAdminMode() ? _adminTrail : _userTrail;
+    final items = navItems;
+    if (index == 0) {
+      trail.clear();
+    } else if (index != current && current >= 0 && current < items.length) {
+      final id = items[current].id;
+      trail.remove(id);
+      trail.add(id);
+    }
+    _select(index);
+  }
+
+  void _select(int index) {
     // Pause full-screen detail player
     try {
       if (Get.isRegistered<ContentDetailsController>()) {
@@ -147,6 +176,8 @@ class BottomNavBarController extends GetxController {
   }
 
   void resetIndex() {
+    _adminTrail.clear();
+    _userTrail.clear();
     _adminIndex.value = 0;
     _userIndex.value  = 0;
   }

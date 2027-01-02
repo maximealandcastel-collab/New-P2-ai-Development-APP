@@ -443,16 +443,6 @@ class _MarketplaceDiscoveryScreenState extends State<MarketplaceDiscoveryScreen>
                 ]),
               ),
             ),
-            if (!_caps.paidCheckout)
-              const SliverToBoxAdapter(
-                child: Padding(
-                  padding: EdgeInsets.fromLTRB(18, 0, 18, 10),
-                  child: BlockerNote(
-                    title: 'Paid checkout is not live yet',
-                    body: 'You can browse every trainer and review exact prices. Paid sessions cannot be booked in the app until secure checkout is configured. Free sessions can be requested now.',
-                  ),
-                ),
-              ),
             if (_loading)
               const SliverToBoxAdapter(child: SkeletonList())
             else if (_error != null)
@@ -546,7 +536,7 @@ class _MarketplaceDiscoveryScreenState extends State<MarketplaceDiscoveryScreen>
                 separatorBuilder: (_, __) => const SizedBox(height: 10),
                 itemBuilder: (_, i) => Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 18),
-                  child: _TrainerRow(trainer: _items[i], onTap: () => _open(_items[i].id)),
+                  child: MarketplaceTrainerRow(trainer: _items[i], onTap: () => _open(_items[i].id)),
                 ),
               ),
             SliverToBoxAdapter(
@@ -687,12 +677,12 @@ class MapTrainerCard extends StatelessWidget {
                 children: [
                   Flexible(
                     child: Text(
-                      trainer.name,
+                      trainer.name.trim().isEmpty ? 'Trainer' : trainer.name,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         fontSize: 15,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w500,
                         color: MP.ink,
                       ),
                     ),
@@ -708,13 +698,13 @@ class MapTrainerCard extends StatelessWidget {
               ),
               const SizedBox(height: 3),
               Text(
-                trainer.specialty.isEmpty ? details : trainer.specialty,
+                trainer.specialty.isEmpty ? details : trainer.specialty.replaceAll('_', ' '),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
                   fontSize: 12,
                   color: MP.muted,
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight.w400,
                 ),
               ),
               const SizedBox(height: 3),
@@ -741,13 +731,13 @@ class MapTrainerCard extends StatelessWidget {
                 ),
               const Spacer(),
               Text(
-                price == null ? 'No services' : 'From ${formatCents(price)}',
+                price == null ? '' : 'From ${formatCents(price)}',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
                   fontSize: 14,
                   color: MP.ink,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w500,
                 ),
               ),
               Text(
@@ -774,7 +764,7 @@ class MapTrainerCard extends StatelessWidget {
                         'Book Now',
                         style: TextStyle(
                           fontSize: 14,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w500,
                         ),
                       ),
                     ),
@@ -791,8 +781,8 @@ class MapTrainerCard extends StatelessWidget {
   }
 }
 
-class _TrainerRow extends StatelessWidget {
-  const _TrainerRow({required this.trainer, required this.onTap});
+class MarketplaceTrainerRow extends StatelessWidget {
+  const MarketplaceTrainerRow({super.key, required this.trainer, required this.onTap});
   final MarketplaceTrainer trainer;
   final VoidCallback onTap;
   @override
@@ -803,7 +793,11 @@ class _TrainerRow extends StatelessWidget {
       if (trainer.distanceKm != null) '${trainer.distanceKm!.toStringAsFixed(1)} km',
       ...?o?.modes.map(modeLabel),
     ].join('  |  ');
-    final open = o?.slots.where((s) => s.available && s.startsAt.isAfter(DateTime.now().toUtc())).length ?? 0;
+    final now = DateTime.now().toUtc();
+    final modes = o?.modes ?? const <String>[];
+    final open = o?.slots.where((slot) =>
+        slot.id != null && slot.available && modes.contains(slot.mode) &&
+        slot.startsAt.isAfter(now)).length ?? 0;
     return InkWell(
       borderRadius: BorderRadius.circular(16),
       onTap: onTap,
@@ -811,15 +805,15 @@ class _TrainerRow extends StatelessWidget {
         padding: const EdgeInsets.all(12),
         decoration: MP.cardBox(),
         child: Row(children: [
-          TrainerAvatar(name: trainer.name, url: trainer.profileImage, size: 76),
+          TrainerAvatar(name: trainer.name, url: trainer.profileImage, size: 60),
           const SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
                 Flexible(
-                  child: Text(trainer.name,
+                  child: Text(trainer.name.trim().isEmpty ? 'Trainer' : trainer.name,
                       maxLines: 1, overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: MP.ink)),
+                      style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 14, color: MP.ink)),
                 ),
                 if (trainer.isVerified) ...[
                   const SizedBox(width: 4),
@@ -827,7 +821,7 @@ class _TrainerRow extends StatelessWidget {
                 ],
               ]),
               if (trainer.specialty.isNotEmpty)
-                Text(trainer.specialty, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: MP.muted, fontSize: 12.5)),
+                Text(trainer.specialty.replaceAll('_', ' '), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: MP.muted, fontSize: 12.5)),
               if (meta.isNotEmpty) ...[
                 const SizedBox(height: 3),
                 Text(meta, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: MP.ink)),
@@ -836,9 +830,9 @@ class _TrainerRow extends StatelessWidget {
               Row(children: [
                 Container(width: 7, height: 7, decoration: BoxDecoration(shape: BoxShape.circle, color: open > 0 ? MP.ok : MP.muted)),
                 const SizedBox(width: 5),
-                Flexible(child: Text(open > 0 ? '$open open slot${open == 1 ? '' : 's'}' : 'No open slots published',
+                Flexible(child: Text(open > 0 ? '$open open slot${open == 1 ? '' : 's'}' : 'No open slots',
                     maxLines: 1, overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: open > 0 ? MP.ok : MP.muted))),
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w400, color: open > 0 ? MP.ok : MP.muted))),
               ]),
             ]),
           ),
@@ -846,14 +840,20 @@ class _TrainerRow extends StatelessWidget {
           Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
             if (price != null) ...[
               const Text('from', style: TextStyle(fontSize: 10.5, color: MP.muted)),
-              Text(formatCents(price), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17, color: MP.ink)),
-            ] else
-              const Text('No services', style: TextStyle(fontSize: 11, color: MP.muted)),
-            const SizedBox(height: 8),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-              decoration: BoxDecoration(borderRadius: BorderRadius.circular(20), border: Border.all(color: MP.brand)),
-              child: Text('View', style: TextStyle(color: MP.brand, fontWeight: FontWeight.w700)),
+              Text(formatCents(price), style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 17, color: MP.ink)),
+              const SizedBox(height: 5),
+            ],
+            FilledButton(
+              onPressed: onTap,
+              style: FilledButton.styleFrom(
+                backgroundColor: MP.brand,
+                foregroundColor: Colors.white,
+                minimumSize: const Size(0, 44),
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                shape: const StadiumBorder(),
+                textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
+              ),
+              child: const Text('Book Now'),
             ),
           ]),
         ]),
